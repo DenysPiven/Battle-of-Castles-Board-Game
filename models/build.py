@@ -53,15 +53,13 @@ BOTTOM = {
         'Inside: {tiles} two-colour tiles and 2 castles.',
         'The rules are printed inside the lid.',
     ],
-    'credits': [
-        'Game design: Denys Piven',
-        '\u00a9 2026 Denys Piven',
-        'denyspiven.github.io/Contacts',
-        '',
-        'Small parts. Not for',
-        'children under 3 years.',
+    'credits': ['Author: Denys Piven', '\u00a9 2026'],
+    'warning': ['Small parts. Not for', 'children under 3 years.'],
+    # Two codes, each with a caption pointing at it; the addresses themselves are not printed.
+    'codes': [
+        ('\u25c2 Play online', 'https://denyspiven.github.io/Board-Game/'),
+        ('Contacts \u25b8', 'https://denyspiven.github.io/Contacts/'),
     ],
-    'url': 'https://denyspiven.github.io/Contacts/',
     'qr_module': 1.3,  # size of one QR square
 }
 
@@ -394,8 +392,13 @@ def bottom_art(shape, board, position):
     title = affinity.translate(text(BOTTOM['title'], 9), 0, top - 4.5)
     blurb, blurb_height = block([p for item in BOTTOM['blurb'] for p in (item, '')][:-1], cap, width - picture_width - 9)
     facts, _ = block([line.format(tiles=len(board['tiles'])) for line in BOTTOM['facts']], cap, width, justify=False)
-    code, code_side = qr_code(BOTTOM['url'], BOTTOM['qr_module'])
-    credits, _ = block(BOTTOM['credits'], cap, width - code_side - 8, justify=False)
+    (play_caption, play_url), (contact_caption, contact_url) = BOTTOM['codes']
+    play, code_side = qr_code(play_url, BOTTOM['qr_module'])
+    contact, contact_side = qr_code(contact_url, BOTTOM['qr_module'])
+    line = lambda string, size, y: affinity.translate(text(string, size, family='DejaVu Sans'), 0, y)
+    flush = lambda string, y, right: affinity.translate(
+        text(string, cap, family='DejaVu Sans', centred=False),
+        (left + width - contact_side - 5 - text(string, cap, family='DejaVu Sans', centred=False).bounds[2]) if right else left + code_side + 5, y)
     floor = -side / 2 + 9
     picture = position_picture(shape, board, position, picture_width)
     x0, y0, x1, y1 = extent(picture)
@@ -408,8 +411,14 @@ def bottom_art(shape, board, position):
         affinity.translate(blurb, left, body_top - (body_height - blurb_height) / 2),
         affinity.translate(facts, left, body_top - body_height - 7),
         rectangle(left, floor + code_side + 5, left + width, floor + code_side + 6),
-        affinity.translate(code, left, floor),
-        affinity.translate(credits, left + code_side + 8, floor + code_side - 1),
+        affinity.translate(play, left, floor),
+        affinity.translate(contact, left + width - contact_side, floor),
+        flush(play_caption, floor + code_side - 5, False),
+        flush(contact_caption, floor + code_side - 13, True),
+        line(BOTTOM['credits'][0], cap * 1.15, floor + 19),
+        line(BOTTOM['credits'][1], cap, floor + 11.5),
+        line(BOTTOM['warning'][0], cap * 0.8, floor + 4.6),
+        line(BOTTOM['warning'][1], cap * 0.8, floor - 1.6 + cap * 0.4),
     ])
     return combine([{'light': words}, picture])
 
