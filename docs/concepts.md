@@ -6,7 +6,7 @@ All numbers are starting values for playtests.
 
 Players take tiles from a shared pyramid and place them on the board, flipping opponent tiles to their own colour.
 
-- Components: 5x5 board, 20 thick double-sided tiles (one side per house colour), 2 castle tiles. Each tile has 1-5 arrows in eight directions.
+- Components: 5x5 board, 20 thick double-sided tiles (one side per house colour), 2 castle tiles, double-sided like the rest (each player lays theirs own colour up). Each tile has 1-5 arrows in eight directions.
 - Setup: castles start in the centre of each player's home row. The 20 tiles form a pyramid in rows of 2-3-4-5-6, upper rows partly covering lower ones.
 - Turn: take any uncovered tile from the pyramid and place it on a free cell next to one of your tiles.
 - Capture: every adjacent opponent tile that an arrow of the new tile points at flips to your colour. A tile is protected if it has an arrow pointing back. Castles never flip.

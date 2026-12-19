@@ -20,7 +20,7 @@ One square box per board (squares, hexes, triangles) in `out/<board>/`. The tray
 
 | Part name | Used for |
 |---|---|
-| `azure`, `or` | The two halves of every tile (split at 2.0 mm), one castle each, the two halves of the lid logo |
+| `azure`, `or` | The two halves of every tile and castle (split at 2.0 mm), the two halves of the lid logo |
 | `light` | Arrows, diamonds and castle on azure faces; lid lettering, the rules inside the lid, the text under the tray |
 | `dark` | Arrows, diamonds and castle on or faces |
 | `box` | Lid shell and tray |

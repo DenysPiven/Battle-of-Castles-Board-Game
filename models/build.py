@@ -55,7 +55,7 @@ BOTTOM = {
     'credits': ['Author: Denys Piven', '\u00a9 2026'],
     # Two codes, each with a caption pointing at it; the addresses themselves are not printed.
     'codes': [
-        ('\u25c2 Play online', 'https://denyspiven.github.io/Board-Game/'),
+        ('\u25c2 Play online', 'https://denyspiven.github.io/Battle-of-Castles-Board-Game/'),
         ('Contacts \u25b8', 'https://denyspiven.github.io/Contacts/'),
     ],
     'qr_module': 1.3,  # size of one QR square
@@ -463,24 +463,20 @@ def join(solids):
     return Manifold.batch_boolean(solids, OpType.Add) if solids else Manifold()
 
 
-def piece(shape, mask, crowns, owner=None):
+def piece(shape, mask, crowns, castle=False):
     """One piece as plastic colours, lying as printed: azure half down, or half up.
 
-    A tile (`owner` None) is azure below and or above; a castle is one colour through.
     Marks are inlaid flush into both faces: light on azure, dark on or. The lower face is
-    mirrored, so a tile turned over sideways shows the same picture.
+    mirrored, so a piece turned over sideways shows the same picture. A castle is two-sided
+    like a tile; on its or face the castle is drawn upside down, because that player sits at
+    the opposite edge.
     """
     t, depth = FIT['tile_thickness'], FIT['inlay']
-    marks = shape.marks(mask, crowns, castle=owner is not None, turned=owner == 1)
-    upper = extrude(marks, depth, t - depth)
-    lower = extrude(mirror_x(marks), depth, 0)
+    upper = extrude(shape.marks(mask, crowns, castle=castle, turned=True), depth, t - depth)
+    lower = extrude(mirror_x(shape.marks(mask, crowns, castle=castle)), depth, 0)
     body = extrude(shape.outline, t) - upper - lower
-    if owner is None:
-        above, below = body.split_by_plane((0, 0, 1), t / 2)
-        return {'azure': below, 'or': above, 'light': lower, 'dark': upper}
-    if owner == 0:
-        return {'azure': body, 'light': upper + lower}
-    return {'or': body, 'dark': upper + lower}
+    above, below = body.split_by_plane((0, 0, 1), t / 2)
+    return {'azure': below, 'or': above, 'light': lower, 'dark': upper}
 
 
 def move(parts, transform):
@@ -689,6 +685,15 @@ def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests):
             {'box': tests.translate((shift, -shift, 0))}]
     for name, solid in merge(laid).items():
         write_stl(folder / f'{name}.stl', solid)
+    # Everything at a glance: the closed box, the lid from inside, the tray from below, loose pieces and the test prints.
+    tray_height = FIT['floor'] + FIT['pocket_depth']
+    closed = move(lid_parts, lambda s: s.rotate((180, 0, 0)).translate((0, 0, lid_height())))
+    glance = [tray_parts, closed, move(lid_parts, lambda s: s.translate((shift, 0, 0))),
+              move(tray_parts, lambda s: s.rotate((0, 180, 0)).translate((2 * shift, 0, tray_height))),
+              move(pieces, lambda s: s.translate((shift / 2 - (x0 + x1) / 2, -shift - (y0 + y1) / 2, 0))),
+              {'box': tests.translate((shift * 1.6, -shift, 0))}]
+    for name, solid in merge(glance).items():
+        write_stl(folder.parent / f'{variant}-all' / f'{name}.stl', solid)
 
 
 def storage_cells(board, tiles):
@@ -767,7 +772,7 @@ def lid(shape, rows, language='en'):
 def plate(variant, shape, tiles):
     """Every piece of a variant laid out for one print job, as plastic colours."""
     gap = FIT['plate_gap']
-    pieces = [piece(shape, 0, 0, owner=0), piece(shape, 0, 0, owner=1)]
+    pieces = [piece(shape, 0, 0, castle=True), piece(shape, 0, 0, castle=True)]
     pieces += [piece(shape, t['mask'], t['crowns']) for t in tiles]
     per_row = {'square': 5, 'hex': 4, 'tri': 7}[variant]
     dx = (shape.cell[0] / 2 if variant == 'tri' else shape.cell[0]) + gap
@@ -808,8 +813,8 @@ def preview_parts(folder, board, shape, tray_parts, lid_parts, spots, tiles):
             parts = move(parts, lambda s: s.rotate((0, 180, 0)).translate((0, 0, t)))
         placed.append(move(parts, lambda s: s.rotate((0, 0, turn)).translate((x, y, floor))))
 
-    put(piece(shape, 0, 0, owner=0), castles[0], False)
-    put(piece(shape, 0, 0, owner=1), castles[1], False)
+    put(piece(shape, 0, 0, castle=True), castles[0], True)
+    put(piece(shape, 0, 0, castle=True), castles[1], False)
     for n, (cell, (mask, crowns, castle)) in enumerate(home.items()):
         if not castle:
             put(piece(shape, mask, crowns), cell, n % 2 == 1)

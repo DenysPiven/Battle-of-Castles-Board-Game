@@ -112,7 +112,7 @@ const pages = [
     <ul>
       <li>${L('1 board of 5 × 5 squares', '1 поле 5 × 5 клітинок')}</li>
       <li>${L('20 tiles, blue on one side and yellow on the other, with the same picture on both', '20 плиток: з одного боку сині, з другого жовті, малюнок на обох боках однаковий')}</li>
-      <li>${L('2 castles, one per house', '2 замки, по одному на дім')}</li>
+      <li>${L('2 castles, one per house; they are two-sided too, each lies its own colour up', '2 замки, по одному на дім; вони теж двосторонні, кожен лежить своїм кольором догори')}</li>
     </ul>
 
     <h3>${L('Reading a tile', 'Як читати плитку')}</h3>
