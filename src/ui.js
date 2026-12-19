@@ -33,9 +33,9 @@ let rot = 0;
 let hover = -1;
 let botTimer = 0;
 let rulesOpen = readStored(RULES_KEY, 'open') !== 'closed';
-// Touch has no hover: the first tap on a square previews the tile there, the second tap places it.
-let touch = window.matchMedia('(pointer: coarse)').matches;
-let armedCell = -1;
+// A click pins the tile to a cell to try it there; clicking the pinned cell again turns the tile.
+let pinned = -1;
+const aim = () => (pinned >= 0 ? pinned : hover);
 
 const botPlayer = () => ($('mode').value === 'hotseat' ? -1 : Number($('mode').value.split('-')[1]));
 const botToMove = () => !isOver(game) && game.turn === botPlayer();
@@ -67,20 +67,9 @@ function buildBoard() {
       el.style.setProperty('--y', String((row * SQRT3) / 2));
       el.dataset.down = String(down);
     }
-    el.addEventListener('pointerdown', (event) => {
-      touch = event.pointerType === 'touch';
-      armedCell = hover;
-    });
     el.addEventListener('mouseenter', () => { hover = cell; renderBoard(); });
-    el.addEventListener('mouseleave', () => { if (!touch && hover === cell) { hover = -1; renderBoard(); } });
-    el.addEventListener('click', () => {
-      if (touch && armedCell !== cell) {
-        hover = cell;
-        renderBoard();
-        return;
-      }
-      place(cell);
-    });
+    el.addEventListener('mouseleave', () => { if (hover === cell) { hover = -1; renderBoard(); } });
+    el.addEventListener('click', () => pin(cell));
     boardEl.append(el);
   }
 }
@@ -96,13 +85,14 @@ function renderBoard() {
   const humanTurn = !isOver(game) && !botToMove();
   const legal = humanTurn && selected !== null ? legalCells(game) : [];
   const tile = selected !== null ? variant.tiles[game.pyramid[selected]] : null;
-  const showPreview = tile && legal.includes(hover);
-  const previewMask = showPreview ? maskOn(variant, rotate(tile.mask, rot, variant), hover) : 0;
-  const threatened = showPreview ? captures(game.board, hover, previewMask, game.turn, variant, chain) : [];
+  const target = aim();
+  const showPreview = tile && legal.includes(target);
+  const previewMask = showPreview ? maskOn(variant, rotate(tile.mask, rot, variant), target) : 0;
+  const threatened = showPreview ? captures(game.board, target, previewMask, game.turn, variant, chain) : [];
 
   [...boardEl.children].forEach((el, cell) => {
     const placedTile = game.board[cell];
-    const preview = showPreview && hover === cell;
+    const preview = showPreview && target === cell;
     let html = '';
     const down = Boolean(variant.layout[cell].down);
     if (placedTile) html = draw(placedTile.mask, placedTile.crowns, placedTile.owner, placedTile.castle, down);
@@ -180,14 +170,15 @@ function renderInfo() {
     status = t('toMove', { name: playerName(game.turn) });
     if (selected === null) hint = t('hintPick');
     else if (!legalCells(game).length) hint = t('hintDiscard');
-    else hint = t(touch ? 'hintPlaceTouch' : 'hintPlace');
+    else hint = t('hintPlace');
   }
   $('status').textContent = status;
   $('hint').textContent = hint;
 
   const tile = selected !== null ? variant.tiles[game.pyramid[selected]] : null;
   $('hand-tile').innerHTML = tile ? draw(rotate(tile.mask, rot, variant), tile.crowns, game.turn) : '';
-  $('rotate').disabled = !tile;
+  $('place').hidden = selected === null || !legalCells(game).length || botToMove() || over;
+  $('place').disabled = pinned < 0;
   $('undo').disabled = !undoStack.length;
   $('level').disabled = botPlayer() < 0;
   $('rules-toggle').textContent = t(rulesOpen ? 'rulesHide' : 'rulesShow');
@@ -221,7 +212,8 @@ function select(slot) {
   }
   selected = selected === slot ? null : slot;
   rot = 0;
-  if (touch) hover = -1;
+  hover = -1;
+  pinned = -1;
   render();
 }
 
@@ -232,13 +224,25 @@ function turnTile(step) {
   renderInfo();
 }
 
-function place(cell) {
+function pin(cell) {
   if (selected === null || botToMove() || !legalCells(game).includes(cell)) return;
-  commit({ slot: selected, cell, rot });
+  if (pinned === cell) {
+    turnTile(1);
+    return;
+  }
+  pinned = cell;
+  renderBoard();
+  renderInfo();
+}
+
+function place() {
+  if (selected === null || botToMove() || !legalCells(game).includes(pinned)) return;
+  commit({ slot: selected, cell: pinned, rot });
 }
 
 function commit(move) {
   hover = -1;
+  pinned = -1;
   undoStack.push(game);
   game = applyMove(game, move);
   selected = null;
@@ -264,6 +268,7 @@ function restart() {
   undoStack = [];
   selected = null;
   hover = -1;
+  pinned = -1;
   render();
   scheduleBot();
 }
@@ -282,12 +287,13 @@ function undo() {
   clearTimeout(botTimer);
   game = undoStack.pop();
   selected = null;
+  pinned = -1;
   render();
 }
 
 $('new').addEventListener('click', restart);
 $('undo').addEventListener('click', undo);
-$('rotate').addEventListener('click', () => turnTile(1));
+$('place').addEventListener('click', place);
 $('mode').addEventListener('change', restart);
 $('chain').addEventListener('change', () => {
   chain = $('chain').checked;
@@ -308,7 +314,8 @@ for (const tab of document.querySelectorAll('.tabs button')) {
 document.addEventListener('keydown', (event) => {
   if (event.target instanceof HTMLSelectElement) return;
   if (event.key === 'r' || event.key === 'R') turnTile(1);
-  if (event.key === 'Escape' && selected !== null) { selected = null; render(); }
+  if (event.key === 'Enter' && pinned >= 0 && !(event.target instanceof HTMLButtonElement)) place();
+  if (event.key === 'Escape' && selected !== null) { selected = null; pinned = -1; render(); }
 });
 
 buildBoard();

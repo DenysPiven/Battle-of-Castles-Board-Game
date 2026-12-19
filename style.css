@@ -414,3 +414,12 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
   body[data-shape='tri'] .hand-tile { width: 62px; height: 54px; }
   .tabs button { padding: 0 10px; font-size: 13px; }
 }
+
+/* Place button under the bottom right corner of the board */
+.board-wrap { display: grid; grid-template-columns: max-content; justify-content: center; align-content: center; }
+.board-actions { display: flex; justify-content: flex-end; min-height: 52px; margin-top: 12px; }
+.board-actions .btn { min-width: 132px; min-height: 48px; }
+.board-actions .btn[hidden] { display: none; }
+.board-actions .btn:disabled { opacity: 0.4; cursor: default; }
+@media (max-width: 600px) { .hint { min-height: 4.3em; } }
+@media (max-width: 600px) { .hand { display: none; } }
