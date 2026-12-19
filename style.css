@@ -229,3 +229,69 @@ kbd { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); border-
 
 .field select { width: 100%; min-width: 0; }
 .side-info { min-width: 0; }
+
+/* Variant tabs */
+.tabs {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.tabs button {
+  min-width: 96px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--slate);
+  color: var(--muted);
+  font: 600 14px 'Onest', sans-serif;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.tabs button[aria-selected='true'] { background: var(--bone); color: var(--ink); }
+.rulebook-link[hidden] { display: none; }
+
+/* Hex variant */
+.tile .rim { stroke-linejoin: round; }
+.board.hex {
+  --s: calc(var(--cell) * 0.66);
+  display: block;
+  position: relative;
+  width: calc(var(--s) * var(--board-w));
+  height: calc(var(--s) * var(--board-h));
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.45));
+}
+.board.hex .cell {
+  position: absolute;
+  left: calc(var(--s) * var(--x));
+  top: calc(var(--s) * var(--y));
+  width: calc(var(--s) * 2);
+  height: calc(var(--s) * 1.732);
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  transform: scale(0.955);
+  background: #22303b;
+}
+.board.hex .cell.legal { background: color-mix(in srgb, var(--turn) 24%, var(--slate)); }
+.board.hex .cell.legal::before { inset: auto; left: 43%; top: 42%; width: 14%; aspect-ratio: 1; }
+.board.hex .cell.threat::after, .board.hex .cell.last::after { display: none; }
+.board.hex .cell.threat .tile .face { stroke: #fff; stroke-width: 6; }
+.board.hex .cell.last .tile .rim { stroke: rgba(255, 255, 255, 0.75); }
+
+body[data-shape='hex'] .slot { width: calc(var(--mini) * 1.2); height: calc(var(--mini) * 1.04); border-radius: 0; }
+body[data-shape='hex'] .pyramid-row { gap: 3px; margin-top: calc(var(--mini) * -0.4); }
+body[data-shape='hex'] .pyramid-row:first-child { margin-top: 0; }
+body[data-shape='hex'] .slot.selected::after { display: none; }
+body[data-shape='hex'] .slot.selected .tile .face { stroke: var(--turn); stroke-width: 7; }
+body[data-shape='hex'] .hand-tile { width: 76px; height: 66px; }
+body[data-shape='hex'] .hand-tile:empty { border: 0; background: var(--slate); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }

@@ -1,6 +1,5 @@
 import {
-  CELLS, PYRAMID_ROWS, SLOTS, TILES,
-  applyMove, availableSlots, captures, isOver, legalCells, newGame, rotate, score, winner,
+  VARIANTS, applyMove, availableSlots, captures, isOver, legalCells, newGame, rotate, score, winner,
 } from './engine.js';
 import { chooseMove } from './bot.js';
 import { language, setLanguage, t, translateStatic } from './i18n.js';
@@ -10,58 +9,78 @@ const playerName = (player) => t(`player${player}`);
 const COLORS = ['var(--azure)', 'var(--or)'];
 const BOT_DELAY_MS = 650;
 const RULES_KEY = 'crests-rules';
+const VARIANT_KEY = 'crests-variant';
+const SQRT3 = Math.sqrt(3);
 
 const $ = (id) => document.getElementById(id);
 const boardEl = $('board');
 const pyramidEl = $('pyramid');
 
-let game = newGame();
-let history = [];
+function readStored(key, fallback) {
+  try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+}
+function store(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* storage unavailable */ }
+}
+
+let variant = VARIANTS[location.hash.slice(1)] ?? VARIANTS[readStored(VARIANT_KEY, 'square')] ?? VARIANTS.square;
+let game = newGame(Math.random, variant);
+let undoStack = [];
 let selected = null; // pyramid slot index
 let rot = 0;
 let hover = -1;
 let botTimer = 0;
-let rulesOpen = readRulesOpen();
-
-function readRulesOpen() {
-  try { return localStorage.getItem(RULES_KEY) !== 'closed'; } catch { return true; }
-}
+let rulesOpen = readStored(RULES_KEY, 'open') !== 'closed';
 
 const botPlayer = () => ($('mode').value === 'hotseat' ? -1 : Number($('mode').value.split('-')[1]));
 const botToMove = () => !isOver(game) && game.turn === botPlayer();
+const draw = (mask, crowns, owner, castle = false) => tileSvg(mask, crowns, owner, castle, variant.shape);
 
 function buildBoard() {
-  for (let cell = 0; cell < CELLS; cell++) {
+  boardEl.replaceChildren();
+  boardEl.className = `board ${variant.shape}`;
+  document.body.dataset.shape = variant.shape;
+  if (variant.shape === 'hex') {
+    boardEl.style.setProperty('--board-w', String(3 * variant.radius + 2));
+    boardEl.style.setProperty('--board-h', String(SQRT3 * (2 * variant.radius + 1)));
+  }
+  for (let cell = 0; cell < variant.cellCount; cell++) {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'cell';
+    if (variant.shape === 'hex') {
+      const { q, r } = variant.layout[cell];
+      el.style.setProperty('--x', String(1.5 * (q + variant.radius)));
+      el.style.setProperty('--y', String(SQRT3 * (r + q / 2 + variant.radius)));
+    }
     el.addEventListener('mouseenter', () => { hover = cell; renderBoard(); });
     el.addEventListener('mouseleave', () => { if (hover === cell) { hover = -1; renderBoard(); } });
     el.addEventListener('click', () => place(cell));
     boardEl.append(el);
   }
-  boardEl.addEventListener('wheel', (event) => {
-    if (selected === null) return;
-    event.preventDefault();
-    turnTile(event.deltaY > 0 ? 1 : -1);
-  }, { passive: false });
-  boardEl.addEventListener('contextmenu', (event) => { event.preventDefault(); turnTile(1); });
 }
+
+boardEl.addEventListener('wheel', (event) => {
+  if (selected === null) return;
+  event.preventDefault();
+  turnTile(event.deltaY > 0 ? 1 : -1);
+}, { passive: false });
+boardEl.addEventListener('contextmenu', (event) => { event.preventDefault(); turnTile(1); });
 
 function renderBoard() {
   const humanTurn = !isOver(game) && !botToMove();
   const legal = humanTurn && selected !== null ? legalCells(game) : [];
-  const tile = selected !== null ? TILES[game.pyramid[selected]] : null;
-  const previewMask = tile ? rotate(tile.mask, rot) : 0;
+  const tile = selected !== null ? variant.tiles[game.pyramid[selected]] : null;
+  const previewMask = tile ? rotate(tile.mask, rot, variant) : 0;
   const showPreview = tile && legal.includes(hover);
-  const threatened = showPreview ? captures(game.board, hover, previewMask, game.turn) : [];
+  const threatened = showPreview ? captures(game.board, hover, previewMask, game.turn, variant) : [];
 
   [...boardEl.children].forEach((el, cell) => {
     const placedTile = game.board[cell];
     const preview = showPreview && hover === cell;
     let html = '';
-    if (placedTile) html = tileSvg(placedTile.mask, placedTile.crowns, placedTile.owner, placedTile.castle);
-    else if (preview) html = tileSvg(previewMask, tile.crowns, game.turn);
+    if (placedTile) html = draw(placedTile.mask, placedTile.crowns, placedTile.owner, placedTile.castle);
+    else if (preview) html = draw(previewMask, tile.crowns, game.turn);
 
     // Rewrite only on change so running animations are not restarted by hover updates.
     if (el.dataset.key !== html) {
@@ -83,7 +102,7 @@ function renderPyramid() {
   const humanTurn = !isOver(game) && !botToMove();
   pyramidEl.replaceChildren();
   let slot = 0;
-  for (const size of PYRAMID_ROWS) {
+  for (const size of variant.pyramidRows) {
     const row = document.createElement('div');
     row.className = 'pyramid-row';
     for (let i = 0; i < size; i++, slot++) {
@@ -96,15 +115,16 @@ function renderPyramid() {
         el.classList.add('gone');
         el.disabled = true;
       } else {
-        el.innerHTML = tileSvg(TILES[id].mask, TILES[id].crowns, null);
+        const tile = variant.tiles[id];
+        el.innerHTML = draw(tile.mask, tile.crowns, null);
         const isOpen = open.includes(index);
         el.classList.add(isOpen ? 'open' : 'covered');
         el.classList.toggle('selected', selected === index);
         el.disabled = !isOpen || !humanTurn;
-        el.setAttribute('aria-label', t(isOpen ? 'slotLabel' : 'slotCovered', { crowns: TILES[id].crowns }));
+        el.setAttribute('aria-label', t(isOpen ? 'slotLabel' : 'slotCovered', { crowns: tile.crowns }));
         el.addEventListener('click', () => select(index));
       }
-      el.style.zIndex = String(SLOTS[index].row);
+      el.style.zIndex = String(variant.slots[index].row);
       row.append(el);
     }
     pyramidEl.append(row);
@@ -138,21 +158,26 @@ function renderInfo() {
   $('status').textContent = status;
   $('hint').textContent = hint;
 
-  const tile = selected !== null ? TILES[game.pyramid[selected]] : null;
-  $('hand-tile').innerHTML = tile ? tileSvg(rotate(tile.mask, rot), tile.crowns, game.turn) : '';
+  const tile = selected !== null ? variant.tiles[game.pyramid[selected]] : null;
+  $('hand-tile').innerHTML = tile ? draw(rotate(tile.mask, rot, variant), tile.crowns, game.turn) : '';
   $('rotate').disabled = !tile;
-  $('undo').disabled = !history.length;
+  $('undo').disabled = !undoStack.length;
   $('level').disabled = botPlayer() < 0;
   $('rules-toggle').textContent = t(rulesOpen ? 'rulesHide' : 'rulesShow');
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
+  $('rule-place').textContent = t(variant.shape === 'hex' ? 'rule2Hex' : 'rule2');
   $('rulebook-link').href = `rulebook/Crests-Rulebook-${language()}.pdf`;
+  $('rulebook-link').hidden = variant.shape !== 'square';
 }
 
 function render() {
   translateStatic();
   for (const button of document.querySelectorAll('.lang button')) {
     button.setAttribute('aria-pressed', String(button.dataset.lang === language()));
+  }
+  for (const tab of document.querySelectorAll('.tabs button')) {
+    tab.setAttribute('aria-selected', String(tab.dataset.variant === variant.id));
   }
   renderPyramid();
   renderBoard();
@@ -172,7 +197,7 @@ function select(slot) {
 
 function turnTile(step) {
   if (selected === null) return;
-  rot = (rot + step + 4) % 4;
+  rot = (rot + step + variant.rotations) % variant.rotations;
   renderBoard();
   renderInfo();
 }
@@ -183,7 +208,7 @@ function place(cell) {
 }
 
 function commit(move) {
-  history.push(game);
+  undoStack.push(game);
   game = applyMove(game, move);
   selected = null;
   rot = 0;
@@ -204,17 +229,27 @@ function scheduleBot() {
 
 function restart() {
   clearTimeout(botTimer);
-  game = newGame();
-  history = [];
+  game = newGame(Math.random, variant);
+  undoStack = [];
   selected = null;
+  hover = -1;
   render();
   scheduleBot();
 }
 
+function setVariant(id) {
+  if (!VARIANTS[id] || VARIANTS[id] === variant) return;
+  variant = VARIANTS[id];
+  store(VARIANT_KEY, id);
+  window.history.replaceState(null, '', `#${id}`);
+  buildBoard();
+  restart();
+}
+
 function undo() {
-  if (!history.length) return;
+  if (!undoStack.length) return;
   clearTimeout(botTimer);
-  game = history.pop();
+  game = undoStack.pop();
   selected = null;
   render();
 }
@@ -225,11 +260,14 @@ $('rotate').addEventListener('click', () => turnTile(1));
 $('mode').addEventListener('change', restart);
 $('rules-toggle').addEventListener('click', () => {
   rulesOpen = !rulesOpen;
-  try { localStorage.setItem(RULES_KEY, rulesOpen ? 'open' : 'closed'); } catch { /* storage unavailable */ }
+  store(RULES_KEY, rulesOpen ? 'open' : 'closed');
   renderInfo();
 });
 for (const button of document.querySelectorAll('.lang button')) {
   button.addEventListener('click', () => { setLanguage(button.dataset.lang); render(); });
+}
+for (const tab of document.querySelectorAll('.tabs button')) {
+  tab.addEventListener('click', () => setVariant(tab.dataset.variant));
 }
 document.addEventListener('keydown', (event) => {
   if (event.target instanceof HTMLSelectElement) return;

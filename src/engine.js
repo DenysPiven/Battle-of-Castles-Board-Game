@@ -1,52 +1,119 @@
 // Rules engine for Crests. Pure functions, no DOM: shared by the UI, the bot and the simulator.
-
-export const SIZE = 5;
-export const CELLS = SIZE * SIZE;
-
-// Directions as [rowDelta, colDelta], clockwise from north. Bit i of a tile mask = an arrow in DIRS[i].
-export const DIRS = [[-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1]];
-const [N, NE, E, SE, S, SW, W, NW] = [0, 1, 2, 3, 4, 5, 6, 7];
-const ORTHOGONAL = [N, E, S, W];
-
-const mask = (...dirs) => dirs.reduce((m, d) => m | (1 << d), 0);
-const arrowCount = (m) => m.toString(2).replaceAll('0', '').length;
+// The rules are the same on every board; a variant describes the board shape and the tile set.
 
 // Fewer arrows = weaker tile = more crowns (bonus points at the end).
 export const CROWNS_BY_ARROWS = { 1: 2, 2: 1, 3: 0, 4: 0 };
 
-const TILE_MASKS = [
-  mask(N), mask(N), mask(NE), mask(NE),
-  mask(N, E), mask(N, S), mask(N, NE), mask(NE, NW), mask(N, SE), mask(NE, SW), mask(NE, SE),
-  mask(N, E, W), mask(N, NE, NW), mask(N, E, S), mask(NE, SE, SW), mask(N, SE, SW), mask(N, NE, E),
-  mask(N, E, S, W), mask(NE, SE, SW, NW), mask(N, NE, E, NW),
-];
+const arrowCount = (m) => m.toString(2).replaceAll('0', '').length;
+const mask = (...dirs) => dirs.reduce((m, d) => m | (1 << d), 0);
+const makeTiles = (masks) => masks.map((m, id) => ({ id, mask: m, crowns: CROWNS_BY_ARROWS[arrowCount(m)] }));
 
-export const TILES = TILE_MASKS.map((m, id) => ({ id, mask: m, crowns: CROWNS_BY_ARROWS[arrowCount(m)] }));
-
-// Pyramid rows of 2-3-4-5-6 slots. A slot is covered by the two slots below it in the next (wider) row.
-export const PYRAMID_ROWS = [2, 3, 4, 5, 6];
-const ROW_START = PYRAMID_ROWS.map((_, r) => PYRAMID_ROWS.slice(0, r).reduce((a, b) => a + b, 0));
-export const SLOTS = PYRAMID_ROWS.flatMap((size, row) =>
-  Array.from({ length: size }, (_, index) => ({
-    row,
-    index,
-    coveredBy: row + 1 < PYRAMID_ROWS.length ? [ROW_START[row + 1] + index, ROW_START[row + 1] + index + 1] : [],
-  })),
-);
-
-// Player 0 sits at the bottom and moves first; player 1 sits at the top and wins ties.
-export const CASTLE_CELL = [CELLS - Math.ceil(SIZE / 2), Math.floor(SIZE / 2)];
-
-/** Rotates a mask clockwise by a number of quarter turns. */
-export function rotate(m, quarters) {
-  const shift = ((quarters % 4) + 4) % 4 * 2;
-  return ((m << shift) | (m >> (8 - shift))) & 0xff;
+/** Pyramid slots: a slot is covered by the two slots below it in the next (wider) row. */
+function makeSlots(rows) {
+  const start = rows.map((_, r) => rows.slice(0, r).reduce((a, b) => a + b, 0));
+  return rows.flatMap((size, row) =>
+    Array.from({ length: size }, (_, index) => ({
+      row,
+      index,
+      coveredBy: row + 1 < rows.length ? [start[row + 1] + index, start[row + 1] + index + 1] : [],
+    })),
+  );
 }
 
-function neighbour(cell, dir) {
-  const row = Math.floor(cell / SIZE) + DIRS[dir][0];
-  const col = (cell % SIZE) + DIRS[dir][1];
-  return row < 0 || col < 0 || row >= SIZE || col >= SIZE ? -1 : row * SIZE + col;
+function squareVariant(size) {
+  // Directions as [rowDelta, colDelta], clockwise from north.
+  const dirs = [[-1, 0], [-1, 1], [0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1]];
+  const [N, NE, E, SE, S, SW, W, NW] = [0, 1, 2, 3, 4, 5, 6, 7];
+  const cellCount = size * size;
+  const neighbours = Array.from({ length: cellCount }, (_, cell) =>
+    dirs.map(([dr, dc]) => {
+      const row = Math.floor(cell / size) + dr;
+      const col = (cell % size) + dc;
+      return row < 0 || col < 0 || row >= size || col >= size ? -1 : row * size + col;
+    }),
+  );
+  const pyramidRows = [2, 3, 4, 5, 6];
+  return {
+    id: 'square',
+    shape: 'square',
+    size,
+    dirs,
+    dirCount: 8,
+    rotations: 4,
+    rotStep: 2,
+    placeDirs: [N, E, S, W],
+    cellCount,
+    neighbours,
+    layout: Array.from({ length: cellCount }, (_, cell) => ({ col: cell % size, row: Math.floor(cell / size) })),
+    // Player 0 sits at the bottom and moves first; player 1 sits at the top and wins ties.
+    castleCells: [cellCount - Math.ceil(size / 2), Math.floor(size / 2)],
+    pyramidRows,
+    slots: makeSlots(pyramidRows),
+    tiles: makeTiles([
+      mask(N), mask(N), mask(NE), mask(NE),
+      mask(N, E), mask(N, S), mask(N, NE), mask(NE, NW), mask(N, SE), mask(NE, SW), mask(NE, SE),
+      mask(N, E, W), mask(N, NE, NW), mask(N, E, S), mask(NE, SE, SW), mask(N, SE, SW), mask(N, NE, E),
+      mask(N, E, S, W), mask(NE, SE, SW, NW), mask(N, NE, E, NW),
+    ]),
+  };
+}
+
+function hexVariant(radius) {
+  // Flat-top hexes in axial coordinates [q, r]; directions clockwise from north.
+  const dirs = [[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]];
+  const layout = [];
+  for (let r = -radius; r <= radius; r++) {
+    for (let q = -radius; q <= radius; q++) {
+      if (Math.abs(q + r) <= radius) layout.push({ q, r });
+    }
+  }
+  const index = new Map(layout.map(({ q, r }, i) => [`${q},${r}`, i]));
+  const neighbours = layout.map(({ q, r }) => dirs.map(([dq, dr]) => index.get(`${q + dq},${r + dr}`) ?? -1));
+  const pyramidRows = [2, 3, 4, 5];
+  return {
+    id: 'hex',
+    shape: 'hex',
+    radius,
+    dirs,
+    dirCount: 6,
+    rotations: 6,
+    rotStep: 1,
+    placeDirs: [0, 1, 2, 3, 4, 5],
+    cellCount: layout.length,
+    neighbours,
+    layout,
+    castleCells: [index.get(`0,${radius}`), index.get(`0,${-radius}`)],
+    pyramidRows,
+    slots: makeSlots(pyramidRows),
+    tiles: makeTiles([
+      mask(0), mask(0), mask(0),
+      mask(0, 1), mask(0, 1), mask(0, 2), mask(0, 2), mask(0, 3), mask(0, 3),
+      mask(0, 1, 2), mask(0, 1, 3), mask(0, 1, 4), mask(0, 2, 4),
+      mask(0, 1, 3, 4),
+    ]),
+  };
+}
+
+export const SQUARE = squareVariant(5);
+export const HEX = hexVariant(2);
+export const VARIANTS = { square: SQUARE, hex: HEX };
+
+// Square-board aliases kept for code that only deals with the classic variant.
+export const SIZE = SQUARE.size;
+export const CELLS = SQUARE.cellCount;
+export const DIRS = SQUARE.dirs;
+export const TILES = SQUARE.tiles;
+export const PYRAMID_ROWS = SQUARE.pyramidRows;
+export const SLOTS = SQUARE.slots;
+
+/** The variant a state belongs to; saved snapshots without one are square games. */
+export const variantOf = (state) => state.v ?? SQUARE;
+
+/** Rotates a mask clockwise by a number of steps (quarter turns on squares, sixths on hexes). */
+export function rotate(m, steps, v = SQUARE) {
+  const shift = (((steps % v.rotations) + v.rotations) % v.rotations) * v.rotStep;
+  const full = (1 << v.dirCount) - 1;
+  return ((m << shift) | (m >> (v.dirCount - shift))) & full;
 }
 
 function shuffle(items, rng) {
@@ -58,40 +125,41 @@ function shuffle(items, rng) {
   return list;
 }
 
-export function newGame(rng = Math.random) {
-  const board = Array(CELLS).fill(null);
-  CASTLE_CELL.forEach((cell, owner) => {
+export function newGame(rng = Math.random, v = SQUARE) {
+  const board = Array(v.cellCount).fill(null);
+  v.castleCells.forEach((cell, owner) => {
     board[cell] = { owner, mask: 0, crowns: 0, castle: true, id: -1 };
   });
-  return { board, pyramid: shuffle(TILES.map((t) => t.id), rng), turn: 0, last: null };
+  return { board, pyramid: shuffle(v.tiles.map((t) => t.id), rng), turn: 0, last: null, v };
 }
 
 export function availableSlots(state) {
   const { pyramid } = state;
-  return SLOTS.flatMap((slot, i) =>
+  return variantOf(state).slots.flatMap((slot, i) =>
     pyramid[i] !== null && slot.coveredBy.every((c) => pyramid[c] === null) ? [i] : [],
   );
 }
 
-/** Empty cells orthogonally adjacent to a tile of the player's colour. */
+/** Empty cells that share a side with a tile of the player's colour. */
 export function legalCells(state, player = state.turn) {
+  const v = variantOf(state);
   const cells = [];
-  for (let cell = 0; cell < CELLS; cell++) {
+  for (let cell = 0; cell < v.cellCount; cell++) {
     if (state.board[cell]) continue;
-    if (ORTHOGONAL.some((d) => state.board[neighbour(cell, d)]?.owner === player)) cells.push(cell);
+    if (v.placeDirs.some((d) => state.board[v.neighbours[cell][d]]?.owner === player)) cells.push(cell);
   }
   return cells;
 }
 
 /** Cells that flip when `player` places a tile with `m` on `cell`. */
-export function captures(board, cell, m, player) {
+export function captures(board, cell, m, player, v = SQUARE) {
   const flipped = [];
-  for (let d = 0; d < 8; d++) {
+  for (let d = 0; d < v.dirCount; d++) {
     if (!(m & (1 << d))) continue;
-    const target = neighbour(cell, d);
+    const target = v.neighbours[cell][d];
     const tile = board[target];
     if (!tile || tile.castle || tile.owner === player) continue;
-    const answers = tile.mask & (1 << ((d + 4) % 8));
+    const answers = tile.mask & (1 << ((d + v.dirCount / 2) % v.dirCount));
     if (!answers) flipped.push(target);
   }
   return flipped;
@@ -99,15 +167,16 @@ export function captures(board, cell, m, player) {
 
 /** All moves for the player to act. A move with cell -1 discards the tile (no legal cell). */
 export function legalMoves(state) {
+  const v = variantOf(state);
   const slots = availableSlots(state);
   const cells = legalCells(state);
   if (!cells.length) return slots.map((slot) => ({ slot, cell: -1, rot: 0 }));
   const moves = [];
   for (const slot of slots) {
-    const base = TILES[state.pyramid[slot]].mask;
+    const base = v.tiles[state.pyramid[slot]].mask;
     const seen = new Set();
-    for (let rot = 0; rot < 4; rot++) {
-      const m = rotate(base, rot);
+    for (let rot = 0; rot < v.rotations; rot++) {
+      const m = rotate(base, rot, v);
       if (seen.has(m)) continue;
       seen.add(m);
       for (const cell of cells) moves.push({ slot, cell, rot });
@@ -117,18 +186,19 @@ export function legalMoves(state) {
 }
 
 export function applyMove(state, move) {
-  const tile = TILES[state.pyramid[move.slot]];
+  const v = variantOf(state);
+  const tile = v.tiles[state.pyramid[move.slot]];
   const pyramid = [...state.pyramid];
   pyramid[move.slot] = null;
   const board = [...state.board];
   let flipped = [];
   if (move.cell >= 0) {
-    const m = rotate(tile.mask, move.rot);
-    flipped = captures(board, move.cell, m, state.turn);
+    const m = rotate(tile.mask, move.rot, v);
+    flipped = captures(board, move.cell, m, state.turn, v);
     board[move.cell] = { owner: state.turn, mask: m, crowns: tile.crowns, castle: false, id: tile.id };
     for (const cell of flipped) board[cell] = { ...board[cell], owner: state.turn };
   }
-  return { board, pyramid, turn: 1 - state.turn, last: { ...move, player: state.turn, flipped } };
+  return { board, pyramid, turn: 1 - state.turn, last: { ...move, player: state.turn, flipped }, v };
 }
 
 export const isOver = (state) => state.pyramid.every((t) => t === null);

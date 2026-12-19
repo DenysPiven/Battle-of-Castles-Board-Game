@@ -15,6 +15,10 @@
     <button type="button" data-lang="en">EN</button>
     <button type="button" data-lang="uk">УК</button>
   </div>
+  <nav class="tabs" role="tablist" data-i18n-label="variant">
+    <button type="button" role="tab" data-variant="square" data-i18n="tabSquare">Squares</button>
+    <button type="button" role="tab" data-variant="hex" data-i18n="tabHex">Hexes</button>
+  </nav>
   <main class="table">
     <section class="side side-pyramid" aria-label="Pyramid">
       <img class="logo" src="assets/logo.svg" alt="" width="72" height="72">
@@ -71,7 +75,7 @@
         <button class="btn" id="rules-toggle" type="button" aria-controls="rules-list"></button>
         <ol id="rules-list">
           <li data-i18n="rule1">On your turn take any tile from the pyramid that no other tile covers.</li>
-          <li data-i18n="rule2">Place it, turned any way, on a free square next to a tile of your colour (not diagonally).</li>
+          <li id="rule-place">Place it, turned any way, on a free square next to a tile of your colour (not diagonally).</li>
           <li data-i18n="rule3">Each arrow pointing at an opponent's tile flips it to your colour, unless that tile has an arrow pointing back. Castles never flip.</li>
           <li data-i18n="rule4">If you have no free square, the tile you take is discarded.</li>
           <li data-i18n="rule5">When the pyramid is empty, count every tile of your colour, castle included, then add the crowns on them. Most points wins; Or wins a tie.</li>

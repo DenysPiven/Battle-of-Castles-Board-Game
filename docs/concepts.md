@@ -15,6 +15,16 @@ Players take tiles from a shared pyramid and place them on the board, flipping o
 - Physical tiles: double-sided, one colour per side, no extra tokens. For arrows to keep their directions after a flip, the back is printed as a mirror image and tiles are always flipped sideways.
 - Symmetry: same rules for both, second player wins ties. Optional: one unique tile per house.
 
+### Hex variant of Crests
+
+Same rules on a hexagonal board, playable as a second tab in the prototype.
+
+- Board: a hexagon of 19 flat-top hexes (radius 2); castles on the top and bottom hexes.
+- Tiles: 14 hexagonal tiles with 1-4 arrows on their six edges; pyramid rows of 2-3-4-5; 7 turns each.
+- Placement: any free hex sharing a side with your colour. A tile can be turned six ways.
+- Tile set: 3 one-arrow tiles (2 crowns), 6 two-arrow tiles (1 crown), 4 three-arrow tiles, 1 four-arrow tile.
+- First bot results: first player wins 42-47% between equal bots, ties (won by the second player) in 8-18% of games.
+
 ## B. Facets — dice as pieces
 
 A chess-like game where pieces are dice and the top face is stamina; dice are never rolled.
