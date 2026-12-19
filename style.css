@@ -161,16 +161,27 @@ body {
 .cell.last::after { border: 1px solid rgba(255, 255, 255, 0.5); }
 .cell .tile { pointer-events: none; }
 .cell.placed .tile { animation: drop 0.28s ease-out; }
-.cell.flipped .tile { animation: flip 0.5s ease-out; }
+.cell.flipped .tile { animation: flip 0.56s ease-in-out var(--flip-delay, 0ms) backwards; }
+/* A flipped tile shows its old colour until it stands on edge, then the new one. */
+.cell.flipped .tile .face { animation: flip-face 0.56s step-end var(--flip-delay, 0ms) backwards; }
+.cell.flipped .tile .rim { animation: flip-rim 0.56s step-end var(--flip-delay, 0ms) backwards; }
+.cell.flipped .tile .mark { animation: flip-mark 0.56s step-end var(--flip-delay, 0ms) backwards; }
+.cell.flipped .tile[data-owner='0'] { --was: var(--or); --was-deep: var(--or-deep); --was-mark: #2a1c04; --now: var(--azure); --now-deep: var(--azure-deep); --now-mark: #f4ecd8; }
+.cell.flipped .tile[data-owner='1'] { --was: var(--azure); --was-deep: var(--azure-deep); --was-mark: #f4ecd8; --now: var(--or); --now-deep: var(--or-deep); --now-mark: #2a1c04; }
 
 @keyframes drop {
   from { transform: scale(1.18); }
   to { transform: scale(1); }
 }
 @keyframes flip {
-  0% { transform: perspective(400px) rotateY(180deg); filter: brightness(1.6); }
-  100% { transform: perspective(400px) rotateY(0); filter: none; }
+  0% { transform: perspective(500px) rotateY(0) scale(1); }
+  50% { transform: perspective(500px) rotateY(90deg) scale(1.12); filter: brightness(1.5); }
+  50.01% { transform: perspective(500px) rotateY(-90deg) scale(1.12); filter: brightness(1.5); }
+  100% { transform: perspective(500px) rotateY(0) scale(1); filter: none; }
 }
+@keyframes flip-face { 0% { fill: var(--was); } 50%, 100% { fill: var(--now); } }
+@keyframes flip-rim { 0% { stroke: var(--was-deep); } 50%, 100% { stroke: var(--now-deep); } }
+@keyframes flip-mark { 0% { fill: var(--was-mark); } 50%, 100% { fill: var(--now-mark); } }
 
 /* Info */
 .scores { display: flex; flex-direction: column; gap: 10px; }
@@ -462,7 +473,7 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
   text-align: center;
   background: rgba(13, 18, 22, 0.82);
   border-radius: 14px;
-  animation: result-in 0.35s ease-out;
+  animation: result-in 0.35s ease-out 0.7s backwards;
 }
 .result[hidden] { display: none; }
 .result[data-winner='0'] { --win: var(--azure); }
@@ -472,7 +483,10 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
 .result-note { margin: 0; min-height: 1.4em; font-size: 16px; color: var(--muted); }
 .result-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
 .result-buttons .btn { min-width: 140px; min-height: 48px; }
-@keyframes result-in { from { transform: scale(0.94); } }
+@keyframes result-in { from { transform: scale(0.94); opacity: 0; } }
+.result.counting .result-title, .result.counting .result-note, .result.counting .result-buttons { visibility: hidden; }
+.result-title, .result-buttons { animation: result-in 0.3s ease-out; }
+.result-score { font-variant-numeric: tabular-nums; }
 .brand { text-align: center; text-wrap: balance; font-size: clamp(26px, 2.9vw, 40px); line-height: 1.15; }
 
 /* Phones: pick from one row of large open tiles; the pyramid below is only a map of what comes next */
@@ -599,4 +613,4 @@ body[data-shape='rhomb'] .hand-tile:empty { border: 0; background: var(--slate);
 /* An enemy arrow that points back at the tile being tried: it keeps that tile from flipping */
 .cell .tile .mark.shield { fill: #e5321f; stroke: #fff; stroke-width: 3; paint-order: stroke; animation: shield-pulse 0.9s ease-in-out infinite; }
 @keyframes shield-pulse { 50% { fill: #ff8a6b; } }
-@media (prefers-reduced-motion: reduce) { .turning .tile .spin, .cell .tile .mark.shield { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .turning .tile .spin, .cell .tile .mark.shield, .cell.flipped .tile *, .result, .result-title, .result-buttons { animation: none !important; } }
