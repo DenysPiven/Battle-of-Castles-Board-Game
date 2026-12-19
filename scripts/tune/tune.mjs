@@ -49,7 +49,7 @@ export function measure(base, set, seed, games, rules) {
   return stats;
 }
 
-function neighbour(base, set, pool, rng) {
+export function neighbour(base, set, pool, rng) {
   const pick = (list) => list[Math.floor(rng() * list.length)];
   const masks = [...set.masks];
   const crowns = { ...set.crowns };
@@ -72,7 +72,7 @@ function neighbour(base, set, pool, rng) {
   return { masks, crowns };
 }
 
-const key = (set) => `${[...set.masks].sort((a, b) => a - b).join(',')}|${Object.values(set.crowns).join('')}`;
+export const key = (set) => `${[...set.masks].sort((a, b) => a - b).join(',')}|${Object.values(set.crowns).join('')}`;
 
 function startSet(base, count, how, pool, rng) {
   const crowns = { 1: 2, 2: 1, 3: 0, 4: 0, 5: 0 };
@@ -83,7 +83,7 @@ function startSet(base, count, how, pool, rng) {
   return { masks, crowns };
 }
 
-const brief = (s) => `score ${s.score.toFixed(1)} | first ${(100 * s.first).toFixed(1)}% diff ${s.diff.toFixed(2)} ties ${(100 * s.ties).toFixed(1)}% | flips ${s.flips.toFixed(1)} lead changes ${s.leadChanges.toFixed(2)} discards ${s.discards.toFixed(2)} diamonds ${(100 * s.diamondShare).toFixed(0)}% pictures ${Math.round(s.pictures * 100)}%`;
+export const brief = (s) => `score ${s.score.toFixed(1)} | first ${(100 * s.first).toFixed(1)}% diff ${s.diff.toFixed(2)} ties ${(100 * s.ties).toFixed(1)}% | flips ${s.flips.toFixed(1)} lead changes ${s.leadChanges.toFixed(2)} discards ${s.discards.toFixed(2)} diamonds ${(100 * s.diamondShare).toFixed(0)}% pictures ${Math.round(s.pictures * 100)}%`;
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const base = VARIANTS[process.argv[2] ?? 'square'];

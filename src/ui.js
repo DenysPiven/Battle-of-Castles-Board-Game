@@ -138,7 +138,8 @@ function renderBoard() {
     el.classList.toggle('legal', legal.includes(cell));
     el.classList.toggle('preview', preview);
     el.classList.toggle('threat', threatened.includes(cell));
-    el.classList.toggle('last', game.last?.cell === cell);
+    // A tile about to be flipped shows that, even when it is also the tile placed last.
+    el.classList.toggle('last', game.last?.cell === cell && !threatened.includes(cell));
     el.classList.toggle('placed', game.last?.cell === cell);
     el.classList.toggle('flipped', Boolean(game.last?.flipped.includes(cell)));
   });
