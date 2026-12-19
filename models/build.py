@@ -6,6 +6,7 @@ All dimensions are millimetres. Change the numbers in SIZES, GAPS, FIT and LID_T
 """
 import json
 import math
+import re
 import struct
 import subprocess
 import zipfile
@@ -43,12 +44,10 @@ BOTTOM = {
     'title': 'BATTLE OF CASTLES',
     'blurb': [
         'Two castles. One shared pyramid of tiles.',
-        'Every tile you place attacks along its arrows',
-        'and turns enemy tiles to your colour.',
-        'Strong tiles win ground. Weak tiles carry',
-        'crowns. Which one will you take, and what',
-        'will you leave for your rival?',
+        'Every tile you place attacks along its arrows and turns enemy tiles to your colour.',
+        'Strong tiles win ground. Weak tiles carry crowns. Which will you take, and what will you leave for your rival?',
     ],
+    'picture': 'A GAME IN PROGRESS',
     'facts': [
         '2 players  \u00b7  20 minutes  \u00b7  age 8+',
         'Inside: {tiles} two-colour tiles and 2 castles.',
@@ -63,51 +62,39 @@ BOTTOM = {
         'children under 3 years.',
     ],
     'url': 'https://denyspiven.github.io/Contacts/',
-    'qr_module': 1.5,  # size of one QR square
+    'qr_module': 1.3,  # size of one QR square
 }
 
-# The complete rules, inlaid inside the lid; no paper rulebook. A line starting with '#' is a heading.
-# {rows} is the pyramid of the board in question. Keep lines under about 50 characters.
+# The complete rules, inlaid inside the lid; no paper rulebook. Each entry is a paragraph, wrapped and
+# justified by block(): '#' starts a heading, 'N  ' a numbered step. {rows} is the pyramid of the board.
 MEMO = {
     'en': [
         '#SETUP',
-        'Castles stand in the middle of two opposite edges.',
-        'Shuffle the tiles. Build a pyramid next to the box:',
-        'rows of {rows}; every tile lies on two',
-        'tiles of the next, wider row. Azure moves first.',
+        'Castles stand in the middle of two opposite edges. Shuffle the tiles and build a pyramid next to'
+        ' the box: rows of {rows}; every tile lies on two tiles of the next, wider row. Azure moves first.',
         '#YOUR TURN',
         '1  Take any tile that no other tile covers.',
-        '2  Place it your colour up, turned any way, on a',
-        '    free space sharing a side with your colour.',
-        '3  Each arrow flips the enemy tile it points at.',
-        '    A tile with an arrow pointing back is safe.',
-        '    Flipped tiles do not flip others.',
-        'Castles never flip. If you cannot place the tile,',
-        'discard it.',
+        '2  Place it your colour up, turned any way, on a free space sharing a side with your colour.',
+        '3  Each arrow flips the enemy tile it points at. A tile with an arrow pointing back is safe.'
+        ' Flipped tiles do not flip others.',
+        'Castles never flip. If you cannot place the tile, discard it.',
         '#END OF THE GAME',
-        'When the pyramid is gone, score 1 for each tile of',
-        'your colour, castle included, and 1 for each crown',
-        '(diamond) on them. Most points wins. Or wins a tie.',
+        'When the pyramid is gone, score 1 for each tile of your colour, castle included, and 1 for each'
+        ' crown (diamond) on them. Most points wins. Or wins a tie.',
     ],
     'uk': [
         '#ПІДГОТОВКА',
-        'Замки стоять посередині двох протилежних країв.',
-        'Перемішай плитки й виклади поруч піраміду:',
-        'ряди по {rows}; кожна плитка лежить на двох',
-        'плитках наступного, ширшого ряду. Починає Лазур.',
+        'Замки стоять посередині двох протилежних країв. Перемішай плитки й виклади поруч піраміду:'
+        ' ряди по {rows}; кожна плитка лежить на двох плитках наступного, ширшого ряду. Починає Лазур.',
         '#ТВІЙ ХІД',
         '1  Візьми плитку, яку не накриває жодна інша.',
-        '2  Поклади її своїм кольором догори, повернувши як',
-        '    завгодно, на вільне місце впритул до свого кольору.',
-        '3  Кожна стрілка перевертає чужу плитку, на яку',
-        '    вказує. Плитка зі стрілкою у відповідь у безпеці.',
-        '    Перевернуті плитки інших не перевертають.',
-        'Замки не перевертаються. Якщо плитку нікуди',
-        'покласти, вона скидається.',
+        '2  Поклади її своїм кольором догори, повернувши як завгодно, на вільне місце впритул до свого кольору.',
+        '3  Кожна стрілка перевертає чужу плитку, на яку вказує. Плитка зі стрілкою у відповідь у безпеці.'
+        ' Перевернуті плитки інших не перевертають.',
+        'Замки не перевертаються. Якщо плитку нікуди покласти, вона скидається.',
         '#КІНЕЦЬ ГРИ',
-        'Коли піраміда скінчилась, рахуй 1 очко за кожну',
-        'плитку свого кольору разом із замком і 1 за кожну',
-        'корону (ромб) на них. Нічия — перемагає Золото.',
+        'Коли піраміда скінчилась, рахуй 1 очко за кожну плитку свого кольору разом із замком і 1 за кожну'
+        ' корону (ромб) на них. Нічия — перемагає Золото.',
     ],
 }
 
@@ -183,20 +170,57 @@ def text(string, cap_height, weight='bold', family='DejaVu Serif', centred=True)
     return affinity.translate(shape, -(x0 + x1) / 2 if centred else 0, -cap_height / 2)
 
 
-def block(lines, cap, limit):
-    """Lines set flush left with the top left corner at the origin, shrunk to fit `limit` wide."""
+def block(paragraphs, cap, width, justify=True):
+    """Paragraphs wrapped to `width` and justified, top left corner at the origin. Returns (outline, height).
+
+    '#Heading' is a heading, '' a small gap, 'N  text' a numbered step with a hanging indent.
+    The last line of a paragraph stays flush left, as in print.
+    """
+    font = FontProperties(family='DejaVu Sans', weight='bold')
+    unit = cap / TextPath((0, 0), 'H', size=100, prop=font).get_extents().height
+    bar = TextPath((0, 0), '|', size=100, prop=font).get_extents().x1
+
+    def advance(string):  # width including trailing spaces, which the outline alone would lose
+        return (TextPath((0, 0), string + '|', size=100, prop=font).get_extents().x1 - bar) * unit if string else 0.0
+
+    space, pitch = advance(' '), cap * 1.9
     shapes, y = [], 0.0
-    for line in lines:
-        heading = line.startswith('#')
-        size = cap * (1.25 if heading else 1.0)
-        if line:
-            shapes.append(affinity.translate(text(line.lstrip('#'), size, family='DejaVu Sans', centred=False), 0, y - size / 2))
-        y -= cap * (2.3 if heading else 1.9 if line else 0.9)
-    shape = unary_union(shapes)
-    x0, _, x1, y1 = shape.bounds
-    scale = min(1.0, limit / (x1 - x0))
-    shape = affinity.scale(affinity.translate(shape, -x0, -y1), scale, scale, origin=(0, 0))
-    return shape, round(cap * scale, 2)
+    for paragraph in paragraphs:
+        if not paragraph:
+            y -= cap * 0.9
+            continue
+        if paragraph.startswith('#'):
+            size = cap * 1.25
+            y -= cap * 0.5
+            shapes.append(affinity.translate(text(paragraph[1:], size, family='DejaVu Sans', centred=False), 0, y - size / 2))
+            y -= cap * 2.3
+            continue
+        numbered = re.match(r'(\d)  (.+)', paragraph)
+        label, rest = numbered.groups() if numbered else ('', paragraph)
+        indent = advance('0') + 2 * space if label else 0.0
+        if label:
+            shapes.append(affinity.translate(text(label, cap, family='DejaVu Sans', centred=False), 0, y - cap / 2))
+        words = [(word, advance(word)) for word in rest.split()]
+        lines, current, used = [], [], 0.0
+        for word, w in words:
+            if current and used + space + w > width - indent:
+                lines.append(current)
+                current, used = [], 0.0
+            used += (space if current else 0.0) + w
+            current.append((word, w))
+        lines.append(current)
+        for n, line in enumerate(lines):
+            natural = sum(w for _, w in line) + space * (len(line) - 1)
+            extra = (width - indent - natural) / max(len(line) - 1, 1)
+            # Very loose lines read worse stretched than ragged, so those are left as they are.
+            stretch = justify and n < len(lines) - 1 and len(line) > 1 and extra <= 1.3 * space
+            gap = space + (extra if stretch else 0.0)
+            x = indent
+            for word, w in line:
+                shapes.append(affinity.translate(text(word, cap, family='DejaVu Sans', centred=False), x, y - cap / 2))
+                x += w + gap
+            y -= pitch
+    return unary_union(shapes), -y - (pitch - cap)
 
 
 def qr_code(url, module):
@@ -205,40 +229,16 @@ def qr_code(url, module):
     code.add_data(url)
     code.make(fit=True)
     matrix = code.get_matrix()
-    n, quiet = len(matrix), 3
+    n, quiet = len(matrix), 2
     dark = unary_union([rectangle(c, n - 1 - r, c + 1, n - r) for r, row in enumerate(matrix) for c, on in enumerate(row) if on])
     field = rectangle(-quiet, -quiet, n + quiet, n + quiet).difference(dark)
     return affinity.scale(affinity.translate(field, quiet, quiet), module, module, origin=(0, 0)), (n + 2 * quiet) * module
 
 
-def bottom_art(tile_count):
-    """Artwork for the underside of the tray, as read when the box is turned over (x right, y up)."""
-    cap, side = FIT['memo_cap'], FIT['box_side']
-    left, top, width = -side / 2 + 9, side / 2 - 12, side - 18
-    title = affinity.translate(text(BOTTOM['title'], 9), 0, top - 4.5)
-    blurb, _ = block(BOTTOM['blurb'], cap, width)
-    facts, _ = block([line.format(tiles=tile_count) for line in BOTTOM['facts']], cap, width)
-    code, code_side = qr_code(BOTTOM['url'], BOTTOM['qr_module'])
-    credits, _ = block(BOTTOM['credits'], cap, width - code_side - 8)
-    floor = -side / 2 + 9
-    return unary_union([
-        title,
-        rectangle(left, top - 13.2, left + width, top - 12.2),
-        affinity.translate(blurb, left, top - 20),
-        affinity.translate(facts, left, top - 78),
-        rectangle(left, floor + code_side + 6, left + width, floor + code_side + 7),
-        affinity.translate(code, left, floor),
-        affinity.translate(credits, left + code_side + 8, floor + code_side - 1),
-    ])
-
-
-def memo(language, rows):
-    """The rules as one outline, centred on the origin."""
+def memo(language, rows, cap):
+    """The rules set in letters `cap` tall, top left corner at the origin. Returns (outline, height)."""
     listed = ', '.join(map(str, rows[:-1])) + (' and ' if language == 'en' else ' і ') + str(rows[-1])
-    lines = [line.format(rows=listed) for line in MEMO[language]]
-    shape, cap = block(lines, FIT['memo_cap'], FIT['box_side'] - 14)
-    x0, y0, x1, y1 = shape.bounds
-    return affinity.translate(shape, -(x0 + x1) / 2, -(y0 + y1) / 2), cap
+    return block([p.format(rows=listed) for p in MEMO[language]], cap, FIT['box_side'] - 16)
 
 
 class Shape:
@@ -316,12 +316,13 @@ def row(arts, gap):
     return shift(whole, -(x0 + x1) / 2, -y1)
 
 
-def mini(shape, k, mask, colour, turn=0):
+def mini(shape, k, mask, colour, turn=0, castle=False):
     """A small tile for a diagram. Marks are light on azure; on or they are left in the lid's own colour."""
     outline = affinity.scale(affinity.rotate(shape.outline, turn, origin=(0, 0)), k, k, origin=(0, 0))
-    marks = affinity.scale(shape.marks(mask, 0), k, k, origin=(0, 0)) if mask else Polygon()
+    drawn = mask or castle
+    marks = affinity.scale(shape.marks(mask, 0, castle), k, k, origin=(0, 0)) if drawn else Polygon()
     art = {colour: outline.difference(marks)}
-    if colour == 'azure' and mask:
+    if colour == 'azure' and drawn:
         art['light'] = marks
     return art
 
@@ -367,6 +368,50 @@ def diagrams(shape, rows, language):
     x0, y0, x1, y1 = extent(before)
     flips = combine([before, shift(pointer, x1 + 3, (y0 + y1) / 2), shift(after, x1 - x0 + 16, 0)])
     return row([pyramid, captioned(flips, words['flips']), captioned(pair(back, 'or'), words['safe'])], 14)
+
+
+def position_picture(shape, board, position, width):
+    """A game in progress, drawn small: tiles in their colours, empty spaces as frames."""
+    spots = cells(shape.variant, board)
+    footprint = unary_union([place(shape.outline, c) for c in spots]).bounds
+    k = width / (footprint[2] - footprint[0])
+    arts = []
+    for (x, y, turn, _), tile in zip(spots, position):
+        if tile:
+            art = mini(shape, k, tile['mask'], 'azure' if tile['owner'] == 0 else 'or', turn, tile['castle'])
+        else:
+            outline = affinity.scale(affinity.rotate(shape.outline, turn, origin=(0, 0)), k, k, origin=(0, 0))
+            art = {'light': outline.difference(outline.buffer(-0.8))}
+        arts.append(shift(art, x * k, y * k))
+    return captioned(combine(arts), BOTTOM['picture'])
+
+
+def bottom_art(shape, board, position):
+    """Artwork for the underside of the tray, as read when the box is turned over (x right, y up)."""
+    cap, side = FIT['memo_cap'], FIT['box_side']
+    left, top, width = -side / 2 + 9, side / 2 - 12, side - 18
+    picture_width = 78
+    title = affinity.translate(text(BOTTOM['title'], 9), 0, top - 4.5)
+    blurb, blurb_height = block([p for item in BOTTOM['blurb'] for p in (item, '')][:-1], cap, width - picture_width - 9)
+    facts, _ = block([line.format(tiles=len(board['tiles'])) for line in BOTTOM['facts']], cap, width, justify=False)
+    code, code_side = qr_code(BOTTOM['url'], BOTTOM['qr_module'])
+    credits, _ = block(BOTTOM['credits'], cap, width - code_side - 8, justify=False)
+    floor = -side / 2 + 9
+    picture = position_picture(shape, board, position, picture_width)
+    x0, y0, x1, y1 = extent(picture)
+    body_top = top - 20
+    body_height = max(blurb_height, y1 - y0)
+    picture = shift(picture, left + width - x1, body_top - body_height / 2 - (y0 + y1) / 2)
+    words = unary_union([
+        title,
+        rectangle(left, top - 13.2, left + width, top - 12.2),
+        affinity.translate(blurb, left, body_top - (body_height - blurb_height) / 2),
+        affinity.translate(facts, left, body_top - body_height - 7),
+        rectangle(left, floor + code_side + 5, left + width, floor + code_side + 6),
+        affinity.translate(code, left, floor),
+        affinity.translate(credits, left + code_side + 8, floor + code_side - 1),
+    ])
+    return combine([{'light': words}, picture])
 
 
 # ---------- 3D helpers (manifold) ----------
@@ -534,6 +579,23 @@ def tray(variant, board, shape):
     return solid, spots, round(rim, 2)
 
 
+def lid_inside(shape, rows, language):
+    """Rules and diagrams for the inner face of the lid, centred. Letters shrink until everything fits."""
+    side = FIT['box_side'] - 16
+    pictures = diagrams(shape, rows, language)
+    picture_height = -extent(pictures)[1]
+    gap, cap = 6.0, FIT['memo_cap']
+    while True:
+        rules, height = memo(language, rows, cap)
+        total = height + gap + picture_height
+        if total <= side or cap <= 3.0:
+            break
+        cap = round(cap - 0.1, 2)
+    top = total / 2
+    art = combine([{'light': affinity.translate(rules, -side / 2, top)}, shift(pictures, 0, top - height - gap)])
+    return art, cap
+
+
 def lid(shape, rows, language='en'):
     """The lid as printed: outer face down. Lettering and logo are inlaid into that face."""
     f = FIT
@@ -556,13 +618,7 @@ def lid(shape, rows, language='en'):
     art = {'azure': left, 'or': right, 'light': letters}
     parts = {name: extrude(mirror_y(geom), f['inlay'], 0) for name, geom in art.items()}
     # The reminder is on the inner face, which is printed facing up, so it is not mirrored.
-    reminder, _ = memo(language, rows)
-    pictures = diagrams(shape, rows, language)
-    _, text_bottom, _, text_top = reminder.bounds
-    _, picture_bottom, _, _ = extent(pictures)
-    gap = 7.0
-    lift = (-(text_bottom - gap + picture_bottom) - text_top) / 2  # centres text and pictures together
-    inside = combine([{'light': affinity.translate(reminder, 0, lift)}, shift(pictures, 0, text_bottom - gap + lift)])
+    inside, _ = lid_inside(shape, rows, language)
     for name, geom in inside.items():
         parts[name] += extrude(geom, f['memo_inlay'], f['lid_top'] - f['memo_inlay'])
     parts['box'] = shell - join(list(parts.values()))
@@ -636,6 +692,7 @@ def main():
          "[k, { tiles: v.tiles, layout: v.layout, castleCells: v.castleCells, pyramidRows: v.pyramidRows }]))))"],
         cwd=ROOT, capture_output=True, text=True, check=True)
     boards = json.loads(dump.stdout)
+    positions = json.loads(subprocess.run(['node', 'scripts/example-positions.mjs'], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
     report = {}
     for variant, board in boards.items():
         shape = Shape(variant)
@@ -648,8 +705,9 @@ def main():
             old.unlink()
 
         # The underside is printed on the bed and read from below, so its artwork is mirrored.
-        underside = extrude(mirror_x(bottom_art(len(tiles))), FIT['memo_inlay'], 0)
-        tray_parts = {'box': tray_solid - underside, 'light': underside}
+        art = bottom_art(shape, board, positions[variant])
+        tray_parts = {name: extrude(mirror_x(geom), FIT['memo_inlay'], 0) for name, geom in art.items()}
+        tray_parts['box'] = tray_solid - join(list(tray_parts.values()))
         write_3mf(folder / 'tray.3mf', tray_parts)
         for name, solid in tray_parts.items():
             write_stl(folder / f'tray-{name}.stl', solid)
@@ -667,7 +725,7 @@ def main():
             'gap_between_tiles_mm': round(GAPS[variant] - 2 * FIT['pocket_clearance'], 1),
             'pieces': len(tiles) + 2,
             'pockets': len(spots),
-            'memo_cap_height_mm': {lang: memo(lang, board['pyramidRows'])[1] for lang in MEMO},
+            'memo_cap_height_mm': {lang: lid_inside(shape, board['pyramidRows'], lang)[1] for lang in MEMO},
             'thinnest_rim_mm': rim,
             'clash_mm3': check_fit(shape, tray_solid, lid_parts, spots),
             'parts': {name: {'size_mm': size_of(s), 'volume_cm3': round(s.volume() / 1000, 1),

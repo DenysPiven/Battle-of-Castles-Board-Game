@@ -31,7 +31,8 @@ Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-co
 - Tiles are 4 mm thick and sit in pockets 1.6 mm deep, so they stand 2.4 mm proud with a finger gap between neighbours.
 - Under one edge of every pocket there is a dimple: press that edge and the tile tips up.
 - The gap under the lid (0.3 mm) is smaller than the pocket depth, so nothing leaves its pocket in a closed box.
-- The underside of the tray (the `BOTTOM` table in `build.py`) has the game description, players, time and age, contents, credits, year, the contact site address and its QR code. The age mark and the small-parts warning are placeholders to confirm before selling.
+- The underside of the tray (the `BOTTOM` table in `build.py`) has the game description beside a small colour picture of a game in progress (a fixed bot game from `scripts/example-positions.mjs`), players, time and age, contents, credits, year, the contact site address and its QR code. The age mark and the small-parts warning are placeholders to confirm before selling.
+- Body text is wrapped and justified by `block()` in `build.py`; lines that would stretch too far stay flush left.
 - The lower face of a tile is mirrored, so a tile turned over sideways shows the same picture.
 
 | Board | Tile | Gap between tiles | Pieces / pockets |
