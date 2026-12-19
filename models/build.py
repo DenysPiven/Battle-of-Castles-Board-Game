@@ -120,10 +120,11 @@ FIT = {
     'lid_headroom': 0.3,     # spare gap under the lid
     'corner': 1.8,           # corner rounding of square tiles
     'plate_gap': 3.0,
-    # Snap that keeps the lid on: one springy arm cut into the middle of each side of the tray rim, with a bump
+    # Snap that keeps the lid on: two springy arms cut into each side of the tray rim near its corners, each with a bump
     # that clicks into a groove inside the lid skirt. The tray has a low lip all round that the lid stops on:
     # hold the box by the lip and pull the lid up.
     'latch_arm': 12.0,       # length of a spring arm
+    'latch_at': 50.0,        # centre of an arm, measured from the middle of its side; its free end faces the corner
     'latch_thick': 1.4,      # its thickness, measured in from the tray edge
     'latch_slot': 0.8,       # the cut that frees it
     'latch_bump': 0.6,       # how far the bump stands out of the tray edge
@@ -627,7 +628,7 @@ def latch():
     half, arm, thick, slot, bump, lip = f['box_side'] / 2, f['latch_arm'], f['latch_thick'], f['latch_slot'], f['latch_bump'], f['lip']
     tall = f['floor'] + f['pocket_depth']
     inner = half - thick
-    y0, y1 = -arm / 2, arm / 2  # the arm is fixed at y0 and free at y1
+    y0, y1 = f['latch_at'] - arm / 2, f['latch_at'] + arm / 2  # the arm is fixed at y0 and free at y1
     # The cut frees the arm from the rim and from the lip in front of it.
     free = unary_union([rectangle(inner - slot, y0, inner, y1 + slot), rectangle(inner - slot, y1, half + 5, y1 + slot),
                         rectangle(half, y0 - slot, half + 5, y1 + slot)])
@@ -640,7 +641,7 @@ def latch():
     deep = f['lid_clearance'] + bump + 0.1
     room = Polygon([(half, lip + 0.3), (half + deep, lip + 1.1), (half + deep, lip + 1.9), (half, lip + 3.3)])
     groove = prism_along_y(room, y1 - 4.6, y1 + 0.2)
-    around = lambda solid: join([solid.rotate((0, 0, turn)) for turn in (0, 90, 180, 270)])
+    around = lambda solid: join([part.rotate((0, 0, turn)) for part in (solid, solid.mirror((0, 1, 0))) for turn in (0, 90, 180, 270)])
     grip = extrude(lid_outline(f['lid_wall'] + f['lip_out']), lip)
     return grip, around(cut), around(knob), around(groove)
 

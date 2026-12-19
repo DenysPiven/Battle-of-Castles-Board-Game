@@ -43,12 +43,12 @@
   </ul>
 
   <h2>2. The lid: closing and opening</h2>
-  <p>Left: the box from above, with the hands. Right: a cut through one wall, enlarged. In the middle of each side the tray rim has a springy arm with a bump; the lid wall pushes it in on the way down and the bump clicks into a groove. To open, one hand pinches the tray by its lip (thumb on the lip, fingers under the tray), the other takes the lid by two opposite walls and lifts.</p>
+  <p>Left: the box from above, with the hands. Right: a cut through one wall, enlarged. Each side of the tray rim has two springy arms near its corners, eight in all, each with a bump; the lid wall pushes them in on the way down and the bumps click into grooves. To open, one hand pinches the tray by its lip (thumb on the lip, fingers under the tray), the other takes the lid by two opposite walls near that end and lifts that end first: four bumps let go, then the other four as the lid tilts off.</p>
   <canvas id="snap" width="1520" height="760"></canvas>
   <div class="read"><span>Now: <b id="snap-phase"></b></span><span>Arm bent in: <b id="snap-bend"></b></span><span>Force on the lid: <b id="snap-force"></b></span></div>
 
   <h2>3. Thrown or dropped</h2>
-  <p>The snap gives way only if something pulls the lid off the tray harder than the four bumps can hold. Three cases:</p>
+  <p>The snap gives way only if something pulls the lid off the tray harder than the eight bumps can hold. Three cases:</p>
   <div class="picks" id="drop-picks">
     <button type="button" data-case="sofa" aria-pressed="true">Tossed onto a sofa</button>
     <button type="button" data-case="flat" aria-pressed="false">Falls flat from a table</button>
@@ -62,7 +62,7 @@
 <script>
 // All lengths in millimetres, as in models/build.py.
 const BOX = { half: 75, clearance: 0.15, wall: 1.6, lidTop: 2.0, height: 9.3, floor: 3.0, pocket: 1.6, tile: 4.0, lip: 1.2, lipOut: 2.5, lipGap: 0.1 };
-const ARM = { length: 12, thick: 1.4, slot: 0.8, bump: 0.6, tall: 4.6 };
+const ARM = { length: 12, thick: 1.4, slot: 0.8, bump: 0.6, tall: 4.6, count: 8, at: 50, first: 4 }; // first: bumps that let go when one end of the lid is lifted
 const TILE = { side: 25, gap: 4, room: 0.2, slope: 4, drop: 1.5, count: 22 };
 const PLA = { modulus: 2300, friction: 0.3, density: 1.24, fill: 0.6 }; // MPa, -, g/cm3, share of solid plastic
 const FINGER = 7; // radius of a fingertip
@@ -176,7 +176,7 @@ const stiffness = PLA.modulus * ARM.tall * ARM.thick ** 3 / (4 * ARM.length ** 3
 const along = (slope) => (slope + PLA.friction) / (1 - PLA.friction * slope);      // share of the side force felt along the travel
 const closeSlope = ARM.bump / (bumpZ[3] - bumpZ[2]);
 const openSlope = ARM.bump / (bumpZ[1] - bumpZ[0]);
-const pullAt = (up, slope) => 4 * stiffness * bend(up) * along(slope);
+const pullAt = (up, slope, bumps = ARM.count) => bumps * stiffness * bend(up) * along(slope);
 let holdForce = 0, unlatchWork = 0; // N, mJ
 for (let up = 0; up < 2; up += 0.01) { const f = pullAt(up, openSlope); if (f < holdForce) break; unlatchWork += f * 0.01; holdForce = f; }
 const lidHalf = BOX.half + BOX.clearance + BOX.wall, lipHalf = lidHalf + BOX.lipOut;
@@ -190,9 +190,9 @@ function drawSnap(time) {
   let up, phase, dir = 0;
   if (t < 4) { up = far * (1 - t / 4); phase = 'closing: a palm presses the lid down'; dir = -1; }
   else if (t < 6) { up = 0; phase = 'closed, clicked in'; }
-  else if (t < 11) { up = far * (t - 6) / 5; phase = 'opening: one hand holds the lip, the other lifts the lid'; dir = 1; }
+  else if (t < 11) { up = far * (t - 6) / 5; phase = 'opening: one hand holds the lip, the other lifts that end of the lid first'; dir = 1; }
   else { up = far; phase = 'open'; }
-  const push = bend(up), force = dir === 0 ? 0 : pullAt(up, dir > 0 ? openSlope : closeSlope);
+  const push = bend(up), force = dir === 0 ? 0 : dir > 0 ? pullAt(up, openSlope, ARM.first) : pullAt(up, closeSlope);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   // Left: the box from above.
@@ -200,11 +200,11 @@ function drawSnap(time) {
   const square = (half, corner, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(cx - half * S, cy - half * S, 2 * half * S, 2 * half * S, corner * S); ctx.fill(); };
   label(ctx, 'From above', cx, 44, COL.muted, 'center');
   if (dir > 0) { // fingers of the holding hand, under the tray
-    for (const y of [18, 40]) { const [x0, y0] = P(-52, y); finger(ctx, x0, y0, -1, 0.12, FINGER * S, 330, 0.45); }
+    for (const y of [-12, 12]) { const [x0, y0] = P(-52, y); finger(ctx, x0, y0, -1, 0.12, FINGER * S, 330, 0.45); }
   }
   square(lipHalf, 4, COL.tray);
   ctx.fillStyle = '#0d1216'; // the cuts that free the four arms
-  for (let k = 0; k < 4; k++) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * Math.PI / 2); ctx.fillRect(lidHalf * S, -7 * S, (BOX.lipOut + 0.5) * S, 14 * S); ctx.restore(); }
+  for (let k = 0; k < 4; k++) for (const side of [-1, 1]) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * Math.PI / 2); ctx.fillRect(lidHalf * S, (side * ARM.at - 7) * S, (BOX.lipOut + 0.5) * S, 14 * S); ctx.restore(); }
   const grow = 1 + up * 0.006;
   ctx.save(); ctx.translate(cx, cy); ctx.scale(grow, grow); ctx.translate(-cx, -cy);
   ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = up * 6; ctx.shadowOffsetY = up * 3;
@@ -217,14 +217,14 @@ function drawSnap(time) {
   }
   if (dir > 0) {
     // Holding hand: thumb on the lip at the left side.
-    const [tx, ty] = P(-lidHalf - FINGER + 1.5, 30); finger(ctx, tx, ty, -1, 0.35, FINGER * S, 330);
+    const [tx, ty] = P(-lidHalf - FINGER + 1.5, 0); finger(ctx, tx, ty, -1, 0.35, FINGER * S, 330);
     label(ctx, 'thumb on the lip,', 14, cy + 250, COL.ok, 'left', 24); label(ctx, 'fingers under the tray', 14, cy + 282, COL.ok, 'left', 24);
     // Lifting hand: over the lid, thumb on the near wall, fingers on the far wall.
-    const [hx, hy] = P(22, 0);
-    for (const x of [2, 20, 38]) { const [fx, fy] = P(x, -lidHalf - 2); finger(ctx, fx, fy, 0.1, 1, FINGER * S, 250); }
-    const [ux, uy] = P(6, lidHalf + 2); finger(ctx, ux, uy, 0.25, -1, FINGER * S * 1.1, 230);
+    const [hx, hy] = P(-42, 0);
+    for (const x of [-48, -30, -12]) { const [fx, fy] = P(x, -lidHalf - 2); finger(ctx, fx, fy, 0.1, 1, FINGER * S, 250); }
+    const [ux, uy] = P(-44, lidHalf + 2); finger(ctx, ux, uy, 0.25, -1, FINGER * S * 1.1, 230);
     ctx.fillStyle = COL.skin; ctx.strokeStyle = COL.skinLine; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(hx + 20, hy, 40 * S, 44 * S, 0, 0, 7); ctx.fill(); ctx.stroke();
-    label(ctx, 'this hand grips', hx + 20, hy - 8, '#5a3d2c', 'center', 24); label(ctx, 'two walls and lifts', hx + 20, hy + 24, '#5a3d2c', 'center', 24);
+    label(ctx, 'this hand grips', hx + 20, hy - 8, '#5a3d2c', 'center', 24); label(ctx, 'two walls, lifts', hx + 20, hy + 24, '#5a3d2c', 'center', 24); label(ctx, 'this end first', hx + 20, hy + 56, '#5a3d2c', 'center', 24);
   }
 
   // Right: a cut through one wall, enlarged.
