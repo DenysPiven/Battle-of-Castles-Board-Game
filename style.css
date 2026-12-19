@@ -295,3 +295,46 @@ body[data-shape='hex'] .slot.selected::after { display: none; }
 body[data-shape='hex'] .slot.selected .tile .face { stroke: var(--turn); stroke-width: 7; }
 body[data-shape='hex'] .hand-tile { width: 76px; height: 66px; }
 body[data-shape='hex'] .hand-tile:empty { border: 0; background: var(--slate); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+
+/* Phone layout (iPhone 16 Pro is 402 x 874) */
+button, select, a { touch-action: manipulation; }
+@media (pointer: coarse) { kbd { display: none; } }
+
+@media (max-width: 600px) {
+  :root {
+    --cell: calc((100vw - 24px - 28px - 24px) / 5);
+    --mini: 44px;
+  }
+  .tabs, .lang { position: absolute; }
+  .tabs { left: max(12px, env(safe-area-inset-left)); transform: none; }
+  .tabs button { min-width: 0; padding: 0 14px; min-height: 40px; }
+  .lang button { min-height: 40px; }
+
+  .table {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: calc(max(12px, env(safe-area-inset-top)) + 52px) max(12px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .side { display: contents; }
+  .logo, .brand { display: none; }
+  .scores { order: 1; width: 100%; flex-direction: row; gap: 12px; }
+  .score { padding: 2px 0 2px 10px; }
+  .score-name { font-size: 15px; }
+  .score-total { font-size: 30px; }
+  .score-detail { font-size: 13px; }
+  .status { order: 2; width: 100%; min-height: 0; font-size: 16px; }
+  .board-wrap { order: 3; }
+  .hint { order: 4; min-height: 2.9em; font-size: 15px; }
+  .pyramid { order: 5; }
+  .hand { order: 6; min-height: 60px; }
+  .hand-tile { width: 56px; height: 56px; }
+  .hand .btn { min-width: 150px; min-height: 48px; }
+  .controls { order: 7; width: 100%; margin-top: 8px; }
+  .rules { order: 8; width: 100%; }
+  .board { padding: 10px; gap: 6px; border-radius: 14px; }
+  .board.hex { --s: calc((100vw - 24px) / var(--board-w)); padding: 0; }
+  body[data-shape='hex'] .hand-tile { width: 62px; height: 54px; }
+}

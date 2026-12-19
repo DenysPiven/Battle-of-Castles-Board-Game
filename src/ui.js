@@ -31,6 +31,9 @@ let rot = 0;
 let hover = -1;
 let botTimer = 0;
 let rulesOpen = readStored(RULES_KEY, 'open') !== 'closed';
+// Touch has no hover: the first tap on a square previews the tile there, the second tap places it.
+let touch = window.matchMedia('(pointer: coarse)').matches;
+let armedCell = -1;
 
 const botPlayer = () => ($('mode').value === 'hotseat' ? -1 : Number($('mode').value.split('-')[1]));
 const botToMove = () => !isOver(game) && game.turn === botPlayer();
@@ -53,9 +56,20 @@ function buildBoard() {
       el.style.setProperty('--x', String(1.5 * (q + variant.radius)));
       el.style.setProperty('--y', String(SQRT3 * (r + q / 2 + variant.radius)));
     }
+    el.addEventListener('pointerdown', (event) => {
+      touch = event.pointerType === 'touch';
+      armedCell = hover;
+    });
     el.addEventListener('mouseenter', () => { hover = cell; renderBoard(); });
-    el.addEventListener('mouseleave', () => { if (hover === cell) { hover = -1; renderBoard(); } });
-    el.addEventListener('click', () => place(cell));
+    el.addEventListener('mouseleave', () => { if (!touch && hover === cell) { hover = -1; renderBoard(); } });
+    el.addEventListener('click', () => {
+      if (touch && armedCell !== cell) {
+        hover = cell;
+        renderBoard();
+        return;
+      }
+      place(cell);
+    });
     boardEl.append(el);
   }
 }
@@ -153,7 +167,7 @@ function renderInfo() {
     status = t('toMove', { name: playerName(game.turn) });
     if (selected === null) hint = t('hintPick');
     else if (!legalCells(game).length) hint = t('hintDiscard');
-    else hint = t('hintPlace');
+    else hint = t(touch ? 'hintPlaceTouch' : 'hintPlace');
   }
   $('status').textContent = status;
   $('hint').textContent = hint;
@@ -192,6 +206,7 @@ function select(slot) {
   }
   selected = selected === slot ? null : slot;
   rot = 0;
+  if (touch) hover = -1;
   render();
 }
 
@@ -208,6 +223,7 @@ function place(cell) {
 }
 
 function commit(move) {
+  hover = -1;
   undoStack.push(game);
   game = applyMove(game, move);
   selected = null;
