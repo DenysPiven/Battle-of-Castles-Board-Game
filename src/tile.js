@@ -33,9 +33,29 @@ function hexSvg(mask, crowns, castle) {
     ${arrows}${crownMarks(crowns, 43.3)}${keep}</svg>`;
 }
 
+// Triangle with side 100: arrows sit on its three sides. `down` draws it point-down.
+function triSvg(mask, crowns, castle, down) {
+  const cy = down ? 28.87 : 57.73;
+  const points = down ? '0,0 100,0 50,86.6' : '50,0 100,86.6 0,86.6';
+  let arrows = '';
+  for (let d = 0; d < 6; d++) {
+    if (mask & (1 << d)) arrows += `<path class="mark" d="M0 -25 L9 -13 L-9 -13 Z" transform="translate(50 ${cy}) rotate(${d * 60})"/>`;
+  }
+  const inner = (scale) => `transform="translate(50 ${cy}) scale(${scale}) translate(-50 ${-cy})"`;
+  const keep = castle ? `<path class="mark" d="${CASTLE_PATH}" transform="translate(50 ${cy}) scale(0.62) translate(-50 -53)"/>` : '';
+  const marks = `<g transform="translate(50 ${cy}) scale(0.62) translate(-50 0)">${crownMarks(crowns, 0)}</g>`;
+  return `viewBox="0 0 100 86.6" aria-hidden="true">
+    <polygon class="face" points="${points}" ${inner(0.93)}/>
+    <polygon class="rim" points="${points}" ${inner(0.8)}/>
+    ${arrows}${marks}${keep}</svg>`;
+}
+
 /** SVG markup for one tile. `owner` is 0, 1 or null (neutral, as in the pyramid). */
-export function tileSvg(mask, crowns, owner, castle = false, shape = 'square') {
+export function tileSvg(mask, crowns, owner, castle = false, shape = 'square', down = false) {
   const ownerAttr = owner === null ? '' : ` data-owner="${owner}"`;
-  const body = shape === 'hex' ? hexSvg(mask, crowns, castle) : squareSvg(mask, crowns, castle);
+  let body;
+  if (shape === 'hex') body = hexSvg(mask, crowns, castle);
+  else if (shape === 'tri') body = triSvg(mask, crowns, castle, down);
+  else body = squareSvg(mask, crowns, castle);
   return `<svg class="tile"${ownerAttr} ${body}`;
 }

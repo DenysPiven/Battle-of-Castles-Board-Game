@@ -25,6 +25,13 @@ Same rules on a hexagonal board, playable as a second tab in the prototype.
 - Tile set: 3 one-arrow tiles (2 crowns), 6 two-arrow tiles (1 crown), 4 three-arrow tiles, 1 four-arrow tile.
 - First bot results: first player wins 42-47% between equal bots, ties (won by the second player) in 8-18% of games.
 
+### Triangle variant of Crests
+
+Third tab in the prototype. A hexagon of 24 triangles (rows of 5-7-7-5), castles in the middle of the top and bottom rows, 20 tiles in a 2-3-4-5-6 pyramid. A tile has arrows on its three sides and can be turned three ways; on a point-down cell it lies turned half way round.
+
+- Only three kinds of tile exist: one arrow (2 crowns, 7 tiles), two arrows (1 crown, 8 tiles), three arrows (no crowns, 5 tiles).
+- First bot results: greedy vs greedy 50% first-player wins, 2.2 flips per game; sharp vs sharp 64%, ties 17%, no flips at all. With only three neighbours a tile is too easy to shield, so the triangle board plays as a race for crowns rather than a fight.
+
 ### Chain reaction rule (optional switch)
 
 A flipped tile keeps its picture and attacks at once with its own arrows; the tiles it flips attack too, until nothing more flips. Works on both boards; switched on with the "Chain reaction" toggle, or the `chain` argument of `scripts/simulate.mjs`.

@@ -94,9 +94,49 @@ function hexVariant(radius) {
   };
 }
 
+function triangleVariant() {
+  // A hexagon of 24 triangles in four rows. Directions are the six edge normals, clockwise from north:
+  // a point-up triangle has sides facing NE, S and NW (1, 3, 5), a point-down one N, SE and SW (0, 2, 4).
+  const rowSizes = [5, 7, 7, 5];
+  const layout = [];
+  rowSizes.forEach((size, row) => {
+    for (let k = 0; k < size; k++) {
+      // x counts half sides from the left edge of the board.
+      layout.push({ row, x: k + (size === 5 ? 1 : 0), down: (k % 2 === 1) !== (row >= 2) });
+    }
+  });
+  const index = new Map(layout.map(({ row, x }, i) => [`${row},${x}`, i]));
+  const at = (row, x) => index.get(`${row},${x}`) ?? -1;
+  const neighbours = layout.map(({ row, x, down }) =>
+    down
+      ? [at(row - 1, x), -1, at(row, x + 1), -1, at(row, x - 1), -1]
+      : [-1, at(row, x + 1), -1, at(row + 1, x), -1, at(row, x - 1)],
+  );
+  const pyramidRows = [2, 3, 4, 5, 6];
+  const repeat = (m, n) => Array(n).fill(m);
+  return {
+    id: 'tri',
+    shape: 'tri',
+    dirCount: 6,
+    rotations: 3,
+    rotStep: 2,
+    placeDirs: [0, 1, 2, 3, 4, 5],
+    cellCount: layout.length,
+    neighbours,
+    layout,
+    castleCells: [at(3, 3), at(0, 3)],
+    pyramidRows,
+    slots: makeSlots(pyramidRows),
+    // Masks are drawn for a point-up tile; a tile laid on a point-down cell is turned half way round.
+    orient: (m, cell) => (layout[cell].down ? ((m << 3) | (m >> 3)) & 63 : m),
+    tiles: makeTiles([...repeat(mask(3), 7), ...repeat(mask(1, 5), 8), ...repeat(mask(1, 3, 5), 5)]),
+  };
+}
+
 export const SQUARE = squareVariant(5);
+export const TRI = triangleVariant();
 export const HEX = hexVariant(2);
-export const VARIANTS = { square: SQUARE, hex: HEX };
+export const VARIANTS = { square: SQUARE, hex: HEX, tri: TRI };
 
 // Square-board aliases kept for code that only deals with the classic variant.
 export const SIZE = SQUARE.size;
@@ -115,6 +155,9 @@ export function rotate(m, steps, v = SQUARE) {
   const full = (1 << v.dirCount) - 1;
   return ((m << shift) | (m >> (v.dirCount - shift))) & full;
 }
+
+/** The mask as it lies on `cell`: boards whose cells differ in orientation turn the tile to fit. */
+export const maskOn = (v, m, cell) => (v.orient ? v.orient(m, cell) : m);
 
 function shuffle(items, rng) {
   const list = [...items];
@@ -202,7 +245,7 @@ export function applyMove(state, move) {
   const board = [...state.board];
   let flipped = [];
   if (move.cell >= 0) {
-    const m = rotate(tile.mask, move.rot, v);
+    const m = maskOn(v, rotate(tile.mask, move.rot, v), move.cell);
     flipped = captures(board, move.cell, m, state.turn, v, Boolean(state.chain));
     board[move.cell] = { owner: state.turn, mask: m, crowns: tile.crowns, castle: false, id: tile.id };
     for (const cell of flipped) board[cell] = { ...board[cell], owner: state.turn };

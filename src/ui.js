@@ -1,5 +1,5 @@
 import {
-  VARIANTS, applyMove, availableSlots, captures, isOver, legalCells, newGame, rotate, score, winner,
+  VARIANTS, applyMove, availableSlots, captures, isOver, legalCells, maskOn, newGame, rotate, score, winner,
 } from './engine.js';
 import { chooseMove } from './bot.js';
 import { language, setLanguage, t, translateStatic } from './i18n.js';
@@ -39,7 +39,8 @@ let armedCell = -1;
 
 const botPlayer = () => ($('mode').value === 'hotseat' ? -1 : Number($('mode').value.split('-')[1]));
 const botToMove = () => !isOver(game) && game.turn === botPlayer();
-const draw = (mask, crowns, owner, castle = false) => tileSvg(mask, crowns, owner, castle, variant.shape);
+const draw = (mask, crowns, owner, castle = false, down = false) => tileSvg(mask, crowns, owner, castle, variant.shape, down);
+const RULE2 = { square: 'rule2', hex: 'rule2Hex', tri: 'rule2Tri' };
 
 function buildBoard() {
   boardEl.replaceChildren();
@@ -48,6 +49,9 @@ function buildBoard() {
   if (variant.shape === 'hex') {
     boardEl.style.setProperty('--board-w', String(3 * variant.radius + 2));
     boardEl.style.setProperty('--board-h', String(SQRT3 * (2 * variant.radius + 1)));
+  } else if (variant.shape === 'tri') {
+    boardEl.style.setProperty('--board-w', '4');
+    boardEl.style.setProperty('--board-h', String(2 * SQRT3));
   }
   for (let cell = 0; cell < variant.cellCount; cell++) {
     const el = document.createElement('button');
@@ -57,6 +61,11 @@ function buildBoard() {
       const { q, r } = variant.layout[cell];
       el.style.setProperty('--x', String(1.5 * (q + variant.radius)));
       el.style.setProperty('--y', String(SQRT3 * (r + q / 2 + variant.radius)));
+    } else if (variant.shape === 'tri') {
+      const { row, x, down } = variant.layout[cell];
+      el.style.setProperty('--x', String(x / 2));
+      el.style.setProperty('--y', String((row * SQRT3) / 2));
+      el.dataset.down = String(down);
     }
     el.addEventListener('pointerdown', (event) => {
       touch = event.pointerType === 'touch';
@@ -87,16 +96,17 @@ function renderBoard() {
   const humanTurn = !isOver(game) && !botToMove();
   const legal = humanTurn && selected !== null ? legalCells(game) : [];
   const tile = selected !== null ? variant.tiles[game.pyramid[selected]] : null;
-  const previewMask = tile ? rotate(tile.mask, rot, variant) : 0;
   const showPreview = tile && legal.includes(hover);
+  const previewMask = showPreview ? maskOn(variant, rotate(tile.mask, rot, variant), hover) : 0;
   const threatened = showPreview ? captures(game.board, hover, previewMask, game.turn, variant, chain) : [];
 
   [...boardEl.children].forEach((el, cell) => {
     const placedTile = game.board[cell];
     const preview = showPreview && hover === cell;
     let html = '';
-    if (placedTile) html = draw(placedTile.mask, placedTile.crowns, placedTile.owner, placedTile.castle);
-    else if (preview) html = draw(previewMask, tile.crowns, game.turn);
+    const down = Boolean(variant.layout[cell].down);
+    if (placedTile) html = draw(placedTile.mask, placedTile.crowns, placedTile.owner, placedTile.castle, down);
+    else if (preview) html = draw(previewMask, tile.crowns, game.turn, false, down);
 
     // Rewrite only on change so running animations are not restarted by hover updates.
     if (el.dataset.key !== html) {
@@ -104,6 +114,7 @@ function renderBoard() {
       el.dataset.key = html;
     }
     el.className = 'cell';
+    el.classList.toggle('filled', Boolean(placedTile));
     el.classList.toggle('legal', legal.includes(cell));
     el.classList.toggle('preview', preview);
     el.classList.toggle('threat', threatened.includes(cell));
@@ -184,7 +195,7 @@ function renderInfo() {
   $('rules-list').hidden = !rulesOpen;
   $('chain').checked = chain;
   $('rule-flip').textContent = t(chain ? 'rule3Chain' : 'rule3');
-  $('rule-place').textContent = t(variant.shape === 'hex' ? 'rule2Hex' : 'rule2');
+  $('rule-place').textContent = t(RULE2[variant.shape]);
   $('rulebook-link').href = `rulebook/Crests-Rulebook-${language()}.pdf`;
   $('rulebook-link').hidden = variant.shape !== 'square';
 }

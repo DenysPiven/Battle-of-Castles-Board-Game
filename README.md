@@ -4,7 +4,7 @@ An original two-player abstract board game. The online desktop version comes fir
 
 ## Status
 
-Playable browser prototype of variant A, "Crests", on two boards (squares and hexes, switched by tabs): rules engine, hot-seat play and a bot. No human playtests yet.
+Playable browser prototype of variant A, "Crests", on three boards (squares, hexes and triangles, switched by tabs): rules engine, hot-seat play and a bot. No human playtests yet.
 
 ## Run
 
