@@ -294,7 +294,7 @@ function renderInfo() {
   $('rule-flip').textContent = t(chain ? 'rule3Chain' : 'rule3') + (relay ? ` ${t('ruleRelay')}` : '');
   $('rule-place').textContent = t(RULE2[variant.shape]);
   $('rulebook-link').href = `rulebook/Battle-of-Castles-Rulebook-${language()}.pdf`;
-  $('rulebook-link').hidden = variant.shape !== 'square';
+  $('rulebook-link').hidden = !rulesOpen || variant.shape !== 'square';
 }
 
 function render() {
