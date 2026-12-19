@@ -36,7 +36,7 @@ LID_TEXT = {
     'overline': 'BATTLE OF',
     'title': 'CASTLES',
     'author': 'Denys Piven',
-    'details': '2 players  ·  20 minutes',
+    'details': '2 players  ·  20 minutes  ·  age 8+',
 }
 
 # Underside of the box: what a buyer reads in a shop, then the credits. {tiles} is filled in per board.
@@ -765,7 +765,7 @@ def lid(shape, rows, language='en'):
         affinity.translate(text(LID_TEXT['title'], 22), 0, -6),
         rectangle(-52, -27.2, 52, -26),
         affinity.translate(text(LID_TEXT['author'], 7.5), 0, -38),
-        affinity.translate(text(f"{VARIANT_NAMES[shape.variant]}  ·  {LID_TEXT['details']}", 4.6, weight='normal'), 0, -84),
+        affinity.translate(text(LID_TEXT['details'], 4.6, weight='normal'), 0, -84),
     ])
     art = scaled({'azure': left, 'or': right, 'light': letters})
     parts = {name: extrude(mirror_y(geom), f['inlay'], 0) for name, geom in art.items()}
