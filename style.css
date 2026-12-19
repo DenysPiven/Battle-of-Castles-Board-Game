@@ -1,3 +1,5 @@
+@property --azure-share { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
+
 :root {
   --ink: #0d1216;
   --slate: #18222b;
@@ -188,6 +190,23 @@ body {
 .score-total { font: 700 40px/1 'Cinzel', 'Forum', serif; }
 .score-detail { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
 
+/* Advantage bar: gold on the left, azure on the right, the border between them moves with the chances. */
+.edge {
+  --azure-share: 50%;
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--or-deep) calc(100% - var(--azure-share)), var(--azure-deep) calc(100% - var(--azure-share)));
+  font: 600 13px/1 'Onest', sans-serif;
+  font-variant-numeric: tabular-nums;
+  transition: --azure-share 0.3s ease;
+}
+.edge::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--bone); opacity: 0.7; }
+
 .status { margin: 0; min-height: 2.9em; font-size: 18px; }
 
 .controls { display: flex; flex-direction: column; gap: 12px; }
@@ -325,6 +344,7 @@ button, select, a { touch-action: manipulation; }
   .score-name { font-size: 15px; }
   .score-total { font-size: 30px; }
   .score-detail { font-size: 13px; }
+  .edge { order: 1; width: 100%; }
   .status { order: 2; width: 100%; min-height: 0; font-size: 16px; }
   .board-wrap { order: 3; }
   .hint { order: 4; min-height: 2.9em; font-size: 15px; }

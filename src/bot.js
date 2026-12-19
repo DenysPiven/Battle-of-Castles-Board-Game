@@ -55,3 +55,12 @@ export function levelMove(state, level, rng = Math.random) {
   const { depth, slip } = LEVELS[level] ?? LEVELS.hard;
   return chooseMove(state, rng() < slip ? 0 : depth, rng);
 }
+
+const PLAYOUT_SLIP = 0.15;
+
+/** Plays the position out with two greedy players that sometimes slip; returns the winner. */
+export function playout(state, rng = Math.random) {
+  let s = state;
+  while (!isOver(s)) s = applyMove(s, chooseMove(s, rng() < PLAYOUT_SLIP ? 0 : 1, rng));
+  return winner(s);
+}

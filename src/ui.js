@@ -1,7 +1,7 @@
 import {
   VARIANTS, applyMove, availableSlots, captures, isOver, legalCells, maskOn, newGame, rotate, score, winner,
 } from './engine.js';
-import { levelMove } from './bot.js';
+import { levelMove, playout } from './bot.js';
 import { hostRoom, joinRoom, newRoomId } from './online.js';
 import { language, setLanguage, t, translateStatic } from './i18n.js';
 import { tileSvg } from './tile.js';
@@ -9,6 +9,8 @@ import { tileSvg } from './tile.js';
 const playerName = (player) => t(`player${player}`);
 const COLORS = ['var(--azure)', 'var(--or)'];
 const BOT_DELAY_MS = 650;
+const EDGE_PLAYOUTS = 200;
+const EDGE_BATCH = 20;
 const RULES_KEY = 'crests-rules';
 const VARIANT_KEY = 'crests-variant';
 const CHAIN_KEY = 'crests-chain';
@@ -198,6 +200,35 @@ function renderPicker() {
   }));
 }
 
+// Advantage bar: the share of playouts from this position that Azure wins, refined in small batches.
+let edge = { game: null, wins: 0, played: 0, timer: 0 };
+
+function paintEdge() {
+  const azure = edge.played ? Math.round((100 * edge.wins) / edge.played) : 50;
+  $('edge').style.setProperty('--azure-share', `${azure}%`);
+  $('edge-1').textContent = `${100 - azure}%`;
+  $('edge-0').textContent = `${azure}%`;
+  $('edge').setAttribute('aria-label', t('edge', { gold: 100 - azure, azure }));
+}
+
+function refineEdge() {
+  const { game: position } = edge;
+  for (let i = 0; i < EDGE_BATCH; i++) edge.wins += playout(position) === 0 ? 1 : 0;
+  edge.played += EDGE_BATCH;
+  paintEdge();
+  if (edge.played < EDGE_PLAYOUTS) edge.timer = setTimeout(refineEdge, 0);
+}
+
+function renderEdge() {
+  if (edge.game !== game) {
+    clearTimeout(edge.timer);
+    edge = { game, wins: 0, played: 0, timer: 0 };
+    if (isOver(game)) edge = { game, wins: winner(game) === 0 ? 1 : 0, played: 1, timer: 0 };
+    else edge.timer = setTimeout(refineEdge, 0);
+  }
+  if (edge.played) paintEdge();
+}
+
 function renderInfo() {
   const totals = score(game);
   const over = isOver(game);
@@ -234,6 +265,7 @@ function renderInfo() {
     $('result-score').textContent = `${totals[w].total} – ${totals[1 - w].total}`;
     $('result-note').textContent = totals[0].total === totals[1].total ? t('resultTie') : '';
   }
+  renderEdge();
   $('status').textContent = status;
   $('hint').textContent = hint;
 
