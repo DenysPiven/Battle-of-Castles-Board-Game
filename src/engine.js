@@ -1,9 +1,11 @@
 // Rules engine for Battle of Castles. Pure functions, no DOM: shared by the UI, the bot and the simulator.
 // The rules are the same on every board; a variant describes the board shape and the tile set.
 
-// Diamonds (bonus points at the end) by number of arrows. On squares and hexes every tile with up to
-// three arrows carries one; the archived boards keep the older rule, where fewer arrows mean more diamonds.
-export const CROWNS_BY_ARROWS = { 1: 1, 2: 1, 3: 1 };
+// Diamonds (bonus points at the end) by number of arrows. On squares a tile with one or two arrows carries
+// one, on hexes a tile with up to three; the archived boards keep the older rule, where fewer arrows mean more.
+// Both keep the total of points odd, so a game almost never ends level.
+export const CROWNS_BY_ARROWS = { 1: 1, 2: 1 };
+const HEX_CROWNS = { 1: 1, 2: 1, 3: 1 };
 const ARCHIVED_CROWNS = { 1: 2, 2: 1 };
 
 const arrowCount = (m) => m.toString(2).replaceAll('0', '').length;
@@ -95,7 +97,7 @@ function hexVariant(radius) {
       mask(0, 1), mask(0, 1), mask(0, 2), mask(0, 3), mask(0, 3),
       mask(0, 1, 2), mask(0, 1, 3), mask(0, 2, 3),
       mask(0, 1, 3, 4),
-    ]),
+    ], HEX_CROWNS),
   };
 }
 

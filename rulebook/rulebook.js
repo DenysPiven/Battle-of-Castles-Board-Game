@@ -117,12 +117,12 @@ const pages = [
 
     <h3>${L('Reading a tile', 'Як читати плитку')}</h3>
     <p>${L(
-      'The triangles at the sides and corners are <strong>arrows</strong>: each points at one of the eight squares around the tile. The marks in the middle are <strong>diamonds</strong>. A tile with one, two or three arrows carries one diamond; a tile with four or five carries none.',
-      'Трикутники біля сторін і кутів — це <strong>стрілки</strong>: кожна вказує на одну з восьми клітинок довкола плитки. Позначки в центрі — це <strong>діаманти</strong>. Плитка з однією, двома чи трьома стрілками має один діамант; плитка з чотирма чи п\'ятьма — жодного.')}</p>
+      'The triangles at the sides and corners are <strong>arrows</strong>: each points at one of the eight squares around the tile. The marks in the middle are <strong>diamonds</strong>. A tile with one or two arrows carries one diamond; a tile with three or more carries none.',
+      'Трикутники біля сторін і кутів — це <strong>стрілки</strong>: кожна вказує на одну з восьми клітинок довкола плитки. Позначки в центрі — це <strong>діаманти</strong>. Плитка з однією чи двома стрілками має один діамант; плитка з трьома й більше — жодного.')}</p>
     <div class="samples">
       ${sample(draw(tile(null, 'N', 1)), L('1 arrow<br>1 diamond', '1 стрілка<br>1 діамант'))}
       ${sample(draw(tile(null, 'N SE', 1)), L('2 arrows<br>1 diamond', '2 стрілки<br>1 діамант'))}
-      ${sample(draw(tile(null, 'N NE E', 1)), L('3 arrows<br>1 diamond', '3 стрілки<br>1 діамант'))}
+      ${sample(draw(tile(null, 'N NE E', 0)), L('3 arrows<br>no diamonds', '3 стрілки<br>без діамантів'))}
       ${sample(draw(tile(null, 'N NE SE S', 0)), L('4 arrows<br>no diamonds', '4 стрілки<br>без діамантів'))}
     </div>
     <div class="samples">
@@ -197,7 +197,7 @@ const pages = [
 
   page(6, `
     <h3 style="margin-top:0">${L('Example 3. Corners and castles', 'Приклад 3. Кути й замки')}</h3>
-    ${captureFigure([_, _, O('S', 1), A('N', 1), _, castle(1), _, _, O('NW', 1)], 3, 4, A('NE E SE', 1))}
+    ${captureFigure([_, _, O('S', 1), A('N', 1), _, castle(1), _, _, O('NW', 1)], 3, 4, A('NE E SE', 0))}
     <p class="caption">${L(
       'Arrows work diagonally too. The tile at the top right flips. The castle never flips. The tile at the bottom right points back along the diagonal and is safe.',
       'Стрілки працюють і по діагоналі. Плитка справа вгорі перевертається. Замок не перевертається ніколи. Плитка справа внизу дивиться у відповідь по діагоналі й лишається в безпеці.')}</p>
