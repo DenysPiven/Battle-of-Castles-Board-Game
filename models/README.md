@@ -1,39 +1,51 @@
 # 3D-printable set
 
-Parts for each board (squares, hexes, triangles) in `out/<board>/`:
+One square box per board (squares, hexes, triangles) in `out/<board>/`. The tray is the board; the lid carries the title, the author and the logo.
 
-| File | What | Print |
-|---|---|---|
-| `tiles-plate.stl` | All tiles of the set on one plate | Two colours: change filament at 2.0 mm (half height) |
-| `castle.stl` | One castle | Print twice, once in each colour |
-| `tray.stl` | Box bottom, which is also the board | Any neutral colour |
-| `lid.stl` | Box lid | Already lies top down for printing |
-| `preview.png` | Render of the packed box | |
+| File | What |
+|---|---|
+| `pieces.3mf` | All tiles and both castles on one plate, one part per plastic colour |
+| `lid.3mf` | Lid, outer face down, lettering and logo as colour parts |
+| `tray.stl` | Box bottom = board, one colour |
+| `pieces-*.stl`, `lid-*.stl` | The same colour parts as separate files, sharing one origin |
+| `preview.png` | Render of the open box |
 
-`out/report.json` lists sizes, volumes and the interference check (tiles against tray and lid: 0 mm3).
+`out/report.json` lists sizes, volumes and the interference checks (all 0 mm3).
+
+## Colours
+
+| Part name | Used for |
+|---|---|
+| `azure`, `or` | The two halves of every tile (split at 2.0 mm), one castle each, the two halves of the lid logo |
+| `light` | Arrows, crowns and castle on azure faces; lid lettering |
+| `dark` | Arrows, crowns and castle on or faces |
+| `box` | Lid shell; print the tray in the same plastic |
+
+Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-colour printer. On a single-nozzle printer print `pieces-azure.stl` and `pieces-or.stl` loaded together as one job with a filament change at 2.0 mm: the marks stay as 0.6 mm recesses to fill with paint.
 
 ## Design
 
-- Tiles are 4 mm thick. Arrows and crowns are cut 0.6 mm deep into both faces; the back is mirrored, so a tile turned over sideways shows the same picture.
-- The tray has one pocket per board cell, 2 mm deep, so tiles stand 2 mm proud and cannot slide.
-- Under one edge of every pocket there is a dimple: press that edge and the tile tips up to be taken or flipped.
-- The lid leaves 0.3 mm above the tiles, less than the pocket depth, so nothing leaves its pocket in a closed box.
-- Every part fits a 220 x 220 mm bed.
+- Every box is 215.5 x 215.5 x 9.9 mm closed (tray 212 mm); it needs a bed of at least 220 x 220 mm.
+- An A5 rulebook (148 x 210 mm) lies flat on top of the tiles: 1 mm is reserved for it under the lid.
+- Tiles are 4 mm thick and sit in pockets 1.6 mm deep, so they stand 2.4 mm proud with a finger gap between neighbours.
+- Under one edge of every pocket there is a dimple: press that edge and the tile tips up.
+- The gap under the lid (1.3 mm) is smaller than the pocket depth, so nothing leaves its pocket in a closed box.
+- The lower face of a tile is mirrored, so a tile turned over sideways shows the same picture.
 
-| Board | Tile | Pieces / pockets | Closed box |
+| Board | Tile | Gap between tiles | Pieces / pockets |
 |---|---|---|---|
-| Squares | 38 mm side | 22 / 25 | 207 x 207 x 8.5 mm |
-| Hexes | 38 mm flat to flat | 16 / 19 | 191 x 207 x 8.5 mm |
-| Triangles | 48 mm side | 22 / 24 | 209 x 185 x 8.5 mm |
+| Squares | 35 mm side | 6.6 mm | 22 / 25 |
+| Hexes | 35 mm flat to flat | 6.6 mm | 16 / 19 |
+| Triangles | 42 mm side | 4.6 mm | 22 / 24 |
 
-Not test-printed yet. Print one tile and check it in a pocket before the full set: the 0.2 mm pocket clearance and 0.15 mm lid clearance (`FIT` in `build.py`) depend on the printer.
+Not test-printed yet. Print one tile and one corner of the tray first: the 0.2 mm pocket clearance and 0.15 mm lid clearance depend on the printer.
 
 ## Rebuild
 
 ```bash
-python3 -m venv models/.venv && models/.venv/bin/pip install manifold3d numpy shapely
+python3 -m venv models/.venv && models/.venv/bin/pip install manifold3d numpy shapely matplotlib
 models/.venv/bin/python models/build.py
 /Applications/Blender.app/Contents/MacOS/Blender -b --python models/render.py
 ```
 
-Sizes and fits are the `SIZES` and `FIT` tables at the top of `build.py`; tile sets come from `src/engine.js`.
+Sizes, gaps, fits and the lid text are the tables at the top of `build.py`; tile sets come from `src/engine.js`.

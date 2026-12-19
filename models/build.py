@@ -1,19 +1,22 @@
-"""Generates 3D-printable parts for Crests: tiles, castles and a box whose tray is the board.
+"""Generates 3D-printable parts for Crests: pieces and a square box whose tray is the board.
 
 Run:  models/.venv/bin/python models/build.py
-Needs: manifold3d, numpy, shapely (see models/README.md).
-All dimensions are millimetres. Change the numbers in SIZES and FIT to resize the set.
+Needs: manifold3d, numpy, shapely, matplotlib (see models/README.md).
+All dimensions are millimetres. Change the numbers in SIZES, GAPS, FIT and LID_TEXT to adjust the set.
 """
 import json
 import math
 import struct
 import subprocess
+import zipfile
 from pathlib import Path
 
 import numpy as np
 from manifold3d import CrossSection, Manifold, OpType
+from matplotlib.font_manager import FontProperties
+from matplotlib.textpath import TextPath
 from shapely import affinity
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, box as rectangle
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
@@ -22,25 +25,38 @@ OUT = Path(__file__).resolve().parent / 'out'
 SQRT3 = math.sqrt(3)
 
 # Tile size per variant: square side, hex flat-to-flat distance, triangle side.
-SIZES = {'square': 38.0, 'hex': 38.0, 'tri': 48.0}
+SIZES = {'square': 35.0, 'hex': 35.0, 'tri': 42.0}
+# Finger gap between neighbouring tiles. Triangles get less, or their tiles become too small to read.
+GAPS = {'square': 7.0, 'hex': 7.0, 'tri': 5.0}
+VARIANT_NAMES = {'square': 'Squares', 'hex': 'Hexes', 'tri': 'Triangles'}
+
+LID_TEXT = {
+    'title': 'CRESTS',
+    'author': 'Denys Piven',
+    'details': '2 players  ·  20 minutes',
+}
 
 FIT = {
-    'tile_thickness': 4.0,   # two colours: change filament at half of this height
-    'relief': 0.6,           # depth of arrows and crowns, on both faces
+    'box_side': 212.0,       # square tray for every variant; an A5 rulebook (148 x 210) lies flat inside
+    'box_corner': 4.0,
+    'tile_thickness': 4.0,   # lower half azure, upper half or
+    'inlay': 0.6,            # depth of the coloured arrows, crowns and lettering
     'pocket_clearance': 0.2, # gap around a tile in its pocket, per side
-    'divider': 1.6,          # wall between two pockets
-    'pocket_depth': 2.0,     # tiles stand proud of the tray by thickness - depth
+    'pocket_depth': 1.6,     # tiles stand proud of the tray by thickness - depth
     'floor': 3.0,            # tray floor under the pockets
     'dimple_depth': 2.0,     # press-to-tilt dimple under one edge of each tile
     'dimple_radius': 10.0,   # radius of the sphere that cuts the dimple
-    'wall': 2.4,             # tray rim around the outer pockets
     'lid_clearance': 0.15,   # gap between tray and lid skirt, per side
     'lid_wall': 1.6,
-    'lid_top': 1.2,
-    'lid_headroom': 0.3,     # gap between the tiles and the lid: less than pocket depth, so tiles stay put
+    'lid_top': 1.6,
+    'lid_headroom': 0.3,     # spare gap under the lid
+    'rules_gap': 1.0,        # room for the rulebook on top of the tiles
     'corner': 2.5,           # corner rounding of square tiles
-    'plate_gap': 3.0,        # spacing between tiles on the print plate
+    'plate_gap': 3.0,        # spacing between pieces on the print plate
 }
+
+# Plastic colours: name -> colour written to the 3MF files.
+COLOURS = {'azure': '#2C6FD8', 'or': '#E3B23A', 'light': '#EFE8D6', 'dark': '#15191D', 'box': '#2A3038'}
 
 CASTLE = [(30, 72), (30, 34), (38, 34), (38, 42), (46, 42), (46, 34), (54, 34), (54, 42), (62, 42), (62, 34), (70, 34), (70, 72)]
 
@@ -63,6 +79,28 @@ def diamonds(count, cx, cy, scale=1.0):
     return shapes
 
 
+def mirror_x(geom):
+    return affinity.scale(geom, xfact=-1, origin=(0, 0))
+
+
+def mirror_y(geom):
+    return affinity.scale(geom, yfact=-1, origin=(0, 0))
+
+
+def text(string, cap_height, weight='bold'):
+    """Outline of a line of text, centred on the origin, capital letters `cap_height` tall."""
+    font = FontProperties(family='DejaVu Serif', weight=weight)
+    path = TextPath((0, 0), string, size=100, prop=font)
+    shape = Polygon()
+    for ring in path.to_polygons(closed_only=True):
+        if len(ring) >= 4:
+            shape = shape.symmetric_difference(Polygon(ring).buffer(0))  # even-odd: counters become holes
+    cap = TextPath((0, 0), 'H', size=100, prop=font).get_extents().height
+    shape = affinity.scale(shape, cap_height / cap, cap_height / cap, origin=(0, 0))
+    x0, _, x1, _ = shape.bounds
+    return affinity.translate(shape, -(x0 + x1) / 2, -cap_height / 2)
+
+
 class Shape:
     """One tile shape: outline and marks, drawn in the same units as src/tile.js, then scaled to mm."""
 
@@ -74,16 +112,19 @@ class Shape:
             self.inradius = size / 2
             half = size / 2 - FIT['corner']
             self.outline = Polygon([(-half, -half), (half, -half), (half, half), (-half, half)]).buffer(FIT['corner'], 16)
+            self.cell = (size, size)
         elif variant == 'hex':
             self.unit, self.centre = size / 86.6, (50, 43.3)
             self.inradius = size / 2
             r = size / SQRT3
             self.outline = Polygon([(r * math.cos(math.radians(60 * k)), r * math.sin(math.radians(60 * k))) for k in range(6)])
+            self.cell = (2 * r, size)
         else:
             self.unit, self.centre = size / 100, (50, 57.735)
             self.inradius = size / (2 * SQRT3)
             raw = Polygon([(0, 2 * self.inradius), (size / 2, -self.inradius), (-size / 2, -self.inradius)])
             self.outline = raw.buffer(-1.5).buffer(1.5, 12)  # soften the three points
+            self.cell = (size, size * SQRT3 / 2)
 
     def to_mm(self, points):
         cx, cy = self.centre
@@ -105,7 +146,7 @@ class Shape:
         if castle:
             k = {'square': 1.0, 'hex': 0.8, 'tri': 0.62}[self.variant]
             shapes.append([(cx + (x - 50) * k, cy + (y - 53) * k) for x, y in CASTLE])
-        return unary_union([self.to_mm(s) for s in shapes]) if shapes else None
+        return unary_union([self.to_mm(s) for s in shapes])
 
 
 # ---------- 3D helpers (manifold) ----------
@@ -124,21 +165,47 @@ def extrude(geom, height, z=0.0):
     return Manifold.extrude(CrossSection(contours(geom)), height).translate((0, 0, z))
 
 
-def tile_solid(shape, mask, crowns, castle=False):
-    t, depth = FIT['tile_thickness'], FIT['relief']
-    solid = extrude(shape.outline, t)
-    marks = shape.marks(mask, crowns, castle)
-    if marks is not None:
-        solid -= extrude(marks, depth + 0.01, t - depth)
-        # The back shows the same picture after the tile is turned over sideways, so it is cut mirrored.
-        solid -= extrude(affinity.scale(marks, xfact=-1, origin=(0, 0)), depth + 0.01, -0.01)
-    return solid
+def join(solids):
+    return Manifold.batch_boolean(solids, OpType.Add) if solids else Manifold()
+
+
+def piece(shape, mask, crowns, owner=None):
+    """One piece as plastic colours, lying as printed: azure half down, or half up.
+
+    A tile (`owner` None) is azure below and or above; a castle is one colour through.
+    Marks are inlaid flush into both faces: light on azure, dark on or. The lower face is
+    mirrored, so a tile turned over sideways shows the same picture.
+    """
+    t, depth = FIT['tile_thickness'], FIT['inlay']
+    marks = shape.marks(mask, crowns, castle=owner is not None)
+    upper = extrude(marks, depth, t - depth)
+    lower = extrude(mirror_x(marks), depth, 0)
+    body = extrude(shape.outline, t) - upper - lower
+    if owner is None:
+        above, below = body.split_by_plane((0, 0, 1), t / 2)
+        return {'azure': below, 'or': above, 'light': lower, 'dark': upper}
+    if owner == 0:
+        return {'azure': body, 'light': upper + lower}
+    return {'or': body, 'dark': upper + lower}
+
+
+def move(parts, transform):
+    return {name: transform(solid) for name, solid in parts.items()}
+
+
+def merge(groups):
+    names = {name for group in groups for name in group}
+    return {name: join([group[name] for group in groups if name in group]) for name in sorted(names)}
+
+
+def triangles(solid):
+    mesh = solid.to_mesh()
+    return np.asarray(mesh.vert_properties)[:, :3], np.asarray(mesh.tri_verts)
 
 
 def write_stl(path, solid):
-    mesh = solid.to_mesh()
-    verts = np.asarray(mesh.vert_properties)[:, :3]
-    tris = verts[np.asarray(mesh.tri_verts)]
+    verts, faces = triangles(solid)
+    tris = verts[faces]
     normals = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     lengths = np.linalg.norm(normals, axis=1, keepdims=True)
     normals = np.divide(normals, lengths, out=np.zeros_like(normals), where=lengths > 0)
@@ -148,20 +215,50 @@ def write_stl(path, solid):
         f.write(struct.pack('<I', len(tris)))
         for n, tri in zip(normals, tris):
             f.write(struct.pack('<12fH', *n, *tri.flatten(), 0))
-    return tris
+
+
+def write_3mf(path, parts):
+    """One object made of a part per plastic colour, for multi-colour printers."""
+    names = list(parts)
+    materials = ''.join(f'<base name="{n}" displaycolor="{COLOURS[n]}"/>' for n in names)
+    objects, components = [], []
+    for index, name in enumerate(names):
+        verts, faces = triangles(parts[name])
+        vertices = ''.join(f'<vertex x="{x:.4f}" y="{y:.4f}" z="{z:.4f}"/>' for x, y, z in verts)
+        tris = ''.join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in faces)
+        objects.append(f'<object id="{index + 2}" type="model" name="{name}" pid="1" pindex="{index}">'
+                       f'<mesh><vertices>{vertices}</vertices><triangles>{tris}</triangles></mesh></object>')
+        components.append(f'<component objectid="{index + 2}"/>')
+    whole = len(names) + 2
+    model = ('<?xml version="1.0" encoding="UTF-8"?>'
+             '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+             f'<resources><basematerials id="1">{materials}</basematerials>{"".join(objects)}'
+             f'<object id="{whole}" type="model" name="{path.stem}"><components>{"".join(components)}</components></object>'
+             f'</resources><build><item objectid="{whole}"/></build></model>')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?>'
+                   '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                   '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                   '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
+        z.writestr('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?>'
+                   '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                   '<Relationship Target="/3D/3dmodel.model" Id="rel0" '
+                   'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+        z.writestr('3D/3dmodel.model', model)
 
 
 def size_of(solid):
-    box = solid.bounding_box()
-    return tuple(round(box[i + 3] - box[i], 1) for i in range(3))
+    b = solid.bounding_box()
+    return tuple(round(b[i + 3] - b[i], 1) for i in range(3))
 
 
-# ---------- Board geometry ----------
+# ---------- Board and box ----------
 
 def cells(variant, board):
     """Centre (x, y), rotation in degrees and tilt direction for every board cell, y up."""
     size = SIZES[variant]
-    gap = 2 * FIT['pocket_clearance'] + FIT['divider']
+    gap = GAPS[variant]
     out = []
     if variant == 'square':
         pitch = size + gap
@@ -186,13 +283,23 @@ def place(geom, cell):
     return affinity.translate(affinity.rotate(geom, turn, origin=(0, 0)), x, y)
 
 
-def box(variant, board, shape):
+def rounded_square(side, corner):
+    half = side / 2 - corner
+    return rectangle(-half, -half, half, half).buffer(corner, 24)
+
+
+def lid_height():
+    f = FIT
+    return f['floor'] + f['tile_thickness'] + f['rules_gap'] + f['lid_headroom'] + f['lid_top']
+
+
+def tray(variant, board, shape):
     f = FIT
     spots = cells(variant, board)
     pockets = unary_union([place(shape.outline.buffer(f['pocket_clearance'], 8), c) for c in spots])
-    outline = pockets.convex_hull.buffer(f['wall'], 24)
-    tray_height = f['floor'] + f['pocket_depth']
-    tray = extrude(outline, tray_height) - extrude(pockets, f['pocket_depth'] + 0.01, f['floor'])
+    outline = rounded_square(f['box_side'], f['box_corner'])
+    rim = outline.exterior.distance(pockets)
+    solid = extrude(outline, f['floor'] + f['pocket_depth']) - extrude(pockets, f['pocket_depth'] + 0.01, f['floor'])
 
     # A dimple under one edge of each pocket: press that edge and the tile tips up to be picked.
     r, depth = f['dimple_radius'], f['dimple_depth']
@@ -203,71 +310,90 @@ def box(variant, board, shape):
         a = math.radians(cell[3])
         dimples.append(ball.translate((cell[0] + offset * math.cos(a), cell[1] + offset * math.sin(a), f['floor'] + r - depth)))
     reach = extrude(pockets, f['floor'] + 0.01, 0.6)  # keeps dimples inside their pockets and off the bottom skin
-    tray -= Manifold.batch_boolean(dimples, OpType.Add) ^ reach
+    solid -= join(dimples) ^ reach
+    return solid, spots, round(rim, 2)
 
-    inner = outline.buffer(f['lid_clearance'], 24)
+
+def lid(variant):
+    """The lid as printed: outer face down. Lettering and logo are inlaid into that face."""
+    f = FIT
+    inner = rounded_square(f['box_side'] + 2 * f['lid_clearance'], f['box_corner'] + f['lid_clearance'])
     outer = inner.buffer(f['lid_wall'], 24)
-    cavity = tray_height + (f['tile_thickness'] - f['pocket_depth']) + f['lid_headroom']
-    lid = extrude(outer, cavity + f['lid_top']) - extrude(inner, cavity + 0.01, f['lid_top'])  # printed top down
-    return tray, lid, spots, outline
+    height = lid_height()
+    shell = extrude(outer, height) - extrude(inner, height - f['lid_top'] + 0.01, f['lid_top'])
+
+    # Artwork as seen on the closed box (x right, y up), then mirrored for the face-down print.
+    emblem = affinity.translate(Polygon([((x - 50) * 0.9, -(y - 53) * 0.9) for x, y in CASTLE]), 0, 44)
+    left = emblem.intersection(rectangle(-100, -200, 0, 200))
+    right = emblem.intersection(rectangle(0, -200, 100, 200))
+    letters = unary_union([
+        affinity.translate(text(LID_TEXT['title'], 24), 0, -4),
+        rectangle(-52, -27.2, 52, -26),
+        affinity.translate(text(LID_TEXT['author'], 7.5), 0, -38),
+        affinity.translate(text(f"{VARIANT_NAMES[variant]}  ·  {LID_TEXT['details']}", 4.6, weight='normal'), 0, -84),
+    ])
+    art = {'azure': left, 'or': right, 'light': letters}
+    parts = {name: extrude(mirror_y(geom), f['inlay'], 0) for name, geom in art.items()}
+    parts['box'] = shell - join(list(parts.values()))
+    return parts
 
 
 def plate(variant, shape, tiles):
-    """All tiles of a variant laid out for one print job."""
+    """Every piece of a variant laid out for one print job, as plastic colours."""
     gap = FIT['plate_gap']
-    size = SIZES[variant]
-    solids = []
-    if variant == 'tri':
-        per_row, dx, dy = 7, size / 2 + gap, size * SQRT3 / 2 + gap
-        for i, t in enumerate(tiles):
-            col, row = i % per_row, i // per_row
-            solid = tile_solid(shape, t['mask'], t['crowns'])
-            if col % 2:
-                solid = solid.rotate((0, 0, 180)).translate((0, shape.inradius, 0))
-            solids.append(solid.translate((col * dx, -row * dy, 0)))
-    else:
-        per_row = 5 if variant == 'square' else 4
-        dx = (size if variant == 'square' else 2 * size / SQRT3) + gap
-        dy = size + gap
-        for i, t in enumerate(tiles):
-            solids.append(tile_solid(shape, t['mask'], t['crowns']).translate(((i % per_row) * dx, -(i // per_row) * dy, 0)))
-    return Manifold.batch_boolean(solids, OpType.Add)
+    pieces = [piece(shape, 0, 0, owner=0), piece(shape, 0, 0, owner=1)]
+    pieces += [piece(shape, t['mask'], t['crowns']) for t in tiles]
+    per_row = {'square': 5, 'hex': 4, 'tri': 7}[variant]
+    dx = (shape.cell[0] / 2 if variant == 'tri' else shape.cell[0]) + gap
+    dy = shape.cell[1] + gap
+    placed = []
+    for i, parts in enumerate(pieces):
+        col, row = i % per_row, i // per_row
+        if variant == 'tri' and col % 2:
+            parts = move(parts, lambda s: s.rotate((0, 0, 180)).translate((0, shape.inradius, 0)))
+        placed.append(move(parts, lambda s, col=col, row=row: s.translate((col * dx, -row * dy, 0))))
+    return merge(placed)
 
 
 # ---------- Checks and preview ----------
 
-def check_fit(variant, shape, tray, lid, spots):
+def check_fit(shape, tray_solid, lid_parts, spots):
     f = FIT
-    blanks = [extrude(place(shape.outline, c), f['tile_thickness'], f['floor']) for c in spots]
-    packed = Manifold.batch_boolean(blanks, OpType.Add)
-    lid_on = lid.rotate((180, 0, 0)).translate((0, 0, f['floor'] + f['pocket_depth'] + (f['tile_thickness'] - f['pocket_depth']) + f['lid_headroom'] + f['lid_top']))
-    clash = {
-        'tiles_vs_tray': round((packed ^ tray).volume(), 3),
-        'tiles_vs_lid': round((packed ^ lid_on).volume(), 3),
-        'tray_vs_lid': round((tray ^ lid_on).volume(), 3),
+    blanks = join([extrude(place(shape.outline, c), f['tile_thickness'], f['floor']) for c in spots])
+    lid_solid = join(list(lid_parts.values()))
+    lid_on = lid_solid.rotate((180, 0, 0)).translate((0, 0, lid_height()))
+    rules = extrude(rectangle(-74, -105, 74, 105), f['rules_gap'], f['floor'] + f['tile_thickness'])
+    return {
+        'tiles_vs_tray': round((blanks ^ tray_solid).volume(), 3),
+        'tiles_vs_lid': round((blanks ^ lid_on).volume(), 3),
+        'tray_vs_lid': round((tray_solid ^ lid_on).volume(), 3),
+        'a5_rulebook_vs_box': round((rules ^ (lid_on + tray_solid + blanks)).volume(), 3),
     }
-    return clash, lid_on
 
 
-def preview_parts(folder, board, shape, tray, lid, spots, tiles):
-    """Meshes for models/render.py: the tray with every piece in place, split by plastic colour."""
-    half = FIT['tile_thickness'] / 2
-    colours = {0: [], 1: []}
+def preview_parts(folder, board, shape, tray_solid, lid_parts, spots, tiles):
+    """Meshes for models/render.py: the tray with every piece in place and the lid beside it."""
+    t, floor = FIT['tile_thickness'], FIT['floor']
     castles = board['castleCells']
     free = [i for i in range(len(spots)) if i not in castles]
-    pieces = [(castles[0], tile_solid(shape, 0, 0, castle=True), 0, True), (castles[1], tile_solid(shape, 0, 0, castle=True), 1, True)]
-    pieces += [(free[n], tile_solid(shape, t['mask'], t['crowns']), n % 2, False) for n, t in enumerate(tiles)]
-    for cell, solid, owner, single in pieces:
+    placed = []
+
+    def put(parts, cell, azure_up):
         x, y, turn, _ = spots[cell]
-        placed = solid.rotate((0, 0, turn)).translate((x, y, FIT['floor']))
-        top, bottom = placed.split_by_plane((0, 0, 1), FIT['floor'] + half)
-        colours[owner].append(top)
-        colours[owner if single else 1 - owner].append(bottom)
-    width = size_of(tray)[0]
-    write_stl(folder / 'tray.stl', tray)
-    write_stl(folder / 'lid.stl', lid.translate((width + 12, 0, 0)))
-    write_stl(folder / 'azure.stl', Manifold.batch_boolean(colours[0], OpType.Add))
-    write_stl(folder / 'or.stl', Manifold.batch_boolean(colours[1], OpType.Add))
+        if azure_up:  # turned over sideways
+            parts = move(parts, lambda s: s.rotate((0, 180, 0)).translate((0, 0, t)))
+        placed.append(move(parts, lambda s: s.rotate((0, 0, turn)).translate((x, y, floor))))
+
+    put(piece(shape, 0, 0, owner=0), castles[0], False)
+    put(piece(shape, 0, 0, owner=1), castles[1], False)
+    for n, tile in enumerate(tiles):
+        put(piece(shape, tile['mask'], tile['crowns']), free[n], n % 2 == 1)
+    shift = FIT['box_side'] + 14
+    placed.append(move(lid_parts, lambda s: s.rotate((180, 0, 0)).translate((shift, 0, lid_height()))))
+    scene = merge(placed)
+    scene['box'] = scene['box'] + tray_solid
+    for name, solid in scene.items():
+        write_stl(folder / f'{name}.stl', solid)
 
 
 def main():
@@ -282,26 +408,36 @@ def main():
     for variant, board in boards.items():
         shape = Shape(variant)
         tiles = board['tiles']
-        tray, lid, spots, _ = box(variant, board, shape)
-        parts = {
-            'tiles-plate': plate(variant, shape, tiles),
-            'castle': tile_solid(shape, 0, 0, castle=True),
-            'tray': tray,
-            'lid': lid,
+        tray_solid, spots, rim = tray(variant, board, shape)
+        lid_parts = lid(variant)
+        pieces = plate(variant, shape, tiles)
+        folder = OUT / variant
+        for old in folder.glob('*.stl'):
+            old.unlink()
+
+        write_stl(folder / 'tray.stl', tray_solid)
+        write_3mf(folder / 'pieces.3mf', pieces)
+        write_3mf(folder / 'lid.3mf', lid_parts)
+        for name, solid in pieces.items():
+            write_stl(folder / f'pieces-{name}.stl', solid)
+        for name, solid in lid_parts.items():
+            write_stl(folder / f'lid-{name}.stl', solid)
+
+        solids = {'tray': tray_solid, 'lid': join(list(lid_parts.values())), 'pieces plate': join(list(pieces.values()))}
+        report[variant] = {
+            'tile_mm': SIZES[variant],
+            'gap_between_tiles_mm': round(GAPS[variant] - 2 * FIT['pocket_clearance'], 1),
+            'pieces': len(tiles) + 2,
+            'pockets': len(spots),
+            'thinnest_rim_mm': rim,
+            'clash_mm3': check_fit(shape, tray_solid, lid_parts, spots),
+            'parts': {name: {'size_mm': size_of(s), 'volume_cm3': round(s.volume() / 1000, 1),
+                             'status': str(s.status()).split('.')[-1]} for name, s in solids.items()},
+            'colour_volumes_cm3': {name: round(s.volume() / 1000, 2) for name, s in pieces.items()},
         }
-        clash, _ = check_fit(variant, shape, tray, lid, spots)
-        info = {'pieces': len(tiles) + 2, 'pockets': len(spots), 'clash_mm3': clash, 'parts': {}}
-        for name, solid in parts.items():
-            write_stl(OUT / variant / f'{name}.stl', solid)
-            info['parts'][name] = {
-                'size_mm': size_of(solid),
-                'volume_cm3': round(solid.volume() / 1000, 1),
-                'status': str(solid.status()).split('.')[-1],
-            }
-        preview_parts(OUT / '_preview' / variant, board, shape, tray, lid, spots, tiles)
-        report[variant] = info
+        preview_parts(OUT / '_preview' / variant, board, shape, tray_solid, lid_parts, spots, tiles)
     (OUT / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
-    print(json.dumps(report, indent=2))
+    print(json.dumps(report))
 
 
 if __name__ == '__main__':

@@ -1,143 +1,146 @@
 {
   "square": {
+    "tile_mm": 35.0,
+    "gap_between_tiles_mm": 6.6,
     "pieces": 22,
     "pockets": 25,
+    "thinnest_rim_mm": 4.3,
     "clash_mm3": {
       "tiles_vs_tray": 0.0,
       "tiles_vs_lid": 0.0,
-      "tray_vs_lid": 0.0
+      "tray_vs_lid": 0.0,
+      "a5_rulebook_vs_box": 0.0
     },
     "parts": {
-      "tiles-plate": {
-        "size_mm": [
-          202.0,
-          161.0,
-          4.0
-        ],
-        "volume_cm3": 113.1,
-        "status": "No error"
-      },
-      "castle": {
-        "size_mm": [
-          38.0,
-          38.0,
-          4.0
-        ],
-        "volume_cm3": 5.5,
-        "status": "No error"
-      },
       "tray": {
         "size_mm": [
-          203.2,
-          203.2,
-          5.0
+          212.0,
+          212.0,
+          4.6
         ],
-        "volume_cm3": 130.3,
+        "volume_cm3": 154.2,
         "status": "No error"
       },
       "lid": {
         "size_mm": [
-          206.7,
-          206.7,
-          8.5
+          215.5,
+          215.5,
+          9.9
         ],
-        "volume_cm3": 60.7,
+        "volume_cm3": 85.5,
+        "status": "No error"
+      },
+      "pieces plate": {
+        "size_mm": [
+          187.0,
+          187.0,
+          4.0
+        ],
+        "volume_cm3": 107.3,
         "status": "No error"
       }
+    },
+    "colour_volumes_cm3": {
+      "azure": 52.63,
+      "dark": 1.03,
+      "light": 1.03,
+      "or": 52.63
     }
   },
   "hex": {
+    "tile_mm": 35.0,
+    "gap_between_tiles_mm": 6.6,
     "pieces": 16,
     "pockets": 19,
+    "thinnest_rim_mm": 4.3,
     "clash_mm3": {
       "tiles_vs_tray": 0.0,
       "tiles_vs_lid": 0.0,
-      "tray_vs_lid": 0.0
+      "tray_vs_lid": 0.0,
+      "a5_rulebook_vs_box": 0.0
     },
     "parts": {
-      "tiles-plate": {
-        "size_mm": [
-          184.5,
-          161.0,
-          4.0
-        ],
-        "volume_cm3": 68.8,
-        "status": "No error"
-      },
-      "castle": {
-        "size_mm": [
-          43.9,
-          38.0,
-          4.0
-        ],
-        "volume_cm3": 4.8,
-        "status": "No error"
-      },
       "tray": {
         "size_mm": [
-          187.6,
-          203.2,
-          5.0
+          212.0,
+          212.0,
+          4.6
         ],
-        "volume_cm3": 99.6,
+        "volume_cm3": 171.7,
         "status": "No error"
       },
       "lid": {
         "size_mm": [
-          191.1,
-          206.7,
-          8.5
+          215.5,
+          215.5,
+          9.9
         ],
-        "volume_cm3": 44.8,
+        "volume_cm3": 85.5,
+        "status": "No error"
+      },
+      "pieces plate": {
+        "size_mm": [
+          170.7,
+          149.0,
+          4.0
+        ],
+        "volume_cm3": 67.9,
         "status": "No error"
       }
+    },
+    "colour_volumes_cm3": {
+      "azure": 33.24,
+      "dark": 0.71,
+      "light": 0.71,
+      "or": 33.24
     }
   },
   "tri": {
+    "tile_mm": 42.0,
+    "gap_between_tiles_mm": 4.6,
     "pieces": 22,
     "pockets": 24,
+    "thinnest_rim_mm": 9.91,
     "clash_mm3": {
       "tiles_vs_tray": 0.0,
       "tiles_vs_lid": 0.0,
-      "tray_vs_lid": 0.0
+      "tray_vs_lid": 0.0,
+      "a5_rulebook_vs_box": 0.0
     },
     "parts": {
-      "tiles-plate": {
-        "size_mm": [
-          207.8,
-          130.7,
-          4.0
-        ],
-        "volume_cm3": 78.1,
-        "status": "No error"
-      },
-      "castle": {
-        "size_mm": [
-          45.8,
-          40.1,
-          4.0
-        ],
-        "volume_cm3": 3.8,
-        "status": "No error"
-      },
       "tray": {
         "size_mm": [
-          205.4,
-          181.5,
-          5.0
+          212.0,
+          212.0,
+          4.6
         ],
-        "volume_cm3": 90.9,
+        "volume_cm3": 174.1,
         "status": "No error"
       },
       "lid": {
         "size_mm": [
-          208.9,
-          185.0,
-          8.5
+          215.5,
+          215.5,
+          9.9
         ],
-        "volume_cm3": 42.8,
+        "volume_cm3": 85.5,
+        "status": "No error"
+      },
+      "pieces plate": {
+        "size_mm": [
+          183.8,
+          154.5,
+          4.0
+        ],
+        "volume_cm3": 66.8,
         "status": "No error"
       }
+    },
+    "colour_volumes_cm3": {
+      "azure": 32.77,
+      "dark": 0.63,
+      "light": 0.63,
+      "or": 32.77
     }
   }
 }
