@@ -8,6 +8,7 @@ import { language, setLanguage, t, translateStatic } from './i18n.js';
 const playerName = (player) => t(`player${player}`);
 const COLORS = ['var(--azure)', 'var(--or)'];
 const BOT_DELAY_MS = 650;
+const RULES_KEY = 'crests-rules';
 
 const $ = (id) => document.getElementById(id);
 const boardEl = $('board');
@@ -19,6 +20,11 @@ let selected = null; // pyramid slot index
 let rot = 0;
 let hover = -1;
 let botTimer = 0;
+let rulesOpen = readRulesOpen();
+
+function readRulesOpen() {
+  try { return localStorage.getItem(RULES_KEY) !== 'closed'; } catch { return true; }
+}
 
 const botPlayer = () => ($('mode').value === 'hotseat' ? -1 : Number($('mode').value.split('-')[1]));
 const botToMove = () => !isOver(game) && game.turn === botPlayer();
@@ -155,6 +161,9 @@ function renderInfo() {
   $('rotate').disabled = !tile;
   $('undo').disabled = !history.length;
   $('level').disabled = botPlayer() < 0;
+  $('rules-toggle').textContent = t(rulesOpen ? 'rulesHide' : 'rulesShow');
+  $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
+  $('rules-list').hidden = !rulesOpen;
 }
 
 function render() {
@@ -231,6 +240,11 @@ $('new').addEventListener('click', restart);
 $('undo').addEventListener('click', undo);
 $('rotate').addEventListener('click', () => turnTile(1));
 $('mode').addEventListener('change', restart);
+$('rules-toggle').addEventListener('click', () => {
+  rulesOpen = !rulesOpen;
+  try { localStorage.setItem(RULES_KEY, rulesOpen ? 'open' : 'closed'); } catch { /* storage unavailable */ }
+  renderInfo();
+});
 for (const button of document.querySelectorAll('.lang button')) {
   button.addEventListener('click', () => { setLanguage(button.dataset.lang); render(); });
 }
