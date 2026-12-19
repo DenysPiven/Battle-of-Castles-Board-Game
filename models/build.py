@@ -702,6 +702,16 @@ def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests, sp
         glance.append(move(parts, lambda s, x=x, y=y, turn=turn: s.rotate((0, 0, turn)).translate((x, y, floor))))
     for name, solid in merge(glance).items():
         write_stl(folder.parent / f'{variant}-all' / f'{name}.stl', solid)
+    # For whoever prints the set: the three prints as they lie on the bed, and the same three turned over.
+    plate_at = lambda s: s.translate((-(x0 + x1) / 2, -(y0 + y1) / 2, 0))
+    sides = {'sidea': [tray_parts, move(lid_parts, lambda s: s.translate((shift, 0, 0))),
+                       move(pieces, lambda s: plate_at(s).translate((0, -shift, 0)))],
+             'sideb': [move(tray_parts, lambda s: s.rotate((0, 180, 0)).translate((0, 0, tray_height))),
+                       move(lid_parts, lambda s: s.rotate((180, 0, 0)).translate((shift, 0, lid_height()))),
+                       move(pieces, lambda s: plate_at(s).rotate((0, 180, 0)).translate((0, -shift, t)))]}
+    for side, group in sides.items():
+        for name, solid in merge(group).items():
+            write_stl(folder.parent / f'{variant}-{side}' / f'{name}.stl', solid)
 
 
 def storage_cells(board, tiles):
