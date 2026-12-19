@@ -5,15 +5,14 @@
     "pieces": 22,
     "pockets": 25,
     "memo_cap_height_mm": {
-      "en": 4.6,
-      "uk": 4.6
+      "en": 4.2,
+      "uk": 4.2
     },
     "thinnest_rim_mm": 4.3,
     "clash_mm3": {
       "tiles_vs_tray": 0.0,
       "tiles_vs_lid": 0.0,
-      "tray_vs_lid": 0.0,
-      "a5_rulebook_vs_box": 0.0
+      "tray_vs_lid": 0.0
     },
     "parts": {
       "tray": {
@@ -29,9 +28,9 @@
         "size_mm": [
           215.5,
           215.5,
-          10.3
+          9.3
         ],
-        "volume_cm3": 104.1,
+        "volume_cm3": 102.7,
         "status": "No error"
       },
       "pieces plate": {
@@ -57,15 +56,14 @@
     "pieces": 16,
     "pockets": 19,
     "memo_cap_height_mm": {
-      "en": 4.6,
-      "uk": 4.6
+      "en": 4.2,
+      "uk": 4.2
     },
     "thinnest_rim_mm": 4.3,
     "clash_mm3": {
       "tiles_vs_tray": 0.0,
       "tiles_vs_lid": 0.0,
-      "tray_vs_lid": 0.0,
-      "a5_rulebook_vs_box": 0.0
+      "tray_vs_lid": 0.0
     },
     "parts": {
       "tray": {
@@ -81,9 +79,9 @@
         "size_mm": [
           215.5,
           215.5,
-          10.3
+          9.3
         ],
-        "volume_cm3": 104.1,
+        "volume_cm3": 102.7,
         "status": "No error"
       },
       "pieces plate": {
@@ -109,15 +107,14 @@
     "pieces": 22,
     "pockets": 24,
     "memo_cap_height_mm": {
-      "en": 4.6,
-      "uk": 4.6
+      "en": 4.2,
+      "uk": 4.2
     },
     "thinnest_rim_mm": 9.91,
     "clash_mm3": {
       "tiles_vs_tray": 0.0,
       "tiles_vs_lid": 0.0,
-      "tray_vs_lid": 0.0,
-      "a5_rulebook_vs_box": 0.0
+      "tray_vs_lid": 0.0
     },
     "parts": {
       "tray": {
@@ -133,9 +130,9 @@
         "size_mm": [
           215.5,
           215.5,
-          10.3
+          9.3
         ],
-        "volume_cm3": 104.1,
+        "volume_cm3": 102.7,
         "status": "No error"
       },
       "pieces plate": {

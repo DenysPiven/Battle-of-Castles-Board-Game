@@ -478,3 +478,23 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
   .pyramid { order: 6; --mini: 30px; pointer-events: none; }
   .hint { min-height: 2.9em; }
 }
+
+/* Phones: the pick row stays pinned to the bottom of the screen, so the chosen tile is always in view */
+@media (max-width: 600px) {
+  .picker {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    width: auto;
+    padding: 10px max(12px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    background: rgba(13, 18, 22, 0.94);
+    border-top: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .picker:empty { display: none; }
+  .pick { flex-basis: 54px; }
+  .table { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}

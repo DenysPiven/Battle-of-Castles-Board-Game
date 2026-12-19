@@ -5,8 +5,8 @@ One square box per board (squares, hexes, triangles) in `out/<board>/`. The tray
 | File | What |
 |---|---|
 | `pieces.3mf` | All tiles and both castles on one plate, one part per plastic colour |
-| `lid.3mf` | Lid, outer face down, lettering and logo as colour parts; a short rules reminder is inlaid inside |
-| `lid-uk.3mf` | The same lid with the reminder in Ukrainian |
+| `lid.3mf` | Lid, outer face down, lettering and logo as colour parts; the complete rules are inlaid inside |
+| `lid-uk.3mf` | The same lid with the rules in Ukrainian |
 | `tray.3mf` | Box bottom = board; the underside carries the shop text, credits and a QR code |
 | `pieces-*.stl`, `lid-*.stl`, `tray-*.stl` | The same colour parts as separate files, sharing one origin |
 | `preview.png` | Render of the open box |
@@ -18,7 +18,7 @@ One square box per board (squares, hexes, triangles) in `out/<board>/`. The tray
 | Part name | Used for |
 |---|---|
 | `azure`, `or` | The two halves of every tile (split at 2.0 mm), one castle each, the two halves of the lid logo |
-| `light` | Arrows, crowns and castle on azure faces; lid lettering and the reminder inside the lid |
+| `light` | Arrows, crowns and castle on azure faces; lid lettering, the rules inside the lid, the text under the tray |
 | `dark` | Arrows, crowns and castle on or faces |
 | `box` | Lid shell and tray |
 
@@ -26,12 +26,11 @@ Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-co
 
 ## Design
 
-- Every box is 215.5 x 215.5 x 10.3 mm closed (tray 212 mm); it needs a bed of at least 220 x 220 mm.
-- An A5 rulebook (148 x 210 mm) lies flat on top of the tiles: 1 mm is reserved for it under the lid.
+- Every box is 215.5 x 215.5 x 9.3 mm closed (tray 212 mm); it needs a bed of at least 220 x 220 mm.
+- There is no paper rulebook: the complete rules (the `MEMO` table in `build.py`) are inlaid inside the lid in letters 4.2 mm tall.
 - Tiles are 4 mm thick and sit in pockets 1.6 mm deep, so they stand 2.4 mm proud with a finger gap between neighbours.
 - Under one edge of every pocket there is a dimple: press that edge and the tile tips up.
-- The gap under the lid (1.3 mm) is smaller than the pocket depth, so nothing leaves its pocket in a closed box.
-- Inside the lid is a rules reminder (the `MEMO` table in `build.py`): turn steps, the two exceptions and scoring, in letters 4.6 mm tall.
+- The gap under the lid (0.3 mm) is smaller than the pocket depth, so nothing leaves its pocket in a closed box.
 - The underside of the tray (the `BOTTOM` table in `build.py`) has the game description, players, time and age, contents, credits, year, the contact site address and its QR code. The age mark and the small-parts warning are placeholders to confirm before selling.
 - The lower face of a tile is mirrored, so a tile turned over sideways shows the same picture.
 

@@ -51,7 +51,8 @@ BOTTOM = {
     ],
     'facts': [
         '2 players  \u00b7  20 minutes  \u00b7  age 8+',
-        'Inside: {tiles} two-colour tiles, 2 castles, rules.',
+        'Inside: {tiles} two-colour tiles and 2 castles.',
+        'The rules are printed inside the lid.',
     ],
     'credits': [
         'Game design: Denys Piven',
@@ -65,46 +66,53 @@ BOTTOM = {
     'qr_module': 1.5,  # size of one QR square
 }
 
-# Short reminder of the rules, inlaid inside the lid. A line starting with '#' is a heading.
+# The complete rules, inlaid inside the lid; no paper rulebook. A line starting with '#' is a heading.
+# {rows} is the pyramid of the board in question. Keep lines under about 50 characters.
 MEMO = {
     'en': [
-        '#EACH TURN',
-        '1  Take an uncovered tile from the pyramid.',
-        '2  Place it, turned any way, on a free',
-        '    space next to your colour.',
-        '3  Every arrow flips the enemy tile it',
-        '    points at, unless that tile has an',
-        '    arrow pointing back.',
-        '',
-        'Castles never flip.',
-        'No free space? Discard the tile.',
-        '',
+        '#SETUP',
+        'Castles stand in the middle of two opposite edges.',
+        'Shuffle the tiles. Build a pyramid next to the box:',
+        'rows of {rows}; every tile lies on two',
+        'tiles of the next, wider row. Azure moves first.',
+        '#YOUR TURN',
+        '1  Take any tile that no other tile covers.',
+        '2  Place it your colour up, turned any way, on a',
+        '    free space sharing a side with your colour.',
+        '3  Each arrow flips the enemy tile it points at.',
+        '    A tile with an arrow pointing back is safe.',
+        '    Flipped tiles do not flip others.',
+        'Castles never flip. If you cannot place the tile,',
+        'discard it.',
         '#END OF THE GAME',
-        'The pyramid is empty. Count your tiles,',
-        'castle included, and the crowns on them.',
-        'A tie goes to the second player.',
+        'When the pyramid is gone, score 1 for each tile of',
+        'your colour, castle included, and 1 for each crown',
+        '(diamond) on them. Most points wins. Or wins a tie.',
     ],
     'uk': [
-        '#ЩОХОДУ',
-        '1  Візьми відкриту плитку з піраміди.',
-        '2  Поклади її, повернувши як завгодно,',
-        '    на вільне місце поруч зі своїм кольором.',
-        '3  Кожна стрілка перевертає чужу плитку,',
-        '    на яку вказує, якщо та не має',
-        '    стрілки у відповідь.',
-        '',
-        'Замки не перевертаються.',
-        'Немає вільного місця? Плитка скидається.',
-        '',
+        '#ПІДГОТОВКА',
+        'Замки стоять посередині двох протилежних країв.',
+        'Перемішай плитки й виклади поруч піраміду:',
+        'ряди по {rows}; кожна плитка лежить на двох',
+        'плитках наступного, ширшого ряду. Починає Лазур.',
+        '#ТВІЙ ХІД',
+        '1  Візьми плитку, яку не накриває жодна інша.',
+        '2  Поклади її своїм кольором догори, повернувши як',
+        '    завгодно, на вільне місце впритул до свого кольору.',
+        '3  Кожна стрілка перевертає чужу плитку, на яку',
+        '    вказує. Плитка зі стрілкою у відповідь у безпеці.',
+        '    Перевернуті плитки інших не перевертають.',
+        'Замки не перевертаються. Якщо плитку нікуди',
+        'покласти, вона скидається.',
         '#КІНЕЦЬ ГРИ',
-        'Піраміда порожня. Порахуй свої плитки',
-        'разом із замком і корони на них.',
-        'Нічия — перемагає другий гравець.',
+        'Коли піраміда скінчилась, рахуй 1 очко за кожну',
+        'плитку свого кольору разом із замком і 1 за кожну',
+        'корону (ромб) на них. Нічия — перемагає Золото.',
     ],
 }
 
 FIT = {
-    'box_side': 212.0,       # square tray for every variant; an A5 rulebook (148 x 210) lies flat inside
+    'box_side': 212.0,       # square tray for every variant
     'box_corner': 4.0,
     'tile_thickness': 4.0,   # lower half azure, upper half or
     'inlay': 0.6,            # depth of the coloured arrows, crowns and lettering
@@ -117,9 +125,8 @@ FIT = {
     'lid_wall': 1.6,
     'lid_top': 2.0,
     'memo_inlay': 0.4,       # depth of the rules reminder inside the lid
-    'memo_cap': 4.6,         # height of its capital letters; smaller text will not print cleanly
+    'memo_cap': 4.2,         # height of its capital letters; much smaller text will not print cleanly
     'lid_headroom': 0.3,     # spare gap under the lid
-    'rules_gap': 1.0,        # room for the rulebook on top of the tiles
     'corner': 2.5,           # corner rounding of square tiles
     'plate_gap': 3.0,        # spacing between pieces on the print plate
 }
@@ -212,16 +219,18 @@ def bottom_art(tile_count):
         title,
         rectangle(left, top - 13.2, left + width, top - 12.2),
         affinity.translate(blurb, left, top - 20),
-        affinity.translate(facts, left, top - 82),
+        affinity.translate(facts, left, top - 78),
         rectangle(left, floor + code_side + 6, left + width, floor + code_side + 7),
         affinity.translate(code, left, floor),
         affinity.translate(credits, left + code_side + 8, floor + code_side - 1),
     ])
 
 
-def memo(language):
-    """The rules reminder as one outline, centred on the origin."""
-    shape, cap = block(MEMO[language], FIT['memo_cap'], FIT['box_side'] - 14)
+def memo(language, rows):
+    """The rules as one outline, centred on the origin."""
+    listed = ', '.join(map(str, rows[:-1])) + (' and ' if language == 'en' else ' і ') + str(rows[-1])
+    lines = [line.format(rows=listed) for line in MEMO[language]]
+    shape, cap = block(lines, FIT['memo_cap'], FIT['box_side'] - 14)
     x0, y0, x1, y1 = shape.bounds
     return affinity.translate(shape, -(x0 + x1) / 2, -(y0 + y1) / 2), cap
 
@@ -415,7 +424,7 @@ def rounded_square(side, corner):
 
 def lid_height():
     f = FIT
-    return f['floor'] + f['tile_thickness'] + f['rules_gap'] + f['lid_headroom'] + f['lid_top']
+    return f['floor'] + f['tile_thickness'] + f['lid_headroom'] + f['lid_top']
 
 
 def tray(variant, board, shape):
@@ -439,7 +448,7 @@ def tray(variant, board, shape):
     return solid, spots, round(rim, 2)
 
 
-def lid(variant, language='en'):
+def lid(variant, rows, language='en'):
     """The lid as printed: outer face down. Lettering and logo are inlaid into that face."""
     f = FIT
     inner = rounded_square(f['box_side'] + 2 * f['lid_clearance'], f['box_corner'] + f['lid_clearance'])
@@ -461,7 +470,7 @@ def lid(variant, language='en'):
     art = {'azure': left, 'or': right, 'light': letters}
     parts = {name: extrude(mirror_y(geom), f['inlay'], 0) for name, geom in art.items()}
     # The reminder is on the inner face, which is printed facing up, so it is not mirrored.
-    reminder, _ = memo(language)
+    reminder, _ = memo(language, rows)
     parts['light'] += extrude(reminder, f['memo_inlay'], f['lid_top'] - f['memo_inlay'])
     parts['box'] = shell - join(list(parts.values()))
     return parts
@@ -491,12 +500,10 @@ def check_fit(shape, tray_solid, lid_parts, spots):
     blanks = join([extrude(place(shape.outline, c), f['tile_thickness'], f['floor']) for c in spots])
     lid_solid = join(list(lid_parts.values()))
     lid_on = lid_solid.rotate((180, 0, 0)).translate((0, 0, lid_height()))
-    rules = extrude(rectangle(-74, -105, 74, 105), f['rules_gap'], f['floor'] + f['tile_thickness'])
     return {
         'tiles_vs_tray': round((blanks ^ tray_solid).volume(), 3),
         'tiles_vs_lid': round((blanks ^ lid_on).volume(), 3),
         'tray_vs_lid': round((tray_solid ^ lid_on).volume(), 3),
-        'a5_rulebook_vs_box': round((rules ^ (lid_on + tray_solid + blanks)).volume(), 3),
     }
 
 
@@ -533,7 +540,7 @@ def main():
         ['node', '--input-type=module', '-e',
          "import { VARIANTS } from './src/engine.js';"
          "console.log(JSON.stringify(Object.fromEntries(Object.entries(VARIANTS).map(([k, v]) =>"
-         "[k, { tiles: v.tiles, layout: v.layout, castleCells: v.castleCells }]))))"],
+         "[k, { tiles: v.tiles, layout: v.layout, castleCells: v.castleCells, pyramidRows: v.pyramidRows }]))))"],
         cwd=ROOT, capture_output=True, text=True, check=True)
     boards = json.loads(dump.stdout)
     report = {}
@@ -541,7 +548,7 @@ def main():
         shape = Shape(variant)
         tiles = board['tiles']
         tray_solid, spots, rim = tray(variant, board, shape)
-        lid_parts = lid(variant)
+        lid_parts = lid(variant, board['pyramidRows'])
         pieces = plate(variant, shape, tiles)
         folder = OUT / variant
         for old in folder.glob('*.stl'):
@@ -555,7 +562,7 @@ def main():
             write_stl(folder / f'tray-{name}.stl', solid)
         write_3mf(folder / 'pieces.3mf', pieces)
         write_3mf(folder / 'lid.3mf', lid_parts)
-        write_3mf(folder / 'lid-uk.3mf', lid(variant, 'uk'))
+        write_3mf(folder / 'lid-uk.3mf', lid(variant, board['pyramidRows'], 'uk'))
         for name, solid in pieces.items():
             write_stl(folder / f'pieces-{name}.stl', solid)
         for name, solid in lid_parts.items():
@@ -567,7 +574,7 @@ def main():
             'gap_between_tiles_mm': round(GAPS[variant] - 2 * FIT['pocket_clearance'], 1),
             'pieces': len(tiles) + 2,
             'pockets': len(spots),
-            'memo_cap_height_mm': {lang: memo(lang)[1] for lang in MEMO},
+            'memo_cap_height_mm': {lang: memo(lang, board['pyramidRows'])[1] for lang in MEMO},
             'thinnest_rim_mm': rim,
             'clash_mm3': check_fit(shape, tray_solid, lid_parts, spots),
             'parts': {name: {'size_mm': size_of(s), 'volume_cm3': round(s.volume() / 1000, 1),
