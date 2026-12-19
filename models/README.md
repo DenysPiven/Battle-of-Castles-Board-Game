@@ -21,6 +21,7 @@ One square box per board (squares, hexes, triangles) in `out/<board>/`. The tray
 | `light` | Arrows, diamonds and castle on azure faces; lid lettering, the rules inside the lid, the text under the tray |
 | `dark` | Arrows, diamonds and castle on or faces |
 | `box` | Lid shell and tray |
+| `hint` | Grey storage pictures in the pocket floors of the tray |
 
 Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-colour printer. On a single-nozzle printer print `pieces-azure.stl` and `pieces-or.stl` loaded together as one job with a filament change at 2.0 mm: the marks stay as 0.6 mm recesses to fill with paint.
 
@@ -31,6 +32,7 @@ Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-co
 - Tiles are 4 mm thick and sit in pockets 1.6 mm deep, so they stand 2.4 mm proud with a finger gap between neighbours.
 - Under one edge of every pocket there is a dimple: press that edge and the tile tips up.
 - The gap under the lid (0.3 mm) is smaller than the pocket depth, so nothing leaves its pocket in a closed box.
+- Every pocket floor carries the picture of the tile that is stored there (the `hint` part, 0.4 mm deep, flush): packing the box shows at once whether a tile is missing or extra. The pictures are a quiet grey so they do not read as tiles during play; where a press dimple crosses an arrow, that arrow is partly cut away. `out/<board>/tray-empty.png` shows the tray alone.
 - The underside of the tray (the `BOTTOM` table in `build.py`) has the game description beside a small colour picture of a game in progress (a fixed bot game from `scripts/example-positions.mjs`), players, time and age, the author and year, and two QR codes with captions: one to the online game, one to the contacts page (the addresses are not printed). Scan both on the first print; if a phone will not read them, raise `qr_module`. The age mark is a placeholder to confirm before selling.
 - Body text is wrapped and justified by `block()` in `build.py`; lines that would stretch too far stay flush left.
 - The lower face of a tile is mirrored, so a tile turned over sideways shows the same picture.

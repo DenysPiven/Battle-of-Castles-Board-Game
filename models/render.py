@@ -7,7 +7,7 @@ import bpy
 from mathutils import Vector
 
 OUT = Path(__file__).resolve().parent / 'out'
-COLOURS = {'box': (0.035, 0.04, 0.05), 'azure': (0.03, 0.15, 0.62), 'or': (0.76, 0.42, 0.03), 'light': (0.85, 0.80, 0.66), 'dark': (0.008, 0.01, 0.012)}
+COLOURS = {'box': (0.035, 0.04, 0.05), 'azure': (0.03, 0.15, 0.62), 'or': (0.76, 0.42, 0.03), 'light': (0.85, 0.80, 0.66), 'dark': (0.008, 0.01, 0.012), 'hint': (0.16, 0.19, 0.22)}
 
 
 def load(path):
@@ -23,6 +23,8 @@ for folder in sorted((OUT / '_preview').iterdir()):
     scene = bpy.context.scene
     low, high = Vector((1e9, 1e9, 1e9)), Vector((-1e9, -1e9, -1e9))
     for name, colour in COLOURS.items():
+        if not (folder / f'{name}.stl').exists():
+            continue
         obj = load(folder / f'{name}.stl')
         material = bpy.data.materials.new(name)
         material.use_nodes = True
@@ -63,5 +65,6 @@ for folder in sorted((OUT / '_preview').iterdir()):
     scene.render.engine = 'CYCLES'
     scene.cycles.samples = 48
     scene.render.resolution_x, scene.render.resolution_y = 1700, 1560
-    scene.render.filepath = str(OUT / folder.name / 'preview.png')
+    variant, _, kind = folder.name.partition('-')
+    scene.render.filepath = str(OUT / variant / ('tray-empty.png' if kind else 'preview.png'))
     bpy.ops.render.render(write_still=True)
