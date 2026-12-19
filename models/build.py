@@ -37,6 +37,44 @@ LID_TEXT = {
     'details': '2 players  ·  20 minutes',
 }
 
+# Short reminder of the rules, inlaid inside the lid. A line starting with '#' is a heading.
+MEMO = {
+    'en': [
+        '#EACH TURN',
+        '1  Take an uncovered tile from the pyramid.',
+        '2  Place it, turned any way, on a free',
+        '    space next to your colour.',
+        '3  Every arrow flips the enemy tile it',
+        '    points at, unless that tile has an',
+        '    arrow pointing back.',
+        '',
+        'Castles never flip.',
+        'No free space? Discard the tile.',
+        '',
+        '#END OF THE GAME',
+        'The pyramid is empty. Count your tiles,',
+        'castle included, and the crowns on them.',
+        'A tie goes to the second player.',
+    ],
+    'uk': [
+        '#ЩОХОДУ',
+        '1  Візьми відкриту плитку з піраміди.',
+        '2  Поклади її, повернувши як завгодно,',
+        '    на вільне місце поруч зі своїм кольором.',
+        '3  Кожна стрілка перевертає чужу плитку,',
+        '    на яку вказує, якщо та не має',
+        '    стрілки у відповідь.',
+        '',
+        'Замки не перевертаються.',
+        'Немає вільного місця? Плитка скидається.',
+        '',
+        '#КІНЕЦЬ ГРИ',
+        'Піраміда порожня. Порахуй свої плитки',
+        'разом із замком і корони на них.',
+        'Нічия — перемагає другий гравець.',
+    ],
+}
+
 FIT = {
     'box_side': 212.0,       # square tray for every variant; an A5 rulebook (148 x 210) lies flat inside
     'box_corner': 4.0,
@@ -49,7 +87,9 @@ FIT = {
     'dimple_radius': 10.0,   # radius of the sphere that cuts the dimple
     'lid_clearance': 0.15,   # gap between tray and lid skirt, per side
     'lid_wall': 1.6,
-    'lid_top': 1.6,
+    'lid_top': 2.0,
+    'memo_inlay': 0.4,       # depth of the rules reminder inside the lid
+    'memo_cap': 4.6,         # height of its capital letters; smaller text will not print cleanly
     'lid_headroom': 0.3,     # spare gap under the lid
     'rules_gap': 1.0,        # room for the rulebook on top of the tiles
     'corner': 2.5,           # corner rounding of square tiles
@@ -88,9 +128,9 @@ def mirror_y(geom):
     return affinity.scale(geom, yfact=-1, origin=(0, 0))
 
 
-def text(string, cap_height, weight='bold'):
+def text(string, cap_height, weight='bold', family='DejaVu Serif', centred=True):
     """Outline of a line of text, centred on the origin, capital letters `cap_height` tall."""
-    font = FontProperties(family='DejaVu Serif', weight=weight)
+    font = FontProperties(family=family, weight=weight)
     path = TextPath((0, 0), string, size=100, prop=font)
     shape = Polygon()
     for ring in path.to_polygons(closed_only=True):
@@ -99,7 +139,26 @@ def text(string, cap_height, weight='bold'):
     cap = TextPath((0, 0), 'H', size=100, prop=font).get_extents().height
     shape = affinity.scale(shape, cap_height / cap, cap_height / cap, origin=(0, 0))
     x0, _, x1, _ = shape.bounds
-    return affinity.translate(shape, -(x0 + x1) / 2, -cap_height / 2)
+    return affinity.translate(shape, -(x0 + x1) / 2 if centred else 0, -cap_height / 2)
+
+
+def memo(language):
+    """The rules reminder as one outline, centred on the origin, lines set flush left."""
+    cap = FIT['memo_cap']
+    lines, y = [], 0.0
+    for line in MEMO[language]:
+        heading = line.startswith('#')
+        if line:
+            size = cap * (1.25 if heading else 1.0)
+            lines.append(affinity.translate(text(line.lstrip('#'), size, family='DejaVu Sans', centred=False), 0, y))
+        y -= cap * (2.3 if heading else 1.9 if line else 0.9)
+    block = unary_union(lines)
+    x0, y0, x1, y1 = block.bounds
+    limit = FIT['box_side'] - 14
+    scale = min(1.0, limit / (x1 - x0))
+    block = affinity.scale(block, scale, scale, origin=(x0, y1))
+    x0, y0, x1, y1 = block.bounds
+    return affinity.translate(block, -(x0 + x1) / 2, -(y0 + y1) / 2), round(cap * scale, 2)
 
 
 class Shape:
@@ -315,7 +374,7 @@ def tray(variant, board, shape):
     return solid, spots, round(rim, 2)
 
 
-def lid(variant):
+def lid(variant, language='en'):
     """The lid as printed: outer face down. Lettering and logo are inlaid into that face."""
     f = FIT
     inner = rounded_square(f['box_side'] + 2 * f['lid_clearance'], f['box_corner'] + f['lid_clearance'])
@@ -336,6 +395,9 @@ def lid(variant):
     ])
     art = {'azure': left, 'or': right, 'light': letters}
     parts = {name: extrude(mirror_y(geom), f['inlay'], 0) for name, geom in art.items()}
+    # The reminder is on the inner face, which is printed facing up, so it is not mirrored.
+    reminder, _ = memo(language)
+    parts['light'] += extrude(reminder, f['memo_inlay'], f['lid_top'] - f['memo_inlay'])
     parts['box'] = shell - join(list(parts.values()))
     return parts
 
@@ -392,6 +454,7 @@ def preview_parts(folder, board, shape, tray_solid, lid_parts, spots, tiles):
         put(piece(shape, tile['mask'], tile['crowns']), free[n], n % 2 == 1)
     shift = FIT['box_side'] + 14
     placed.append(move(lid_parts, lambda s: s.rotate((180, 0, 0)).translate((shift, 0, lid_height()))))
+    placed.append(move(lid_parts, lambda s: s.translate((2 * shift, 0, 0))))  # inside up, showing the reminder
     scene = merge(placed)
     scene['box'] = scene['box'] + tray_solid
     for name, solid in scene.items():
@@ -420,6 +483,7 @@ def main():
         write_stl(folder / 'tray.stl', tray_solid)
         write_3mf(folder / 'pieces.3mf', pieces)
         write_3mf(folder / 'lid.3mf', lid_parts)
+        write_3mf(folder / 'lid-uk.3mf', lid(variant, 'uk'))
         for name, solid in pieces.items():
             write_stl(folder / f'pieces-{name}.stl', solid)
         for name, solid in lid_parts.items():
@@ -431,6 +495,7 @@ def main():
             'gap_between_tiles_mm': round(GAPS[variant] - 2 * FIT['pocket_clearance'], 1),
             'pieces': len(tiles) + 2,
             'pockets': len(spots),
+            'memo_cap_height_mm': {lang: memo(lang)[1] for lang in MEMO},
             'thinnest_rim_mm': rim,
             'clash_mm3': check_fit(shape, tray_solid, lid_parts, spots),
             'parts': {name: {'size_mm': size_of(s), 'volume_cm3': round(s.volume() / 1000, 1),

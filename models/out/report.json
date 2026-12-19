@@ -4,6 +4,10 @@
     "gap_between_tiles_mm": 6.6,
     "pieces": 22,
     "pockets": 25,
+    "memo_cap_height_mm": {
+      "en": 4.6,
+      "uk": 4.6
+    },
     "thinnest_rim_mm": 4.3,
     "clash_mm3": {
       "tiles_vs_tray": 0.0,
@@ -25,9 +29,9 @@
         "size_mm": [
           215.5,
           215.5,
-          9.9
+          10.3
         ],
-        "volume_cm3": 85.5,
+        "volume_cm3": 104.1,
         "status": "No error"
       },
       "pieces plate": {
@@ -52,6 +56,10 @@
     "gap_between_tiles_mm": 6.6,
     "pieces": 16,
     "pockets": 19,
+    "memo_cap_height_mm": {
+      "en": 4.6,
+      "uk": 4.6
+    },
     "thinnest_rim_mm": 4.3,
     "clash_mm3": {
       "tiles_vs_tray": 0.0,
@@ -73,9 +81,9 @@
         "size_mm": [
           215.5,
           215.5,
-          9.9
+          10.3
         ],
-        "volume_cm3": 85.5,
+        "volume_cm3": 104.1,
         "status": "No error"
       },
       "pieces plate": {
@@ -100,6 +108,10 @@
     "gap_between_tiles_mm": 4.6,
     "pieces": 22,
     "pockets": 24,
+    "memo_cap_height_mm": {
+      "en": 4.6,
+      "uk": 4.6
+    },
     "thinnest_rim_mm": 9.91,
     "clash_mm3": {
       "tiles_vs_tray": 0.0,
@@ -121,9 +133,9 @@
         "size_mm": [
           215.5,
           215.5,
-          9.9
+          10.3
         ],
-        "volume_cm3": 85.5,
+        "volume_cm3": 104.1,
         "status": "No error"
       },
       "pieces plate": {

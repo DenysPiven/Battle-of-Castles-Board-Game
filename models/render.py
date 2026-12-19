@@ -53,7 +53,7 @@ for folder in sorted((OUT / '_preview').iterdir()):
 
     bpy.ops.object.camera_add()
     camera = bpy.context.object
-    camera.location = centre + Vector((0, -span * 1.0, span * 1.45))
+    camera.location = centre + Vector((0, -span * 0.6, span * 1.3))
     camera.rotation_euler = (Vector((centre.x, centre.y, 0)) - camera.location).to_track_quat('-Z', 'Y').to_euler()
     camera.data.lens = 50
     camera.data.clip_end = 5000
@@ -61,6 +61,6 @@ for folder in sorted((OUT / '_preview').iterdir()):
 
     scene.render.engine = 'CYCLES'
     scene.cycles.samples = 48
-    scene.render.resolution_x, scene.render.resolution_y = 1400, 800
+    scene.render.resolution_x, scene.render.resolution_y = 2000, 760
     scene.render.filepath = str(OUT / folder.name / 'preview.png')
     bpy.ops.render.render(write_still=True)
