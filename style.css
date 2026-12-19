@@ -62,6 +62,8 @@ body {
 .side-pyramid { align-items: center; }
 .side-info { max-width: 300px; }
 
+.logo { width: clamp(56px, 5vw, 76px); height: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45)); }
+
 .brand {
   margin: 0;
   font: 700 clamp(34px, 4vw, 54px)/1 'Cinzel', 'Forum', serif;
