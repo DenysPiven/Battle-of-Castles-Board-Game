@@ -77,7 +77,7 @@ MEMO = {
         'Castles never flip. If you cannot place the tile, discard it.',
         '#END OF THE GAME',
         'When the pyramid is gone, score 1 for each tile of your colour, castle included, and 1 for each'
-        ' diamond on them. Most points wins. Or wins a tie.',
+        ' diamond on them. Most points wins. Gold wins a tie.',
     ],
     'uk': [
         '#ПІДГОТОВКА',

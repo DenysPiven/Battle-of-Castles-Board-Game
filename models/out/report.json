@@ -44,10 +44,10 @@
       }
     },
     "colour_volumes_cm3": {
-      "azure": 52.63,
-      "dark": 1.03,
-      "light": 1.03,
-      "or": 52.63
+      "azure": 52.62,
+      "dark": 1.04,
+      "light": 1.04,
+      "or": 52.62
     }
   },
   "hex": {
@@ -95,10 +95,10 @@
       }
     },
     "colour_volumes_cm3": {
-      "azure": 33.24,
-      "dark": 0.71,
-      "light": 0.71,
-      "or": 33.24
+      "azure": 33.27,
+      "dark": 0.68,
+      "light": 0.68,
+      "or": 33.27
     }
   },
   "tri": {

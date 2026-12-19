@@ -1,12 +1,14 @@
 // Rules engine for Battle of Castles. Pure functions, no DOM: shared by the UI, the bot and the simulator.
 // The rules are the same on every board; a variant describes the board shape and the tile set.
 
-// Fewer arrows = weaker tile = more crowns (bonus points at the end).
-export const CROWNS_BY_ARROWS = { 1: 2, 2: 1, 3: 0, 4: 0 };
+// Diamonds (bonus points at the end) by number of arrows. On squares and hexes every tile with up to
+// three arrows carries one; the archived boards keep the older rule, where fewer arrows mean more diamonds.
+export const CROWNS_BY_ARROWS = { 1: 1, 2: 1, 3: 1 };
+const ARCHIVED_CROWNS = { 1: 2, 2: 1 };
 
 const arrowCount = (m) => m.toString(2).replaceAll('0', '').length;
 const mask = (...dirs) => dirs.reduce((m, d) => m | (1 << d), 0);
-const makeTiles = (masks) => masks.map((m, id) => ({ id, mask: m, crowns: CROWNS_BY_ARROWS[arrowCount(m)] }));
+const makeTiles = (masks, crowns = CROWNS_BY_ARROWS) => masks.map((m, id) => ({ id, mask: m, crowns: crowns[arrowCount(m)] ?? 0 }));
 
 /** Pyramid slots: a slot is covered by the two slots below it in the next (wider) row. */
 function makeSlots(rows) {
@@ -49,11 +51,13 @@ function squareVariant(size) {
     castleCells: [cellCount - Math.ceil(size / 2), Math.floor(size / 2)],
     pyramidRows,
     slots: makeSlots(pyramidRows),
+    // Found by scripts/tune/tune.mjs: the set that brought the first and second player closest to even.
     tiles: makeTiles([
       mask(N), mask(N), mask(NE), mask(NE),
-      mask(N, E), mask(N, S), mask(N, NE), mask(NE, NW), mask(N, SE), mask(NE, SW), mask(NE, SE),
-      mask(N, E, W), mask(N, NE, NW), mask(N, E, S), mask(NE, SE, SW), mask(N, SE, SW), mask(N, NE, E),
-      mask(N, E, S, W), mask(NE, SE, SW, NW), mask(N, NE, E, NW),
+      mask(N, NE), mask(N, E), mask(N, E), mask(NE, E), mask(N, SE), mask(NE, SE), mask(NE, S), mask(NE, S), mask(NE, SW),
+      mask(N, NE, E), mask(N, E, SE), mask(NE, E, SW), mask(NE, SE, SW),
+      mask(N, NE, SE, S),
+      mask(N, NE, E, S, SW), mask(N, NE, SE, S, SW),
     ]),
   };
 }
@@ -85,10 +89,11 @@ function hexVariant(radius) {
     castleCells: [index.get(`0,${radius}`), index.get(`0,${-radius}`)],
     pyramidRows,
     slots: makeSlots(pyramidRows),
+    // Found by scripts/tune/tune.mjs: the set that brought the first and second player closest to even.
     tiles: makeTiles([
-      mask(0), mask(0), mask(0),
-      mask(0, 1), mask(0, 1), mask(0, 2), mask(0, 2), mask(0, 3), mask(0, 3),
-      mask(0, 1, 2), mask(0, 1, 3), mask(0, 1, 4), mask(0, 2, 4),
+      mask(0), mask(0), mask(0), mask(0), mask(0),
+      mask(0, 1), mask(0, 1), mask(0, 2), mask(0, 3), mask(0, 3),
+      mask(0, 1, 2), mask(0, 1, 3), mask(0, 2, 3),
       mask(0, 1, 3, 4),
     ]),
   };
@@ -129,7 +134,7 @@ function triangleVariant() {
     slots: makeSlots(pyramidRows),
     // Masks are drawn for a point-up tile; a tile laid on a point-down cell is turned half way round.
     orient: (m, cell) => (layout[cell].down ? ((m << 3) | (m >> 3)) & 63 : m),
-    tiles: makeTiles([...repeat(mask(3), 7), ...repeat(mask(1, 5), 8), ...repeat(mask(1, 3, 5), 5)]),
+    tiles: makeTiles([...repeat(mask(3), 7), ...repeat(mask(1, 5), 8), ...repeat(mask(1, 3, 5), 5)], ARCHIVED_CROWNS),
   };
 }
 
@@ -204,7 +209,7 @@ function rhombVariant() {
       ...repeat(mask(0, 3), 2), ...repeat(mask(2, 5), 2), ...repeat(mask(0, 2), 3), ...repeat(mask(0, 5), 2),
       ...repeat(mask(0, 2, 3), 3), ...repeat(mask(0, 2, 5), 2),
       ...repeat(mask(0, 2, 3, 5), 2),
-    ]),
+    ], ARCHIVED_CROWNS),
   };
 }
 
