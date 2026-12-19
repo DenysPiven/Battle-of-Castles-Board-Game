@@ -11,6 +11,7 @@ const COLORS = ['var(--azure)', 'var(--or)'];
 const BOT_DELAY_MS = 650;
 const EDGE_PLAYOUTS = 200;
 const EDGE_BATCH = 20;
+const EDGE_STEP = 5;
 const RULES_KEY = 'crests-rules';
 const VARIANT_KEY = 'crests-variant';
 const CHAIN_KEY = 'crests-chain';
@@ -54,7 +55,7 @@ let pinned = -1;
 let resultSeen = false; // the end-of-game banner was closed to look at the board
 const aim = () => (pinned >= 0 ? pinned : hover);
 
-// Online game: { role: 'host' | 'guest', me: 0 | 1, id, room, error }. The host plays Azure.
+// Online game: { role: 'host' | 'guest', me: 0 | 1, id, room, error }. The host plays Blue.
 let net = null;
 const connected = () => Boolean(net?.room?.open);
 const botPlayer = () => (net || $('mode').value === 'hotseat' ? -1 : Number($('mode').value.split('-')[1]));
@@ -200,15 +201,16 @@ function renderPicker() {
   }));
 }
 
-// Advantage bar: the share of playouts from this position that Azure wins, refined in small batches.
+// Advantage bar: the share of playouts from this position that Blue wins, refined in small batches.
 let edge = { game: null, wins: 0, played: 0, timer: 0 };
 
 function paintEdge() {
-  const azure = edge.played ? Math.round((100 * edge.wins) / edge.played) : 50;
+  // Shown on purpose as a rough hint: even at the start, sharper as the pyramid empties, in steps of five.
+  const raw = edge.played ? (100 * edge.wins) / edge.played : 50;
+  const progress = game.pyramid.filter((tile) => tile === null).length / game.pyramid.length;
+  const azure = EDGE_STEP * Math.round((50 + (raw - 50) * progress) / EDGE_STEP);
   $('edge').style.setProperty('--azure-share', `${azure}%`);
-  $('edge-1').textContent = 100 - azure;
-  $('edge-0').textContent = azure;
-  $('edge').setAttribute('aria-label', t('edge', { gold: 100 - azure, azure }));
+  $('edge').setAttribute('aria-label', t('edge', { yellow: 100 - azure, blue: azure }));
 }
 
 function refineEdge() {

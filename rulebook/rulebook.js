@@ -81,7 +81,7 @@ const page = (n, body, cls = '') => `<section class="page ${cls}">${body}${n ? `
 const legalMarks = Object.fromEntries(legalCells(example.early, 0).map((c) => [c, 'legal']));
 const totals = score(example.final);
 const champion = winner(example.final);
-const names = [L('Azure', 'Лазур'), L('Gold', 'Золото')];
+const names = [L('Blue', 'Синій'), L('Yellow', 'Жовтий')];
 
 const title = L('Battle of Castles', 'Битва замків');
 document.documentElement.lang = lang;
@@ -99,8 +99,8 @@ const pages = [
   page(2, `
     <h2>${L('The idea', 'Про гру')}</h2>
     <p>${L(
-      'Two houses, Azure and Gold, fight over one field. On your turn you take a tile from a shared pyramid and lay it next to your own colour. Its arrows attack the tiles around it, and later the same arrows protect it.',
-      'Два доми, Лазур і Золото, б\'ються за одне поле. У свій хід ти береш плитку зі спільної піраміди й кладеш її поруч зі своїм кольором. Її стрілки атакують плитки довкола, а потім ці самі стрілки її захищають.')}</p>
+      'Two houses, Blue and Yellow, fight over one field. On your turn you take a tile from a shared pyramid and lay it next to your own colour. Its arrows attack the tiles around it, and later the same arrows protect it.',
+      'Два доми, Синій і Жовтий, б\'ються за одне поле. У свій хід ти береш плитку зі спільної піраміди й кладеш її поруч зі своїм кольором. Її стрілки атакують плитки довкола, а потім ці самі стрілки її захищають.')}</p>
     <p>${L(
       'Strong tiles win ground. Weak tiles carry diamonds, which are extra points. Every tile you take also decides which tiles your opponent can take next.',
       'Сильні плитки відвойовують поле. Слабкі несуть діаманти, тобто додаткові очки. А кожна взята плитка ще й визначає, які плитки зможе взяти суперник.')}</p>
@@ -111,7 +111,7 @@ const pages = [
     <h3>${L('Components', 'Компоненти')}</h3>
     <ul>
       <li>${L('1 board of 5 × 5 squares', '1 поле 5 × 5 клітинок')}</li>
-      <li>${L('20 tiles, azure on one side and gold on the other, with the same picture on both', '20 плиток: з одного боку лазурні, з другого золоті, малюнок на обох боках однаковий')}</li>
+      <li>${L('20 tiles, blue on one side and yellow on the other, with the same picture on both', '20 плиток: з одного боку сині, з другого жовті, малюнок на обох боках однаковий')}</li>
       <li>${L('2 castles, one per house', '2 замки, по одному на дім')}</li>
     </ul>
 
@@ -136,10 +136,10 @@ const pages = [
   page(3, `
     <h2>${L('Setup', 'Підготовка')}</h2>
     <ol class="steps">
-      <li>${L('Put the board between you. Azure sits at one edge, Gold at the opposite one.', 'Покладіть поле між собою. Лазур сідає з одного краю, Золото з протилежного.')}</li>
+      <li>${L('Put the board between you. Blue sits at one edge, Yellow at the opposite one.', 'Покладіть поле між собою. Синій сідає з одного краю, Жовтий з протилежного.')}</li>
       <li>${L('Each player puts their castle on the middle square of the row nearest to them.', 'Кожен ставить свій замок на середню клітинку найближчого до себе ряду.')}</li>
       <li>${L('Shuffle the 20 tiles and build the pyramid next to the board. Lay a row of 2 tiles, then rows of 3, 4, 5 and 6, each new row overlapping the row before it by half a tile. Either side may face up.', 'Перемішайте 20 плиток і складіть біля поля піраміду. Покладіть ряд із 2 плиток, далі ряди з 3, 4, 5 і 6, щоразу накриваючи попередній ряд на пів плитки. Яким боком догори — неважливо.')}</li>
-      <li>${L('Decide who moves first; in this booklet it is Azure.', 'Вирішіть, хто ходить першим; у цій книжці це Лазур.')}</li>
+      <li>${L('Decide who moves first; in this booklet it is Blue.', 'Вирішіть, хто ходить першим; у цій книжці це Синій.')}</li>
     </ol>
     <div class="figure">
       <div class="figure-col">${boardFigure(example.start)}<span class="caption">${L('The board at the start', 'Поле на початку гри')}</span></div>
@@ -164,7 +164,7 @@ const pages = [
     </ol>
     <div class="figure">
       <div class="figure-col">${pyramidFigure(example.early, true)}<span class="caption">${L('Open tiles are outlined', 'Відкриті плитки обведено')}</span></div>
-      <div class="figure-col">${boardFigure(example.early, legalMarks)}<span class="caption">${L('Dots: where Azure may place', 'Крапки: куди може ставити Лазур')}</span></div>
+      <div class="figure-col">${boardFigure(example.early, legalMarks)}<span class="caption">${L('Dots: where Blue may place', 'Крапки: куди може ставити Синій')}</span></div>
     </div>
     <p class="note">${L(
       '<strong>Nowhere to place?</strong> If no free square shares a side with your colour, you must still take a tile. Put it aside, out of the game; your turn is over.',
@@ -185,14 +185,14 @@ const pages = [
     <h3>${L('Example 1. A simple capture', 'Приклад 1. Просте захоплення')}</h3>
     ${captureFigure([_, O('E', 1), _, _, _, _, _, A('N W', 1), _], 3, 4, A('N E', 1))}
     <p class="caption">${L(
-      'Azure\'s up arrow points at a gold tile that has no down arrow, so it flips, and its diamond now counts for Azure. The right arrow points at an empty square and does nothing.',
-      'Стрілка Лазуру вгору вказує на золоту плитку, яка не має стрілки вниз, тому та перевертається, і її діамант тепер рахується Лазуру. Стрілка вправо вказує на порожню клітинку й нічого не робить.')}</p>
+      'Blue\'s up arrow points at a yellow tile that has no down arrow, so it flips, and its diamond now counts for Blue. The right arrow points at an empty square and does nothing.',
+      'Стрілка Синього вгору вказує на жовту плитку, яка не має стрілки вниз, тому та перевертається, і її діамант тепер рахується Синьому. Стрілка вправо вказує на порожню клітинку й нічого не робить.')}</p>
 
     <h3>${L('Example 2. An arrow pointing back', 'Приклад 2. Стрілка у відповідь')}</h3>
     ${captureFigure([_, O('S W', 1), _, _, _, O('N', 1), _, castle(0), _], 3, 4, A('N E', 1))}
     <p class="caption">${L(
-      'The gold tile above answers with a down arrow and stays gold. The gold tile on the right has no left arrow, so it flips.',
-      'Золота плитка згори відповідає стрілкою вниз і лишається золотою. Золота плитка праворуч не має стрілки вліво, тому перевертається.')}</p>
+      'The yellow tile above answers with a down arrow and stays yellow. The yellow tile on the right has no left arrow, so it flips.',
+      'Жовта плитка згори відповідає стрілкою вниз і лишається жовтою. Жовта плитка праворуч не має стрілки вліво, тому перевертається.')}</p>
   `),
 
   page(6, `
@@ -216,8 +216,8 @@ const pages = [
 
     <h3>${L('End of the game', 'Кінець гри')}</h3>
     <p>${L(
-      'The game ends when the last tile has left the pyramid. Each player has taken 10 tiles, and Gold has made the last move.',
-      'Гра закінчується, коли з піраміди забрано останню плитку. Кожен узяв по 10 плиток, а останній хід зробило Золото.')}</p>
+      'The game ends when the last tile has left the pyramid. Each player has taken 10 tiles, and Yellow has made the last move.',
+      'Гра закінчується, коли з піраміди забрано останню плитку. Кожен узяв по 10 плиток, а останній хід зробив Жовтий.')}</p>
   `),
 
   page(7, `
@@ -274,8 +274,8 @@ const pages = [
       'Якщо жодна вільна клітинка не має спільної сторони з твоїм кольором, ти щоходу втрачаєш плитку. Тримай для себе щонайменше дві такі клітинки. І навпаки: займай клітинки біля плиток суперника або переверни плитку, яка дає йому простір.')}</p>
     <h3>${L('Count the ending', 'Рахуй кінцівку')}</h3>
     <p>${L(
-      'Gold places the last tile, and nobody can answer it. As Azure, near the end leave no free square from which Gold could reach your tiles with diamonds. As Gold, keep a strong tile for the last move.',
-      'Золото кладе останню плитку, і відповісти на неї вже ніхто не може. За Лазур під кінець не лишай клітинок, з яких Золото дістане твої діаманти. За Золото прибережи сильну плитку на останній хід.')}</p>
+      'Yellow places the last tile, and nobody can answer it. As Blue, near the end leave no free square from which Yellow could reach your tiles with diamonds. As Yellow, keep a strong tile for the last move.',
+      'Жовтий кладе останню плитку, і відповісти на неї вже ніхто не може. За Синього під кінець не лишай клітинок, з яких Жовтий дістане твої діаманти. За Жовтого прибережи сильну плитку на останній хід.')}</p>
 
     <h3>${L('Two variants to try', 'Два варіанти для спроби')}</h3>
     <p class="note azure">${L(
