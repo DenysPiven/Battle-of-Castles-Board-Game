@@ -10,7 +10,8 @@
   --cell: 12mm;
 }
 
-@page { size: 148mm 210mm; margin: 0; }
+/* A5 is 559.4 x 793.7 px. The printer rounds the sheet to its own grid, and a sheet even a fraction larger than the page shows an unpainted sliver at the edge. 559 x 795 px gives a sheet just inside the page on both sides. */
+@page { size: 559px 795px; margin: 0; }
 
 * { box-sizing: border-box; }
 
@@ -36,9 +37,7 @@ body {
 
 @media print {
   body { background: none; }
-  .page { margin: 0; }
-  /* 148 mm is not a whole number of pixels, so a dark page would leave an uncovered sliver on the right. */
-  .cover { width: calc(148mm + 2px); height: calc(210mm + 2px); padding-right: calc(13mm + 2px); }
+  .page { margin: 0; width: 559px; height: 795px; }
 }
 
 h1, h2, .display { font-family: 'Cinzel', 'Forum', serif; font-weight: 500; }
@@ -67,7 +66,6 @@ strong { font-weight: 600; }
 }
 .cover img { width: 42mm; }
 .cover h1 { margin: 0; text-transform: uppercase; font-size: 44pt; font-weight: 700; letter-spacing: 0.14em; text-indent: 0.14em; line-height: 1; }
-.cover .tagline { margin: 0; font-size: 12pt; color: #b9c3cb; }
 .cover .meta { position: absolute; bottom: 16mm; left: 0; right: 0; font-size: 9.5pt; letter-spacing: 0.08em; color: #8d9aa5; }
 .cover .kind { font-size: 9.5pt; letter-spacing: 0.3em; text-transform: uppercase; color: #8d9aa5; }
 

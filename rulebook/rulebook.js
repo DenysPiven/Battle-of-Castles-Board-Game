@@ -92,7 +92,6 @@ const pages = [
     <span class="kind">${L('Rulebook', 'Правила гри')}</span>
     <img src="../assets/logo.svg" alt="">
     <h1>${title}</h1>
-    <p class="tagline">${L('Two castles, one pyramid, one field', 'Два замки, одна піраміда, одне поле')}</p>
     <div class="meta">${L('2 players · 20 minutes · age 8+', '2 гравці · 20 хвилин · від 8 років')}</div>
   `, 'cover'),
 
@@ -128,7 +127,7 @@ const pages = [
     <div class="samples">
       <div class="sample" style="width:auto"><div class="pair"><div class="pic">${draw(A('N SE', 1))}</div><div class="pic">${draw(O('N SE', 1))}</div></div>
       <span class="caption">${L('Two sides of one tile', 'Два боки однієї плитки')}</span></div>
-      <div class="sample" style="width:auto"><div class="pair"><div class="pic">${draw(castle(0))}</div><div class="pic">${draw(castle(1))}</div></div>
+      <div class="sample" style="width:auto"><div class="pair"><div class="pic">${draw(castle(0))}</div><div class="pic" style="transform:rotate(180deg)">${draw(castle(1))}</div></div>
       <span class="caption">${L('Castles', 'Замки')}</span></div>
     </div>
   `),
