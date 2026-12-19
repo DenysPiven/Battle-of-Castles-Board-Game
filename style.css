@@ -451,3 +451,30 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
 .result-buttons .btn { min-width: 140px; min-height: 48px; }
 @keyframes result-in { from { transform: scale(0.94); } }
 .brand { text-align: center; text-wrap: balance; font-size: clamp(26px, 2.9vw, 40px); line-height: 1.15; }
+
+/* Phones: pick from one row of large open tiles; the pyramid below is only a map of what comes next */
+.picker { display: none; }
+@media (max-width: 600px) {
+  .picker {
+    order: 5;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 58px;
+  }
+  .pick {
+    flex: 0 1 58px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .pick .tile { display: block; width: 100%; height: auto; }
+  .pick:disabled { opacity: 0.55; }
+  .pick.selected { transform: translateY(-5px); }
+  .pick.selected .tile .face { stroke: var(--turn); stroke-width: 7; }
+  .pyramid { order: 6; --mini: 30px; pointer-events: none; }
+  .hint { min-height: 2.9em; }
+}

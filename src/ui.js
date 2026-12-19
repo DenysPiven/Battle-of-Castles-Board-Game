@@ -34,6 +34,7 @@ let hover = -1;
 let botTimer = 0;
 let rulesOpen = readStored(RULES_KEY, 'open') !== 'closed';
 // A click pins the tile to a cell to try it there; clicking the pinned cell again turns the tile.
+const phone = window.matchMedia('(max-width: 600px)');
 let pinned = -1;
 let resultSeen = false; // the end-of-game banner was closed to look at the board
 const aim = () => (pinned >= 0 ? pinned : hover);
@@ -149,6 +150,23 @@ function renderPyramid() {
   }
 }
 
+/** Phones: the open tiles again as one row of large buttons; the pyramid above stays as a map. */
+function renderPicker() {
+  const humanTurn = !isOver(game) && !botToMove();
+  $('picker').replaceChildren(...availableSlots(game).map((index) => {
+    const tile = variant.tiles[game.pyramid[index]];
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'pick';
+    el.innerHTML = draw(tile.mask, tile.crowns, null);
+    el.classList.toggle('selected', selected === index);
+    el.disabled = !humanTurn;
+    el.setAttribute('aria-label', t('slotLabel', { crowns: tile.crowns }));
+    el.addEventListener('click', () => select(index));
+    return el;
+  }));
+}
+
 function renderInfo() {
   const totals = score(game);
   const over = isOver(game);
@@ -169,7 +187,7 @@ function renderInfo() {
     status = t('thinking', { name: playerName(game.turn) });
   } else {
     status = t('toMove', { name: playerName(game.turn) });
-    if (selected === null) hint = t('hintPick');
+    if (selected === null) hint = t(phone.matches ? 'hintPickRow' : 'hintPick');
     else if (!legalCells(game).length) hint = t('hintDiscard');
     else hint = t('hintPlace');
   }
@@ -209,6 +227,7 @@ function render() {
     tab.setAttribute('aria-selected', String(tab.dataset.variant === variant.id));
   }
   renderPyramid();
+  renderPicker();
   renderBoard();
   renderInfo();
 }
