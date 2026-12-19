@@ -109,6 +109,7 @@ FIT = {
     'pocket_clearance': 0.2, # gap around a tile in its pocket, per side
     'pocket_depth': 1.6,     # tiles stand proud of the tray by thickness - depth
     'floor': 3.0,            # tray floor under the pockets
+    'dimples': False,        # press dimples in the tray pockets; off until a test print shows they help
     'dimple_depth': 2.0,     # press-to-tilt dimple under one edge of each tile
     'dimple_radius': 10.0,   # radius of the sphere that cuts the dimple
     'lid_clearance': 0.15,   # gap between tray and lid skirt, per side
@@ -565,25 +566,44 @@ def lid_height():
     return f['floor'] + f['tile_thickness'] + f['lid_headroom'] + f['lid_top']
 
 
-def tray(variant, board, shape):
+def pocketed(shape, outline, spots, dimpled):
+    """A slab with a pocket at every spot; the spots listed in `dimpled` also get a press dimple."""
     f = FIT
-    spots = cells(variant, board)
     pockets = unary_union([place(shape.outline.buffer(f['pocket_clearance'], 8), c) for c in spots])
-    outline = rounded_square(f['box_side'], f['box_corner'])
-    rim = outline.exterior.distance(pockets)
     solid = extrude(outline, f['floor'] + f['pocket_depth']) - extrude(pockets, f['pocket_depth'] + 0.01, f['floor'])
 
-    # A dimple under one edge of each pocket: press that edge and the tile tips up to be picked.
+    # A dimple under one edge of a pocket: press that edge and the tile tips up to be picked.
     r, depth = f['dimple_radius'], f['dimple_depth']
     offset = shape.inradius - math.sqrt(r * r - (r - depth) ** 2) * 0.55
     ball = Manifold.sphere(r, 48)
     dimples = []
-    for cell in spots:
+    for i in dimpled:
+        cell = spots[i]
         a = math.radians(cell[3])
         dimples.append(ball.translate((cell[0] + offset * math.cos(a), cell[1] + offset * math.sin(a), f['floor'] + r - depth)))
     reach = extrude(pockets, f['floor'] + 0.01, 0.6)  # keeps dimples inside their pockets and off the bottom skin
-    solid -= join(dimples) ^ reach
-    return solid, spots, round(rim, 2)
+    if dimples:
+        solid -= join(dimples) ^ reach
+    return solid, pockets
+
+
+def tray(variant, board, shape):
+    spots = cells(variant, board)
+    outline = rounded_square(FIT['box_side'], FIT['box_corner'])
+    solid, pockets = pocketed(shape, outline, spots, range(len(spots)) if FIT['dimples'] else [])
+    return solid, spots, round(outline.exterior.distance(pockets), 2)
+
+
+def fit_test(variant, shape):
+    """A small strip with two pockets, the left one with a press dimple and the right one without.
+
+    Print it with one tile to try the pocket clearance and to feel whether the dimple helps.
+    """
+    pitch = shape.cell[0] + GAPS[variant] + 2
+    spots = [(-pitch / 2, 0, 0, -90), (pitch / 2, 0, 0, -90)]
+    x0, y0, x1, y1 = unary_union([place(shape.outline, c) for c in spots]).bounds
+    outline = rectangle(x0 - 2, y0 - 2, x1 + 2, y1 + 2).buffer(2, 16)
+    return pocketed(shape, outline, spots, [0])[0]
 
 
 def storage_cells(board, tiles):
@@ -604,7 +624,9 @@ def storage_hints(shape, board, tiles, spots, tray_solid):
     marks = [place(shape.marks(mask, crowns, castle), spots[cell])
              for cell, (mask, crowns, castle) in storage_cells(board, tiles).items()]
     depth = FIT['hint_inlay']
-    return extrude(unary_union(marks), depth, FIT['floor'] - depth) ^ tray_solid  # the dimples stay hollow
+    # A skin of the tray's upper surface under the marks, so a picture runs on down into the press dimple.
+    column = extrude(unary_union(marks), FIT['floor'], FIT['memo_inlay'] + 0.2)
+    return (column ^ tray_solid) - tray_solid.translate((0, 0, -depth))
 
 
 def lid_inside(shape, rows, language):
@@ -746,6 +768,7 @@ def main():
         write_3mf(folder / 'tray.3mf', tray_parts)
         for name, solid in tray_parts.items():
             write_stl(folder / f'tray-{name}.stl', solid)
+        write_stl(folder / 'fit-test.stl', fit_test(variant, shape))
         write_3mf(folder / 'pieces.3mf', pieces)
         write_3mf(folder / 'lid.3mf', lid_parts)
         write_3mf(folder / 'lid-uk.3mf', lid(shape, board['pyramidRows'], 'uk'))

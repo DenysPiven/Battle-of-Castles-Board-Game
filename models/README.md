@@ -8,6 +8,7 @@ One square box per board (squares, hexes, triangles) in `out/<board>/`. The tray
 | `lid.3mf` | Lid, outer face down, lettering and logo as colour parts; the complete rules are inlaid inside |
 | `lid-uk.3mf` | The same lid with the rules in Ukrainian |
 | `tray.3mf` | Box bottom = board; the underside carries the shop text, credits and two QR codes |
+| `fit-test.stl` | A strip with two pockets, the left with a press dimple and the right without: print it with one tile to try the fit and the dimple |
 | `pieces-*.stl`, `lid-*.stl`, `tray-*.stl` | The same colour parts as separate files, sharing one origin |
 | `preview.png` | Render of the open box |
 
@@ -30,9 +31,8 @@ Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-co
 - Every box is 215.5 x 215.5 x 9.3 mm closed (tray 212 mm); it needs a bed of at least 220 x 220 mm.
 - There is no paper rulebook: the complete rules (the `MEMO` table in `build.py`) are inlaid inside the lid in letters 4.2 mm tall. Under them are three small colour diagrams: the pyramid with its open row, an arrow that flips a tile, an arrow that is answered. The arrows in these diagrams are only 2-3 mm wide and may print poorly.
 - Tiles are 4 mm thick and sit in pockets 1.6 mm deep, so they stand 2.4 mm proud with a finger gap between neighbours.
-- Under one edge of every pocket there is a dimple: press that edge and the tile tips up.
 - The gap under the lid (0.3 mm) is smaller than the pocket depth, so nothing leaves its pocket in a closed box.
-- Every pocket floor carries the picture of the tile that is stored there (the `hint` part, 0.4 mm deep, flush): packing the box shows at once whether a tile is missing or extra. The pictures are a quiet grey so they do not read as tiles during play; where a press dimple crosses an arrow, that arrow is partly cut away. `out/<board>/tray-empty.png` shows the tray alone.
+- Every pocket floor carries the picture of the tile that is stored there (the `hint` part, 0.4 mm deep, flush): packing the box shows at once whether a tile is missing or extra. The pictures are a quiet grey so they do not read as tiles during play. The pocket floors are flat: press dimples for tipping a tile out are switched off (`dimples` in `FIT`) until the test strip shows whether they help. `out/<board>/tray-empty.png` shows the tray alone.
 - The underside of the tray (the `BOTTOM` table in `build.py`) has the game description beside a small colour picture of a game in progress (a fixed bot game from `scripts/example-positions.mjs`), players, time and age, the author and year, and two QR codes with captions: one to the online game, one to the contacts page (the addresses are not printed). Scan both on the first print; if a phone will not read them, raise `qr_module`. The age mark is a placeholder to confirm before selling.
 - Body text is wrapped and justified by `block()` in `build.py`; lines that would stretch too far stay flush left.
 - The lower face of a tile is mirrored, so a tile turned over sideways shows the same picture.
