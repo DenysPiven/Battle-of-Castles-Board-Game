@@ -33,6 +33,15 @@
 
     <section class="board-wrap" aria-label="Board">
       <div class="board" id="board"></div>
+      <div class="result" id="result" role="status" hidden>
+        <p class="result-title" id="result-title"></p>
+        <p class="result-score" id="result-score"></p>
+        <p class="result-note" id="result-note"></p>
+        <div class="result-buttons">
+          <button class="btn btn-main" id="result-new" type="button" data-i18n="newGame">New game</button>
+          <button class="btn" id="result-close" type="button" data-i18n="viewBoard">View board</button>
+        </div>
+      </div>
       <div class="board-actions"><button class="btn btn-main" id="place" type="button" data-i18n="place" hidden>Place</button></div>
     </section>
 

@@ -423,3 +423,30 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
 .board-actions .btn:disabled { opacity: 0.4; cursor: default; }
 @media (max-width: 600px) { .hint { min-height: 4.3em; } }
 @media (max-width: 600px) { .hand { display: none; } }
+
+/* End-of-game banner over the board */
+.board-wrap { position: relative; }
+.result {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  background: rgba(13, 18, 22, 0.82);
+  border-radius: 14px;
+  animation: result-in 0.35s ease-out;
+}
+.result[hidden] { display: none; }
+.result[data-winner='0'] { --win: var(--azure); }
+.result[data-winner='1'] { --win: var(--or); }
+.result-title { margin: 0; font: 700 clamp(28px, 7vw, 52px)/1.1 'Cinzel', 'Forum', serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--win); }
+.result-score { margin: 0; font: 700 clamp(44px, 11vw, 84px)/1 'Cinzel', 'Forum', serif; color: var(--bone); }
+.result-note { margin: 0; min-height: 1.4em; font-size: 16px; color: var(--muted); }
+.result-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
+.result-buttons .btn { min-width: 140px; min-height: 48px; }
+@keyframes result-in { from { transform: scale(0.94); } }

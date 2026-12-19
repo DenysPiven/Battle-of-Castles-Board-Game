@@ -35,6 +35,7 @@ let botTimer = 0;
 let rulesOpen = readStored(RULES_KEY, 'open') !== 'closed';
 // A click pins the tile to a cell to try it there; clicking the pinned cell again turns the tile.
 let pinned = -1;
+let resultSeen = false; // the end-of-game banner was closed to look at the board
 const aim = () => (pinned >= 0 ? pinned : hover);
 
 const botPlayer = () => ($('mode').value === 'hotseat' ? -1 : Number($('mode').value.split('-')[1]));
@@ -172,6 +173,14 @@ function renderInfo() {
     else if (!legalCells(game).length) hint = t('hintDiscard');
     else hint = t('hintPlace');
   }
+  $('result').hidden = !over || resultSeen;
+  if (over) {
+    const w = winner(game);
+    $('result').dataset.winner = String(w);
+    $('result-title').textContent = t('resultWin', { name: playerName(w) });
+    $('result-score').textContent = `${totals[w].total} – ${totals[1 - w].total}`;
+    $('result-note').textContent = totals[0].total === totals[1].total ? t('resultTie') : '';
+  }
   $('status').textContent = status;
   $('hint').textContent = hint;
 
@@ -264,6 +273,7 @@ function scheduleBot() {
 
 function restart() {
   clearTimeout(botTimer);
+  resultSeen = false;
   game = newGame(Math.random, variant, chain);
   undoStack = [];
   selected = null;
@@ -285,6 +295,7 @@ function setVariant(id) {
 function undo() {
   if (!undoStack.length) return;
   clearTimeout(botTimer);
+  resultSeen = false;
   game = undoStack.pop();
   selected = null;
   pinned = -1;
@@ -294,6 +305,8 @@ function undo() {
 $('new').addEventListener('click', restart);
 $('undo').addEventListener('click', undo);
 $('place').addEventListener('click', place);
+$('result-new').addEventListener('click', restart);
+$('result-close').addEventListener('click', () => { resultSeen = true; renderInfo(); });
 $('mode').addEventListener('change', restart);
 $('chain').addEventListener('change', () => {
   chain = $('chain').checked;
