@@ -32,11 +32,13 @@ function store(key, value) {
 // Archived boards stay in the code but are hidden unless their flag is in the address: ?triangles, ?rhombi
 const ARCHIVED = { tri: 'triangles', rhomb: 'rhombi' };
 const flags = new URLSearchParams(location.search);
-const keptFlags = () => Object.values(ARCHIVED).filter((name) => flags.has(name));
+// The chain reaction and relay rules are archived too: their switches show only with ?reactions in the address.
+const REACTIONS = 'reactions';
+const keptFlags = () => [...Object.values(ARCHIVED), REACTIONS].filter((name) => flags.has(name));
 const playable = (id) => (VARIANTS[id] && (!ARCHIVED[id] || flags.has(ARCHIVED[id])) ? VARIANTS[id] : undefined);
 let variant = playable(location.hash.slice(1)) ?? playable(readStored(VARIANT_KEY, 'square')) ?? VARIANTS.square;
-let chain = readStored(CHAIN_KEY, 'off') === 'on';
-let relay = readStored(RELAY_KEY, 'off') === 'on';
+let chain = flags.has(REACTIONS) && readStored(CHAIN_KEY, 'off') === 'on';
+let relay = flags.has(REACTIONS) && readStored(RELAY_KEY, 'off') === 'on';
 let game = newGame(Math.random, variant, chain, relay);
 let undoStack = [];
 let selected = null; // pyramid slot index
@@ -254,6 +256,7 @@ function renderInfo() {
   $('rules-toggle').textContent = t(rulesOpen ? 'rulesHide' : 'rulesShow');
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
+  for (const id of ['chain', 'relay']) $(id).closest('label').hidden = !flags.has(REACTIONS);
   $('chain').checked = chain;
   $('relay').checked = relay;
   $('rule-flip').textContent = t(chain ? 'rule3Chain' : 'rule3') + (relay ? ` ${t('ruleRelay')}` : '');
