@@ -4,7 +4,37 @@ An original two-player abstract board game. The online desktop version comes fir
 
 ## Status
 
-Concept stage. Three duel variants are described in [docs/concepts.md](docs/concepts.md); none has been playtested yet.
+Playable browser prototype of variant A, "Crests": rules engine, hot-seat play and a bot. No human playtests yet.
+
+## Run
+
+ES modules need a local server:
+
+```bash
+python3 -m http.server 4173
+```
+
+Then open http://localhost:4173.
+
+## Balance check
+
+```bash
+node scripts/simulate.mjs 300 1 1
+```
+
+Arguments: number of games, bot depth for the first and the second player (0 random, 1 greedy, 2 looks one reply ahead).
+
+First results (20 tiles, 5x5 board, second player wins ties):
+
+| Bots (first / second) | Games | First player wins | Average margin |
+|---|---|---|---|
+| random / random | 300 | 49.3% | 4.9 |
+| greedy / greedy | 300 | 52.0% | 7.1 |
+| depth 2 / depth 2 | 40 | 57.5% | 5.3 |
+| depth 2 / greedy | 40 | 92.5% | 11.6 |
+| greedy / depth 2 | 40 | 10.0% | 9.5 |
+
+Crowns make up about 43% of all points. A player gets locked out (no free square, tile discarded) about once every two games.
 
 ## Design constraints
 
