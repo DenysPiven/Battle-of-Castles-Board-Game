@@ -17,11 +17,11 @@
     "parts": {
       "tray": {
         "size_mm": [
-          150.0,
+          151.2,
           150.0,
           4.6
         ],
-        "volume_cm3": 77.8,
+        "volume_cm3": 70.8,
         "status": "No error"
       },
       "lid": {
@@ -30,7 +30,7 @@
           153.5,
           9.3
         ],
-        "volume_cm3": 54.1,
+        "volume_cm3": 53.9,
         "status": "No error"
       },
       "pieces plate": {
@@ -61,18 +61,18 @@
     },
     "thinnest_rim_mm": 3.5,
     "clash_mm3": {
-      "tiles_vs_tray": -0.0,
+      "tiles_vs_tray": 0.0,
       "tiles_vs_lid": 0.0,
       "tray_vs_lid": 0.0
     },
     "parts": {
       "tray": {
         "size_mm": [
-          150.0,
+          151.2,
           150.0,
           4.6
         ],
-        "volume_cm3": 82.9,
+        "volume_cm3": 81.8,
         "status": "No error"
       },
       "lid": {
@@ -81,7 +81,7 @@
           153.5,
           9.3
         ],
-        "volume_cm3": 54.1,
+        "volume_cm3": 53.9,
         "status": "No error"
       },
       "pieces plate": {
@@ -112,18 +112,18 @@
     },
     "thinnest_rim_mm": 6.55,
     "clash_mm3": {
-      "tiles_vs_tray": -0.0,
+      "tiles_vs_tray": 0.0,
       "tiles_vs_lid": 0.0,
       "tray_vs_lid": 0.0
     },
     "parts": {
       "tray": {
         "size_mm": [
-          150.0,
+          151.2,
           150.0,
           4.6
         ],
-        "volume_cm3": 86.9,
+        "volume_cm3": 83.7,
         "status": "No error"
       },
       "lid": {
@@ -132,7 +132,7 @@
           153.5,
           9.3
         ],
-        "volume_cm3": 54.1,
+        "volume_cm3": 53.9,
         "status": "No error"
       },
       "pieces plate": {

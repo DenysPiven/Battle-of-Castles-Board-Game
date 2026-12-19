@@ -108,9 +108,9 @@ FIT = {
     'pocket_clearance': 0.2, # gap around a tile in its pocket, per side
     'pocket_depth': 1.6,     # tiles stand proud of the tray by thickness - depth
     'floor': 3.0,            # tray floor under the pockets
-    'dimples': True,         # press corners in the tray pockets: push a corner down and the opposite one rises
-    'dimple_depth': 1.5,     # how far the pressed corner goes down
-    'dimple_reach': 6.0,     # from the corner to the line the tile tips over
+    'dimples': True,         # a hill in every pocket: push any edge of a tile down and the opposite one rises
+    'dimple_depth': 1.5,     # how far the floor drops from the flat top to the pocket walls
+    'dimple_reach': 4.0,     # width of the slope; the flat top is the pocket less two slopes
     'lid_clearance': 0.15,   # gap between tray and lid skirt, per side
     'lid_wall': 1.6,
     'lid_top': 2.0,
@@ -119,7 +119,16 @@ FIT = {
     'memo_cap': 4.2,         # height of its capital letters; much smaller text will not print cleanly
     'lid_headroom': 0.3,     # spare gap under the lid
     'corner': 1.8,           # corner rounding of square tiles
-    'plate_gap': 3.0,        # spacing between pieces on the print plate
+    'plate_gap': 3.0,
+    # Snap that keeps the lid on: springy arms cut into the tray rim, each with a bump that clicks into a
+    # groove inside the lid skirt. Two arms on each of two opposite sides; finger notches on the other two.
+    'latch_arm': 12.0,       # length of a spring arm
+    'latch_thick': 1.4,      # its thickness, measured in from the tray edge
+    'latch_slot': 0.8,       # the cut that frees it
+    'latch_bump': 0.6,       # how far the bump stands out of the tray edge
+    'latch_at': 0.3,         # centre of an arm along its side, as a share of the box side from the middle
+    'notch_width': 22.0,     # finger notch in the lid skirt: shows the tray edge to hold while the lid is pulled
+    'notch_height': 3.0,        # spacing between pieces on the print plate
 }
 
 # The lettering and pictures on the lid and under the tray are drawn for a box of this side, then scaled.
@@ -127,14 +136,6 @@ DESIGN_SIDE = 212.0
 
 # Plastic colours: name -> colour written to the 3MF files.
 COLOURS = {'azure': '#2C6FD8', 'or': '#E3B23A', 'light': '#EFE8D6', 'dark': '#15191D', 'box': '#2A3038', 'hint': '#7C8791'}
-
-# Corners of a pocket that can be pressed, as directions from its centre (y up). Two opposite ones, so that
-# each player has one on the same hand.
-PRESS_DIRECTIONS = {
-    'square': [(1, -1), (-1, 1)],
-    'hex': [(1, 0), (-1, 0)],
-    'tri': [(0, 1)],
-}
 
 CASTLE = [(30, 72), (30, 34), (38, 34), (38, 42), (46, 42), (46, 34), (54, 34), (54, 42), (62, 42), (62, 34), (70, 34), (70, 72)]
 
@@ -585,37 +586,69 @@ def lid_height():
 
 
 def pocketed(shape, outline, spots, dimpled):
-    """A slab with a pocket at every spot; the spots listed in `dimpled` also get press corners."""
+    """A slab with a pocket at every spot; the spots listed in `dimpled` also get a hill floor."""
     f = FIT
     pockets = unary_union([place(shape.outline.buffer(f['pocket_clearance'], 8), c) for c in spots])
     solid = extrude(outline, f['floor'] + f['pocket_depth']) - extrude(pockets, f['pocket_depth'] + 0.01, f['floor'])
 
-    # Press corners: the pocket floor is lowered under two opposite corners. Push one down with a fingertip and
-    # the tile tips over the edge of the step, lifting its opposite corner clear of the neighbours.
-    depth, reach = f['dimple_depth'], f['dimple_reach']
+    # A hill in every pocket: the tile lies on a flat top and the floor slopes away to the walls on every side.
+    # Push any edge or corner down with a fingertip and the tile tips over the rim of the top, lifting the
+    # opposite side clear of its neighbours.
+    depth, slope = f['dimple_depth'], f['dimple_reach']
     room = shape.outline.buffer(f['pocket_clearance'], 8)
-    steps = []
-    for ux, uy in PRESS_DIRECTIONS[shape.variant]:
-        far = max(x * ux + y * uy for x, y in room.exterior.coords)
-        half = rectangle(far - reach, -200, far + 1, 200)  # the strip beyond the tipping line, along +x
-        steps.append(room.intersection(affinity.rotate(half, math.degrees(math.atan2(uy, ux)), origin=(0, 0))))
-    lowered = [place(unary_union(steps), spots[i]) for i in dimpled]
-    if lowered:
-        solid -= extrude(unary_union(lowered), depth + 0.01, f['floor'] - depth)
+    x0, y0, x1, y1 = room.bounds
+    top = 1 - 2 * slope / min(x1 - x0, y1 - y0)
+    hill = Manifold.extrude(CrossSection(contours(room)), depth, 0, 0.0, (top, top))
+    moat = (extrude(room, depth + 0.01) - hill).translate((0, 0, f['floor'] - depth))
+    moats = [moat.rotate((0, 0, spots[i][2])).translate((spots[i][0], spots[i][1], 0)) for i in dimpled]
+    if moats:
+        solid -= join(moats)
     return solid, pockets
+
+
+def prism_along_y(profile, y0, y1):
+    """A solid with the given (x, z) profile, running from y0 to y1."""
+    return extrude(profile, y1 - y0).rotate((90, 0, 0)).translate((0, y1, 0))
+
+
+def latch():
+    """Snap between tray and lid, in the closed box's own coordinates (tray bottom at z = 0).
+
+    Returns (cuts in the tray, bumps added to it, grooves cut in the lid, finger notches cut in the lid).
+    """
+    f = FIT
+    half, arm, thick, slot, bump = f['box_side'] / 2, f['latch_arm'], f['latch_thick'], f['latch_slot'], f['latch_bump']
+    tall = f['floor'] + f['pocket_depth']
+    inner = half - thick
+    cuts, bumps, grooves = [], [], []
+    for centre in (f['latch_at'] * f['box_side'], -f['latch_at'] * f['box_side']):
+        y0, y1 = centre - arm / 2, centre + arm / 2  # the arm is fixed at y0 and free at y1
+        free = unary_union([rectangle(inner - slot, y0, inner, y1 + slot), rectangle(inner - slot, y1, half + 1, y1 + slot)])
+        cuts.append(extrude(free, tall + 0.02, -0.01))
+        # Seen from the side: a gentle slope on top for closing, a steeper one below for opening.
+        profile = Polygon([(half - 0.2, 1.0), (half + bump, 1.8), (half + bump, 2.2), (half - 0.2, 3.4)])
+        bumps.append(prism_along_y(profile, y1 - 4.0, y1 - 0.4))
+        room = Polygon([(half, 0.7), (half + f['lid_clearance'] + bump + 0.1, 1.6), (half + f['lid_clearance'] + bump + 0.1, 2.4), (half, 3.7)])
+        grooves.append(prism_along_y(room, y1 - 4.6, y1 + 0.2))
+    turn = lambda solids: join(solids) + join(solids).rotate((0, 0, 180))
+    w, h = f['notch_width'], f['notch_height']
+    notch = extrude(rectangle(-w / 2, half - 1, w / 2, half + 4).buffer(0), h + 0.01, -0.01)
+    return turn(cuts), turn(bumps), turn(grooves), notch + notch.rotate((0, 0, 180))
 
 
 def tray(variant, board, shape):
     spots = cells(variant, board)
     outline = rounded_square(FIT['box_side'], FIT['box_corner'])
     solid, pockets = pocketed(shape, outline, spots, range(len(spots)) if FIT['dimples'] else [])
+    cuts, bumps, _, _ = latch()
+    solid = solid - cuts + bumps
     return solid, spots, round(outline.exterior.distance(pockets), 2)
 
 
 def fit_test(variant, shape):
-    """A small strip with two pockets, the left one with press corners and the right one without.
+    """A small strip with two pockets, the left one with a hill floor and the right one flat.
 
-    Print it with one tile to try the pocket clearance and to feel whether the press corners help.
+    Print it with one tile to try the pocket clearance and to feel whether the hill helps.
     """
     pitch = shape.cell[0] + GAPS[variant] + 2
     spots = [(-pitch / 2, 0, 0, -90), (pitch / 2, 0, 0, -90)]
@@ -642,7 +675,7 @@ def storage_hints(shape, board, tiles, spots, tray_solid):
     marks = [place(shape.marks(mask, crowns, castle, turned=cell == board['castleCells'][1]), spots[cell])
              for cell, (mask, crowns, castle) in storage_cells(board, tiles).items()]
     depth = FIT['hint_inlay']
-    # A skin of the tray's upper surface under the marks, so a picture runs on down into the press dimple.
+    # A skin of the tray's upper surface under the marks, so a picture runs on down the slopes of the hill.
     column = extrude(unary_union(marks), FIT['floor'], FIT['memo_inlay'] + 0.2)
     return (column ^ tray_solid) - tray_solid.translate((0, 0, -depth))
 
@@ -671,6 +704,9 @@ def lid(shape, rows, language='en'):
     outer = inner.buffer(f['lid_wall'], 24)
     height = lid_height()
     shell = extrude(outer, height) - extrude(inner, height - f['lid_top'] + 0.01, f['lid_top'])
+    # The lid is printed upside down: what the closed box has at height z is at height - z here.
+    _, _, grooves, notches = latch()
+    shell -= (grooves + notches).rotate((180, 0, 0)).translate((0, 0, height))
 
     # Artwork as seen on the closed box (x right, y up), then mirrored for the face-down print.
     emblem = affinity.translate(Polygon([((x - 50) * 0.9, -(y - 53) * 0.9) for x, y in CASTLE]), 0, 56)
