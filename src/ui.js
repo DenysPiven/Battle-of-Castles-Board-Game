@@ -168,6 +168,10 @@ function renderBoard() {
   });
 }
 
+// Tiles in the pyramid lie either side up, as shuffled plastic tiles would; which side is fixed by the deal,
+// so it does not change between redraws and both players of an online game see the same.
+const faceUp = (slot, id) => (Math.imul(slot * 31 + id * 17 + 7, 0x9e3779b1) >>> 16) & 1;
+
 function renderPyramid() {
   const open = availableSlots(game);
   const humanTurn = !isOver(game) && !locked();
@@ -187,7 +191,7 @@ function renderPyramid() {
         el.disabled = true;
       } else {
         const tile = variant.tiles[id];
-        el.innerHTML = draw(tile.mask, tile.crowns, null);
+        el.innerHTML = draw(tile.mask, tile.crowns, faceUp(index, id));
         const isOpen = open.includes(index);
         el.classList.add(isOpen ? 'open' : 'covered');
         el.classList.toggle('selected', selected === index);
@@ -210,7 +214,7 @@ function renderPicker() {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'pick';
-    el.innerHTML = draw(tile.mask, tile.crowns, null);
+    el.innerHTML = draw(tile.mask, tile.crowns, faceUp(index, game.pyramid[index]));
     el.classList.toggle('selected', selected === index);
     el.disabled = !humanTurn;
     el.setAttribute('aria-label', t('slotLabel', { crowns: tile.crowns }));
