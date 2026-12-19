@@ -111,6 +111,12 @@ MEMO = {
     ],
 }
 
+# Captions of the small diagrams under the rules inside the lid.
+CAPTIONS = {
+    'en': {'open': 'TAKE AN OPEN TILE', 'flips': 'FLIPS', 'safe': 'SAFE'},
+    'uk': {'open': 'БЕРИ ВІДКРИТУ', 'flips': 'ПЕРЕВЕРТАЄ', 'safe': 'У БЕЗПЕЦІ'},
+}
+
 FIT = {
     'box_side': 212.0,       # square tray for every variant
     'box_corner': 4.0,
@@ -283,6 +289,86 @@ class Shape:
         return unary_union([self.to_mm(s) for s in shapes])
 
 
+# ---------- Diagrams inside the lid ----------
+
+def shift(art, dx, dy):
+    return {name: affinity.translate(geom, dx, dy) for name, geom in art.items()}
+
+
+def combine(arts):
+    names = {name for art in arts for name in art}
+    return {name: unary_union([art[name] for art in arts if name in art]) for name in names}
+
+
+def extent(art):
+    return unary_union(list(art.values())).bounds
+
+
+def row(arts, gap):
+    """Lays pictures out left to right, bottoms aligned, the whole row centred on x = 0 with its top at y = 0."""
+    placed, x = [], 0.0
+    for art in arts:
+        x0, y0, x1, _ = extent(art)
+        placed.append(shift(art, x - x0, -y0))
+        x += x1 - x0 + gap
+    whole = combine(placed)
+    x0, _, x1, y1 = extent(whole)
+    return shift(whole, -(x0 + x1) / 2, -y1)
+
+
+def mini(shape, k, mask, colour, turn=0):
+    """A small tile for a diagram. Marks are light on azure; on or they are left in the lid's own colour."""
+    outline = affinity.scale(affinity.rotate(shape.outline, turn, origin=(0, 0)), k, k, origin=(0, 0))
+    marks = affinity.scale(shape.marks(mask, 0), k, k, origin=(0, 0)) if mask else Polygon()
+    art = {colour: outline.difference(marks)}
+    if colour == 'azure' and mask:
+        art['light'] = marks
+    return art
+
+
+def captioned(art, caption):
+    x0, y0, x1, _ = extent(art)
+    label = affinity.translate(text(caption, 3.6, family='DejaVu Sans'), (x0 + x1) / 2, y0 - 5.5)
+    return combine([art, {'light': label}])
+
+
+def diagrams(shape, rows, language):
+    """Three pictures: the pyramid with its open row, an arrow that flips, an arrow that is answered."""
+    words = CAPTIONS[language]
+    size = SIZES[shape.variant]
+
+    # Pyramid: covered tiles as frames, the open row filled.
+    k = 6.5 / shape.cell[1]
+    step_x, step_y = shape.cell[0] * k + 1.2, shape.cell[1] * k * 0.62
+    tiles = []
+    for r, count in enumerate(rows):
+        for i in range(count):
+            tile = affinity.translate(affinity.scale(shape.outline, k, k, origin=(0, 0)), (i - (count - 1) / 2) * step_x, -r * step_y)
+            tiles.append(tile if r == len(rows) - 1 else tile.difference(tile.buffer(-0.9)))
+    pyramid = captioned({'light': unary_union(tiles)}, words['open'])
+
+    # An attacker and its neighbour: which side they share depends on the board.
+    k = 13 / shape.cell[1]
+    if shape.variant == 'square':
+        aim, back, idle, turn, angle, reach = 2, 6, 0, 0, 0, size * 1.1
+    elif shape.variant == 'hex':
+        aim, back, idle, turn, angle, reach = 1, 4, 0, 0, 30, size * 1.1
+    else:
+        aim, back, idle, turn, angle, reach = 1, 4, 0, 180, 30, 2 * shape.inradius * 1.2
+    dx, dy = reach * k * math.cos(math.radians(angle)), reach * k * math.sin(math.radians(angle))
+
+    def pair(target_mask, target_colour):
+        attacker = mini(shape, k, 1 << aim, 'azure')
+        target = shift(mini(shape, k, 1 << target_mask, target_colour, turn), dx, dy)
+        return combine([attacker, target])
+
+    pointer = {'light': Polygon([(0, 1.2), (6, 1.2), (6, 3.2), (10, 0), (6, -3.2), (6, -1.2), (0, -1.2)])}
+    before, after = pair(idle, 'or'), pair(idle, 'azure')
+    x0, y0, x1, y1 = extent(before)
+    flips = combine([before, shift(pointer, x1 + 3, (y0 + y1) / 2), shift(after, x1 - x0 + 16, 0)])
+    return row([pyramid, captioned(flips, words['flips']), captioned(pair(back, 'or'), words['safe'])], 14)
+
+
 # ---------- 3D helpers (manifold) ----------
 
 def contours(geom):
@@ -448,7 +534,7 @@ def tray(variant, board, shape):
     return solid, spots, round(rim, 2)
 
 
-def lid(variant, rows, language='en'):
+def lid(shape, rows, language='en'):
     """The lid as printed: outer face down. Lettering and logo are inlaid into that face."""
     f = FIT
     inner = rounded_square(f['box_side'] + 2 * f['lid_clearance'], f['box_corner'] + f['lid_clearance'])
@@ -465,13 +551,20 @@ def lid(variant, rows, language='en'):
         affinity.translate(text(LID_TEXT['title'], 22), 0, -6),
         rectangle(-52, -27.2, 52, -26),
         affinity.translate(text(LID_TEXT['author'], 7.5), 0, -38),
-        affinity.translate(text(f"{VARIANT_NAMES[variant]}  ·  {LID_TEXT['details']}", 4.6, weight='normal'), 0, -84),
+        affinity.translate(text(f"{VARIANT_NAMES[shape.variant]}  ·  {LID_TEXT['details']}", 4.6, weight='normal'), 0, -84),
     ])
     art = {'azure': left, 'or': right, 'light': letters}
     parts = {name: extrude(mirror_y(geom), f['inlay'], 0) for name, geom in art.items()}
     # The reminder is on the inner face, which is printed facing up, so it is not mirrored.
     reminder, _ = memo(language, rows)
-    parts['light'] += extrude(reminder, f['memo_inlay'], f['lid_top'] - f['memo_inlay'])
+    pictures = diagrams(shape, rows, language)
+    _, text_bottom, _, text_top = reminder.bounds
+    _, picture_bottom, _, _ = extent(pictures)
+    gap = 7.0
+    lift = (-(text_bottom - gap + picture_bottom) - text_top) / 2  # centres text and pictures together
+    inside = combine([{'light': affinity.translate(reminder, 0, lift)}, shift(pictures, 0, text_bottom - gap + lift)])
+    for name, geom in inside.items():
+        parts[name] += extrude(geom, f['memo_inlay'], f['lid_top'] - f['memo_inlay'])
     parts['box'] = shell - join(list(parts.values()))
     return parts
 
@@ -548,7 +641,7 @@ def main():
         shape = Shape(variant)
         tiles = board['tiles']
         tray_solid, spots, rim = tray(variant, board, shape)
-        lid_parts = lid(variant, board['pyramidRows'])
+        lid_parts = lid(shape, board['pyramidRows'])
         pieces = plate(variant, shape, tiles)
         folder = OUT / variant
         for old in folder.glob('*.stl'):
@@ -562,7 +655,7 @@ def main():
             write_stl(folder / f'tray-{name}.stl', solid)
         write_3mf(folder / 'pieces.3mf', pieces)
         write_3mf(folder / 'lid.3mf', lid_parts)
-        write_3mf(folder / 'lid-uk.3mf', lid(variant, board['pyramidRows'], 'uk'))
+        write_3mf(folder / 'lid-uk.3mf', lid(shape, board['pyramidRows'], 'uk'))
         for name, solid in pieces.items():
             write_stl(folder / f'pieces-{name}.stl', solid)
         for name, solid in lid_parts.items():

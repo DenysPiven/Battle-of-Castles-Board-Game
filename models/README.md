@@ -27,7 +27,7 @@ Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-co
 ## Design
 
 - Every box is 215.5 x 215.5 x 9.3 mm closed (tray 212 mm); it needs a bed of at least 220 x 220 mm.
-- There is no paper rulebook: the complete rules (the `MEMO` table in `build.py`) are inlaid inside the lid in letters 4.2 mm tall.
+- There is no paper rulebook: the complete rules (the `MEMO` table in `build.py`) are inlaid inside the lid in letters 4.2 mm tall. Under them are three small colour diagrams: the pyramid with its open row, an arrow that flips a tile, an arrow that is answered. The arrows in these diagrams are only 2-3 mm wide and may print poorly.
 - Tiles are 4 mm thick and sit in pockets 1.6 mm deep, so they stand 2.4 mm proud with a finger gap between neighbours.
 - Under one edge of every pocket there is a dimple: press that edge and the tile tips up.
 - The gap under the lid (0.3 mm) is smaller than the pocket depth, so nothing leaves its pocket in a closed box.
