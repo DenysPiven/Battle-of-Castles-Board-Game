@@ -27,9 +27,9 @@ OUT = Path(__file__).resolve().parent / 'out'
 SQRT3 = math.sqrt(3)
 
 # Tile size per variant: square side, hex flat-to-flat distance, triangle side.
-SIZES = {'square': 35.0, 'hex': 35.0, 'tri': 42.0}
+SIZES = {'square': 25.0, 'hex': 25.0, 'tri': 30.0}
 # Finger gap between neighbouring tiles. Triangles get less, or their tiles become too small to read.
-GAPS = {'square': 7.0, 'hex': 7.0, 'tri': 5.0}
+GAPS = {'square': 4.4, 'hex': 4.4, 'tri': 3.6}
 VARIANT_NAMES = {'square': 'Squares', 'hex': 'Hexes', 'tri': 'Triangles'}
 
 LID_TEXT = {
@@ -101,16 +101,16 @@ CAPTIONS = {
 }
 
 FIT = {
-    'box_side': 212.0,       # square tray for every variant
-    'box_corner': 4.0,
+    'box_side': 150.0,       # square tray for every variant
+    'box_corner': 3.0,
     'tile_thickness': 4.0,   # lower half azure, upper half or
     'inlay': 0.6,            # depth of the coloured arrows, diamonds and lettering
     'pocket_clearance': 0.2, # gap around a tile in its pocket, per side
     'pocket_depth': 1.6,     # tiles stand proud of the tray by thickness - depth
     'floor': 3.0,            # tray floor under the pockets
-    'dimples': False,        # press dimples in the tray pockets; off until a test print shows they help
-    'dimple_depth': 2.0,     # press-to-tilt dimple under one edge of each tile
-    'dimple_radius': 10.0,   # radius of the sphere that cuts the dimple
+    'dimples': True,         # press corners in the tray pockets: push a corner down and the opposite one rises
+    'dimple_depth': 1.5,     # how far the pressed corner goes down
+    'dimple_reach': 6.0,     # from the corner to the line the tile tips over
     'lid_clearance': 0.15,   # gap between tray and lid skirt, per side
     'lid_wall': 1.6,
     'lid_top': 2.0,
@@ -118,12 +118,23 @@ FIT = {
     'hint_inlay': 0.4,       # depth of the storage pictures in the pocket floors
     'memo_cap': 4.2,         # height of its capital letters; much smaller text will not print cleanly
     'lid_headroom': 0.3,     # spare gap under the lid
-    'corner': 2.5,           # corner rounding of square tiles
+    'corner': 1.8,           # corner rounding of square tiles
     'plate_gap': 3.0,        # spacing between pieces on the print plate
 }
 
+# The lettering and pictures on the lid and under the tray are drawn for a box of this side, then scaled.
+DESIGN_SIDE = 212.0
+
 # Plastic colours: name -> colour written to the 3MF files.
 COLOURS = {'azure': '#2C6FD8', 'or': '#E3B23A', 'light': '#EFE8D6', 'dark': '#15191D', 'box': '#2A3038', 'hint': '#7C8791'}
+
+# Corners of a pocket that can be pressed, as directions from its centre (y up). Two opposite ones, so that
+# each player has one on the same hand.
+PRESS_DIRECTIONS = {
+    'square': [(1, -1), (-1, 1)],
+    'hex': [(1, 0), (-1, 0)],
+    'tri': [(0, 1)],
+}
 
 CASTLE = [(30, 72), (30, 34), (38, 34), (38, 42), (46, 42), (46, 34), (54, 34), (54, 42), (62, 42), (62, 34), (70, 34), (70, 72)]
 
@@ -236,7 +247,7 @@ def qr_code(url, module):
 def memo(language, rows, cap):
     """The rules set in letters `cap` tall, top left corner at the origin. Returns (outline, height)."""
     listed = ', '.join(map(str, rows[:-1])) + (' and ' if language == 'en' else ' і ') + str(rows[-1])
-    return block([p.format(rows=listed) for p in MEMO[language]], cap, FIT['box_side'] - 16)
+    return block([p.format(rows=listed) for p in MEMO[language]], cap, DESIGN_SIDE - 16)
 
 
 class Shape:
@@ -293,6 +304,12 @@ class Shape:
 
 def shift(art, dx, dy):
     return {name: affinity.translate(geom, dx, dy) for name, geom in art.items()}
+
+
+def scaled(art):
+    """Artwork is laid out for a box of DESIGN_SIDE and shrunk or grown with the real box."""
+    k = FIT['box_side'] / DESIGN_SIDE
+    return {name: affinity.scale(geom, k, k, origin=(0, 0)) for name, geom in art.items()}
 
 
 def combine(arts):
@@ -388,7 +405,7 @@ def position_picture(shape, board, position, width):
 
 def bottom_art(shape, board, position):
     """Artwork for the underside of the tray, as read when the box is turned over (x right, y up)."""
-    cap, side = FIT['memo_cap'], FIT['box_side']
+    cap, side = FIT['memo_cap'], DESIGN_SIDE
     left, top, width = -side / 2 + 9, side / 2 - 12, side - 18
     picture_width = 78
     title = affinity.translate(text(BOTTOM['title'], 9), 0, top - 4.5)
@@ -420,7 +437,7 @@ def bottom_art(shape, board, position):
         line(BOTTOM['credits'][0], cap * 1.15, floor + cap * 2.9),
         line(BOTTOM['credits'][1], cap, floor + cap * 0.6),
     ])
-    return combine([{'light': words}, picture])
+    return scaled(combine([{'light': words}, picture]))
 
 
 # ---------- 3D helpers (manifold) ----------
@@ -568,23 +585,23 @@ def lid_height():
 
 
 def pocketed(shape, outline, spots, dimpled):
-    """A slab with a pocket at every spot; the spots listed in `dimpled` also get a press dimple."""
+    """A slab with a pocket at every spot; the spots listed in `dimpled` also get press corners."""
     f = FIT
     pockets = unary_union([place(shape.outline.buffer(f['pocket_clearance'], 8), c) for c in spots])
     solid = extrude(outline, f['floor'] + f['pocket_depth']) - extrude(pockets, f['pocket_depth'] + 0.01, f['floor'])
 
-    # A dimple under one edge of a pocket: press that edge and the tile tips up to be picked.
-    r, depth = f['dimple_radius'], f['dimple_depth']
-    offset = shape.inradius - math.sqrt(r * r - (r - depth) ** 2) * 0.55
-    ball = Manifold.sphere(r, 48)
-    dimples = []
-    for i in dimpled:
-        cell = spots[i]
-        a = math.radians(cell[3])
-        dimples.append(ball.translate((cell[0] + offset * math.cos(a), cell[1] + offset * math.sin(a), f['floor'] + r - depth)))
-    reach = extrude(pockets, f['floor'] + 0.01, 0.6)  # keeps dimples inside their pockets and off the bottom skin
-    if dimples:
-        solid -= join(dimples) ^ reach
+    # Press corners: the pocket floor is lowered under two opposite corners. Push one down with a fingertip and
+    # the tile tips over the edge of the step, lifting its opposite corner clear of the neighbours.
+    depth, reach = f['dimple_depth'], f['dimple_reach']
+    room = shape.outline.buffer(f['pocket_clearance'], 8)
+    steps = []
+    for ux, uy in PRESS_DIRECTIONS[shape.variant]:
+        far = max(x * ux + y * uy for x, y in room.exterior.coords)
+        half = rectangle(far - reach, -200, far + 1, 200)  # the strip beyond the tipping line, along +x
+        steps.append(room.intersection(affinity.rotate(half, math.degrees(math.atan2(uy, ux)), origin=(0, 0))))
+    lowered = [place(unary_union(steps), spots[i]) for i in dimpled]
+    if lowered:
+        solid -= extrude(unary_union(lowered), depth + 0.01, f['floor'] - depth)
     return solid, pockets
 
 
@@ -596,9 +613,9 @@ def tray(variant, board, shape):
 
 
 def fit_test(variant, shape):
-    """A small strip with two pockets, the left one with a press dimple and the right one without.
+    """A small strip with two pockets, the left one with press corners and the right one without.
 
-    Print it with one tile to try the pocket clearance and to feel whether the dimple helps.
+    Print it with one tile to try the pocket clearance and to feel whether the press corners help.
     """
     pitch = shape.cell[0] + GAPS[variant] + 2
     spots = [(-pitch / 2, 0, 0, -90), (pitch / 2, 0, 0, -90)]
@@ -632,7 +649,7 @@ def storage_hints(shape, board, tiles, spots, tray_solid):
 
 def lid_inside(shape, rows, language):
     """Rules and diagrams for the inner face of the lid, centred. Letters shrink until everything fits."""
-    side = FIT['box_side'] - 16
+    side = DESIGN_SIDE - 16
     pictures = diagrams(shape, rows, language)
     picture_height = -extent(pictures)[1]
     gap, cap = 6.0, FIT['memo_cap']
@@ -644,7 +661,7 @@ def lid_inside(shape, rows, language):
         cap = round(cap - 0.1, 2)
     top = total / 2
     art = combine([{'light': affinity.translate(rules, -side / 2, top)}, shift(pictures, 0, top - height - gap)])
-    return art, cap
+    return scaled(art), round(cap * FIT['box_side'] / DESIGN_SIDE, 2)
 
 
 def lid(shape, rows, language='en'):
@@ -666,7 +683,7 @@ def lid(shape, rows, language='en'):
         affinity.translate(text(LID_TEXT['author'], 7.5), 0, -38),
         affinity.translate(text(f"{VARIANT_NAMES[shape.variant]}  ·  {LID_TEXT['details']}", 4.6, weight='normal'), 0, -84),
     ])
-    art = {'azure': left, 'or': right, 'light': letters}
+    art = scaled({'azure': left, 'or': right, 'light': letters})
     parts = {name: extrude(mirror_y(geom), f['inlay'], 0) for name, geom in art.items()}
     # The reminder is on the inner face, which is printed facing up, so it is not mirrored.
     inside, _ = lid_inside(shape, rows, language)
