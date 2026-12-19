@@ -213,6 +213,7 @@ kbd { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); border-
 .rules { display: grid; gap: 12px; }
 .rules ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .rules ol[hidden] { display: none; }
+.rulebook-link { color: var(--bone); min-height: 44px; display: inline-flex; align-items: center; }
 
 @media (max-width: 980px) {
   :root { --cell: min(17vw, 96px); --mini: min(11vw, 48px); }

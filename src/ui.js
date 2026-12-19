@@ -4,6 +4,7 @@ import {
 } from './engine.js';
 import { chooseMove } from './bot.js';
 import { language, setLanguage, t, translateStatic } from './i18n.js';
+import { tileSvg } from './tile.js';
 
 const playerName = (player) => t(`player${player}`);
 const COLORS = ['var(--azure)', 'var(--or)'];
@@ -28,25 +29,6 @@ function readRulesOpen() {
 
 const botPlayer = () => ($('mode').value === 'hotseat' ? -1 : Number($('mode').value.split('-')[1]));
 const botToMove = () => !isOver(game) && game.turn === botPlayer();
-
-function tileSvg(mask, crowns, owner, castle = false) {
-  const arrows = [];
-  for (let d = 0; d < 8; d++) {
-    if (mask & (1 << d)) arrows.push(`<path class="mark" d="M50 7 L62 24 L38 24 Z" transform="rotate(${d * 45} 50 50)"/>`);
-  }
-  const crownMarks = Array.from({ length: crowns }, (_, i) => {
-    const x = 50 + (i - (crowns - 1) / 2) * 16;
-    return `<path class="mark" d="M${x} 42 L${x + 6} 50 L${x} 58 L${x - 6} 50 Z"/>`;
-  });
-  const keep = castle
-    ? '<path class="mark" d="M30 72 V34 H38 V42 H46 V34 H54 V42 H62 V34 H70 V72 Z"/>'
-    : '';
-  const ownerAttr = owner === null ? '' : ` data-owner="${owner}"`;
-  return `<svg class="tile"${ownerAttr} viewBox="0 0 100 100" aria-hidden="true">
-    <rect class="face" x="3" y="3" width="94" height="94" rx="14"/>
-    <rect class="rim" x="7" y="7" width="86" height="86" rx="11"/>
-    ${arrows.join('')}${crownMarks.join('')}${keep}</svg>`;
-}
 
 function buildBoard() {
   for (let cell = 0; cell < CELLS; cell++) {
@@ -164,6 +146,7 @@ function renderInfo() {
   $('rules-toggle').textContent = t(rulesOpen ? 'rulesHide' : 'rulesShow');
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
+  $('rulebook-link').href = `rulebook/Crests-Rulebook-${language()}.pdf`;
 }
 
 function render() {

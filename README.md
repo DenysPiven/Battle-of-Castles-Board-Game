@@ -44,6 +44,10 @@ Crowns make up about 43% of all points. A player gets locked out (no free square
 - Desktop first, not mobile
 - No table negotiation, campaigns, story text or hero rosters
 
+## Rulebook
+
+Printable A5 rulebook, 8 pages: [English](rulebook/Crests-Rulebook-en.pdf), [Ukrainian](rulebook/Crests-Rulebook-uk.pdf). Source is `rulebook/`; diagrams are drawn by the game's own tile renderer from a real bot game. Rebuild with `scripts/build-rulebook.sh` while the local server is running.
+
 ## Documents
 
 - [docs/concepts.md](docs/concepts.md) — duel variants, comparison, parked ideas
