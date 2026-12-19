@@ -1,3 +1,5 @@
 .claude/
 .DS_Store
 node_modules/
+models/.venv/
+models/out/_preview/

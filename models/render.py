@@ -1,0 +1,66 @@
+"""Renders a preview of each box. Run after build.py:
+/Applications/Blender.app/Contents/MacOS/Blender -b --python models/render.py
+"""
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+OUT = Path(__file__).resolve().parent / 'out'
+COLOURS = {'tray': (0.07, 0.08, 0.10), 'lid': (0.07, 0.08, 0.10), 'azure': (0.03, 0.15, 0.62), 'or': (0.76, 0.42, 0.03)}
+
+
+def load(path):
+    if hasattr(bpy.ops.wm, 'stl_import'):
+        bpy.ops.wm.stl_import(filepath=str(path))
+    else:
+        bpy.ops.import_mesh.stl(filepath=str(path))
+    return bpy.context.selected_objects[0]
+
+
+for folder in sorted((OUT / '_preview').iterdir()):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    low, high = Vector((1e9, 1e9, 1e9)), Vector((-1e9, -1e9, -1e9))
+    for name, colour in COLOURS.items():
+        obj = load(folder / f'{name}.stl')
+        material = bpy.data.materials.new(name)
+        material.use_nodes = True
+        shader = material.node_tree.nodes['Principled BSDF']
+        shader.inputs['Base Color'].default_value = (*colour, 1)
+        shader.inputs['Roughness'].default_value = 0.55
+        obj.data.materials.append(material)
+        for corner in obj.bound_box:
+            point = obj.matrix_world @ Vector(corner)
+            low = Vector(map(min, low, point))
+            high = Vector(map(max, high, point))
+    centre = (low + high) / 2
+    span = max(high.x - low.x, high.y - low.y)
+
+    bpy.ops.mesh.primitive_plane_add(size=span * 20, location=(centre.x, centre.y, -0.05))
+    ground = bpy.data.materials.new('ground')
+    ground.use_nodes = True
+    ground.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.55, 0.50, 0.42, 1)
+    bpy.context.object.data.materials.append(ground)
+
+    bpy.ops.object.light_add(type='SUN', rotation=(0.75, 0.1, 0.6))
+    bpy.context.object.data.energy = 3.5
+    bpy.context.object.data.angle = 0.2
+    world = bpy.data.worlds.new('world')
+    world.use_nodes = True
+    world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.9
+    scene.world = world
+
+    bpy.ops.object.camera_add()
+    camera = bpy.context.object
+    camera.location = centre + Vector((0, -span * 1.0, span * 1.45))
+    camera.rotation_euler = (Vector((centre.x, centre.y, 0)) - camera.location).to_track_quat('-Z', 'Y').to_euler()
+    camera.data.lens = 50
+    camera.data.clip_end = 5000
+    scene.camera = camera
+
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 48
+    scene.render.resolution_x, scene.render.resolution_y = 1400, 800
+    scene.render.filepath = str(OUT / folder.name / 'preview.png')
+    bpy.ops.render.render(write_still=True)
