@@ -10,7 +10,7 @@ Players take tiles from a shared pyramid and place them on the board, flipping o
 - Setup: castles start in the centre of each player's home row. The 20 tiles form a pyramid in rows of 2-3-4-5-6, upper rows partly covering lower ones.
 - Turn: take any uncovered tile from the pyramid and place it on a free cell next to one of your tiles.
 - Capture: every adjacent opponent tile that an arrow of the new tile points at flips to your colour. A tile is protected if it has an arrow pointing back. Castles never flip.
-- End: the pyramid is empty (10 turns each). Most tiles of your colour wins; tiles with few arrows carry crowns worth extra points.
+- End: the pyramid is empty (10 turns each). Count every tile of your colour, castle included, then add the crowns on them (tiles with few arrows carry crowns). Most points wins.
 - Tension: a strong tile uncovers the ones beneath it for the opponent; a weak tile gives crowns but is easy to flip.
 - Symmetry: same rules for both, second player wins ties. Optional: one unique tile per house.
 

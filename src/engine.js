@@ -133,11 +133,11 @@ export function applyMove(state, move) {
 
 export const isOver = (state) => state.pyramid.every((t) => t === null);
 
-/** Per player: tiles of their colour (castles excluded) and crowns on them. */
+/** Per player: tiles of their colour (the castle included) and crowns on them. */
 export function score(state) {
   const totals = [{ tiles: 0, crowns: 0, total: 0 }, { tiles: 0, crowns: 0, total: 0 }];
   for (const tile of state.board) {
-    if (!tile || tile.castle) continue;
+    if (!tile) continue;
     totals[tile.owner].tiles += 1;
     totals[tile.owner].crowns += tile.crowns;
   }
