@@ -268,7 +268,8 @@ class Shape:
         cx, cy = self.centre
         return Polygon([((x - cx) * self.unit, -(y - cy) * self.unit) for x, y in points])
 
-    def marks(self, mask, crowns, castle=False):
+    def marks(self, mask, crowns, castle=False, turned=False):
+        """`turned` draws the castle upside down: the second player sits at the opposite edge."""
         cx, cy = self.centre
         shapes = []
         if self.variant == 'square':
@@ -283,6 +284,7 @@ class Shape:
         shapes += diamonds(crowns, cx, cy, small)
         if castle:
             k = {'square': 1.0, 'hex': 0.8, 'tri': 0.62}[self.variant]
+            k = -k if turned else k
             shapes.append([(cx + (x - 50) * k, cy + (y - 53) * k) for x, y in CASTLE])
         return unary_union([self.to_mm(s) for s in shapes])
 
@@ -318,7 +320,7 @@ def mini(shape, k, mask, colour, turn=0, castle=False):
     """A small tile for a diagram. Marks are light on azure; on or they are left in the lid's own colour."""
     outline = affinity.scale(affinity.rotate(shape.outline, turn, origin=(0, 0)), k, k, origin=(0, 0))
     drawn = mask or castle
-    marks = affinity.scale(shape.marks(mask, 0, castle), k, k, origin=(0, 0)) if drawn else Polygon()
+    marks = affinity.scale(shape.marks(mask, 0, castle, turned=colour == 'or'), k, k, origin=(0, 0)) if drawn else Polygon()
     art = {colour: outline.difference(marks)}
     if colour == 'azure' and drawn:
         art['light'] = marks
@@ -449,7 +451,7 @@ def piece(shape, mask, crowns, owner=None):
     mirrored, so a tile turned over sideways shows the same picture.
     """
     t, depth = FIT['tile_thickness'], FIT['inlay']
-    marks = shape.marks(mask, crowns, castle=owner is not None)
+    marks = shape.marks(mask, crowns, castle=owner is not None, turned=owner == 1)
     upper = extrude(marks, depth, t - depth)
     lower = extrude(mirror_x(marks), depth, 0)
     body = extrude(shape.outline, t) - upper - lower
@@ -620,7 +622,7 @@ def storage_hints(shape, board, tiles, spots, tray_solid):
 
     It shows where every piece goes when the box is packed, so a missing or extra tile is seen at once.
     """
-    marks = [place(shape.marks(mask, crowns, castle), spots[cell])
+    marks = [place(shape.marks(mask, crowns, castle, turned=cell == board['castleCells'][1]), spots[cell])
              for cell, (mask, crowns, castle) in storage_cells(board, tiles).items()]
     depth = FIT['hint_inlay']
     # A skin of the tray's upper surface under the marks, so a picture runs on down into the press dimple.
