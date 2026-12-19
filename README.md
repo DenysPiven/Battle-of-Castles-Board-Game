@@ -1,5 +1,7 @@
 # Battle-of-Castles-Board-Game
 
+![A game in progress: Yellow tries a tile that will flip a blue one](docs/img/game.png)
+
 An original two-player abstract board game. The online desktop version comes first (rules enforced by an engine, 3D table later), the physical edition follows.
 
 ## Status
