@@ -52,3 +52,11 @@ Printable A5 rulebook, 8 pages: [English](rulebook/Battle-of-Castles-Rulebook-en
 
 - [docs/concepts.md](docs/concepts.md) — duel variants, comparison, parked ideas
 - [docs/research.md](docs/research.md) — taste profile and BGG 2026 market notes
+
+## Online play
+
+"Play online with a friend" opens a room and shows a link; the game starts when the friend opens it. The host plays Azure. The two browsers talk directly (WebRTC through the PeerJS library and its public pairing server, loaded only when a room is opened); nothing is stored on a server. See `src/online.js`.
+
+## Archived boards
+
+The triangle board is hidden. Its code stays; add `?triangles` to the address to show its tab.

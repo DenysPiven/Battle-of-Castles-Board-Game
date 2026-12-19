@@ -87,6 +87,15 @@
           <span class="switch-track" aria-hidden="true"></span>
           <span data-i18n="relay">Relay through own tiles</span>
         </label>
+        <button class="btn" id="invite" type="button" data-i18n="onlineInvite">Play online with a friend</button>
+        <div class="online" id="online-panel" hidden>
+          <p class="online-note" id="online-note" aria-live="polite"></p>
+          <input class="online-link" id="online-link" type="text" readonly data-i18n-label="onlineLink">
+          <div class="buttons">
+            <button class="btn btn-main" id="online-copy" type="button" data-i18n="onlineCopy">Copy link</button>
+            <button class="btn" id="online-leave" type="button" data-i18n="onlineLeave">Leave</button>
+          </div>
+        </div>
         <div class="buttons">
           <button class="btn btn-main" id="new" type="button" data-i18n="newGame">New game</button>
           <button class="btn" id="undo" type="button" data-i18n="undo">Undo</button>

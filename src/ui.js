@@ -2,6 +2,7 @@ import {
   VARIANTS, applyMove, availableSlots, captures, isOver, legalCells, maskOn, newGame, rotate, score, winner,
 } from './engine.js';
 import { chooseMove } from './bot.js';
+import { hostRoom, joinRoom, newRoomId } from './online.js';
 import { language, setLanguage, t, translateStatic } from './i18n.js';
 import { tileSvg } from './tile.js';
 
@@ -12,6 +13,9 @@ const RULES_KEY = 'crests-rules';
 const VARIANT_KEY = 'crests-variant';
 const CHAIN_KEY = 'crests-chain';
 const RELAY_KEY = 'crests-relay';
+const ONLINE_KEY = 'crests-online';
+const REJOIN_TRIES = 8;
+const REJOIN_DELAY_MS = 3000;
 const SQRT3 = Math.sqrt(3);
 
 const $ = (id) => document.getElementById(id);
@@ -25,7 +29,11 @@ function store(key, value) {
   try { localStorage.setItem(key, value); } catch { /* storage unavailable */ }
 }
 
-let variant = VARIANTS[location.hash.slice(1)] ?? VARIANTS[readStored(VARIANT_KEY, 'square')] ?? VARIANTS.square;
+// Archived boards stay in the code but are hidden unless their flag is in the address, e.g. ?triangles
+const ARCHIVED = { tri: 'triangles' };
+const flags = new URLSearchParams(location.search);
+const playable = (id) => (VARIANTS[id] && (!ARCHIVED[id] || flags.has(ARCHIVED[id])) ? VARIANTS[id] : undefined);
+let variant = playable(location.hash.slice(1)) ?? playable(readStored(VARIANT_KEY, 'square')) ?? VARIANTS.square;
 let chain = readStored(CHAIN_KEY, 'off') === 'on';
 let relay = readStored(RELAY_KEY, 'off') === 'on';
 let game = newGame(Math.random, variant, chain, relay);
@@ -41,8 +49,13 @@ let pinned = -1;
 let resultSeen = false; // the end-of-game banner was closed to look at the board
 const aim = () => (pinned >= 0 ? pinned : hover);
 
-const botPlayer = () => ($('mode').value === 'hotseat' ? -1 : Number($('mode').value.split('-')[1]));
+// Online game: { role: 'host' | 'guest', me: 0 | 1, id, room, error }. The host plays Azure.
+let net = null;
+const connected = () => Boolean(net?.room?.open);
+const botPlayer = () => (net || $('mode').value === 'hotseat' ? -1 : Number($('mode').value.split('-')[1]));
 const botToMove = () => !isOver(game) && game.turn === botPlayer();
+/** The local player may not move: the bot is thinking, or it is the friend's turn online. */
+const locked = () => botToMove() || (net !== null && (!connected() || game.turn !== net.me));
 const draw = (mask, crowns, owner, castle = false, down = false) => tileSvg(mask, crowns, owner, castle, variant.shape, down);
 const RULE2 = { square: 'rule2', hex: 'rule2Hex', tri: 'rule2Tri' };
 
@@ -86,7 +99,7 @@ boardEl.addEventListener('wheel', (event) => {
 boardEl.addEventListener('contextmenu', (event) => { event.preventDefault(); turnTile(1); });
 
 function renderBoard() {
-  const humanTurn = !isOver(game) && !botToMove();
+  const humanTurn = !isOver(game) && !locked();
   const legal = humanTurn && selected !== null ? legalCells(game) : [];
   const tile = selected !== null ? variant.tiles[game.pyramid[selected]] : null;
   const target = aim();
@@ -120,7 +133,7 @@ function renderBoard() {
 
 function renderPyramid() {
   const open = availableSlots(game);
-  const humanTurn = !isOver(game) && !botToMove();
+  const humanTurn = !isOver(game) && !locked();
   pyramidEl.replaceChildren();
   let slot = 0;
   for (const size of variant.pyramidRows) {
@@ -154,7 +167,7 @@ function renderPyramid() {
 
 /** Phones: the open tiles again as one row of large buttons; the pyramid above stays as a map. */
 function renderPicker() {
-  const humanTurn = !isOver(game) && !botToMove();
+  const humanTurn = !isOver(game) && !locked();
   $('picker').replaceChildren(...availableSlots(game).map((index) => {
     const tile = variant.tiles[game.pyramid[index]];
     const el = document.createElement('button');
@@ -185,10 +198,14 @@ function renderInfo() {
     const w = winner(game);
     const tie = totals[0].total === totals[1].total;
     status = t(tie ? 'winsTie' : 'wins', { name: playerName(w), a: totals[w].total, b: totals[1 - w].total });
+  } else if (net && !connected()) {
+    status = t(net.error ? 'onlineLost' : net.role === 'host' ? 'onlineWaiting' : 'onlineJoining');
+  } else if (net && game.turn !== net.me) {
+    status = t('onlineTheirTurn', { name: playerName(game.turn) });
   } else if (botToMove()) {
     status = t('thinking', { name: playerName(game.turn) });
   } else {
-    status = t('toMove', { name: playerName(game.turn) });
+    status = t(net ? 'onlineYourTurn' : 'toMove', { name: playerName(game.turn) });
     if (selected === null) hint = t(phone.matches ? 'hintPickRow' : 'hintPick');
     else if (!legalCells(game).length) hint = t('hintDiscard');
     else hint = t('hintPlace');
@@ -206,10 +223,20 @@ function renderInfo() {
 
   const tile = selected !== null ? variant.tiles[game.pyramid[selected]] : null;
   $('hand-tile').innerHTML = tile ? draw(rotate(tile.mask, rot, variant), tile.crowns, game.turn) : '';
-  $('place').hidden = selected === null || !legalCells(game).length || botToMove() || over;
+  $('place').hidden = selected === null || !legalCells(game).length || locked() || over;
   $('place').disabled = pinned < 0;
-  $('undo').disabled = !undoStack.length;
+  $('undo').disabled = !undoStack.length || net !== null;
   $('level').disabled = botPlayer() < 0;
+  $('mode').disabled = net !== null;
+  $('invite').hidden = net !== null;
+  $('online-panel').hidden = net === null;
+  if (net) {
+    const hosting = net.role === 'host';
+    $('online-note').textContent = t(connected() ? 'onlineSide' : net.error ? 'onlineLost' : hosting ? 'onlineShare' : 'onlineJoining', { name: playerName(net.me) });
+    $('online-link').hidden = !hosting;
+    $('online-copy').hidden = !hosting;
+    $('online-link').value = inviteLink();
+  }
   $('rules-toggle').textContent = t(rulesOpen ? 'rulesHide' : 'rulesShow');
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
@@ -228,6 +255,7 @@ function render() {
   }
   for (const tab of document.querySelectorAll('.tabs button')) {
     tab.setAttribute('aria-selected', String(tab.dataset.variant === variant.id));
+    tab.hidden = !playable(tab.dataset.variant) && tab.dataset.variant !== variant.id;
   }
   renderPyramid();
   renderPicker();
@@ -236,7 +264,7 @@ function render() {
 }
 
 function select(slot) {
-  if (botToMove() || isOver(game)) return;
+  if (locked() || isOver(game)) return;
   if (selected === slot && !legalCells(game).length) {
     commit({ slot, cell: -1, rot: 0 });
     return;
@@ -256,7 +284,7 @@ function turnTile(step) {
 }
 
 function pin(cell) {
-  if (selected === null || botToMove() || !legalCells(game).includes(cell)) return;
+  if (selected === null || locked() || !legalCells(game).includes(cell)) return;
   if (pinned === cell) {
     turnTile(1);
     return;
@@ -267,7 +295,7 @@ function pin(cell) {
 }
 
 function place() {
-  if (selected === null || botToMove() || !legalCells(game).includes(pinned)) return;
+  if (selected === null || locked() || !legalCells(game).includes(pinned)) return;
   commit({ slot: selected, cell: pinned, rot });
 }
 
@@ -279,6 +307,7 @@ function commit(move) {
   selected = null;
   rot = 0;
   render();
+  sync();
   scheduleBot();
 }
 
@@ -302,16 +331,124 @@ function restart() {
   hover = -1;
   pinned = -1;
   render();
+  sync();
   scheduleBot();
 }
 
 function setVariant(id) {
-  if (!VARIANTS[id] || VARIANTS[id] === variant) return;
+  if (!playable(id) || VARIANTS[id] === variant) return;
   variant = VARIANTS[id];
   store(VARIANT_KEY, id);
   window.history.replaceState(null, '', `#${id}`);
   buildBoard();
   restart();
+}
+
+// ---------- Online play ----------
+
+const inviteLink = () => `${location.origin}${location.pathname}?room=${net?.id ?? ''}`;
+const snapshot = () => ({
+  variant: variant.id, chain, relay,
+  game: { board: game.board, pyramid: game.pyramid, turn: game.turn, last: game.last },
+});
+
+/** Sends the whole position to the friend after every change; the host also keeps it for a page reload. */
+function sync() {
+  if (!net) return;
+  remember();
+  net.room?.send({ type: 'state', ...snapshot() });
+}
+
+function remember() {
+  if (net?.role !== 'host') return;
+  try { sessionStorage.setItem(ONLINE_KEY, JSON.stringify({ id: net.id, ...snapshot() })); } catch { /* storage unavailable */ }
+}
+
+/** A guest that lost the host (it reloaded, or the network dropped) tries the same room again a few times. */
+function rejoin() {
+  if (net?.role !== 'guest' || net.tries >= REJOIN_TRIES || net.rejoining) return;
+  net.rejoining = true;
+  const { id, tries } = net;
+  net.room?.close();
+  net.room = null;
+  setTimeout(() => { if (net?.id === id && !connected()) startOnline('guest', id, tries + 1); }, REJOIN_DELAY_MS);
+}
+
+function adopt(data) {
+  if (!VARIANTS[data.variant] || !data.game) return;
+  clearTimeout(botTimer);
+  if (VARIANTS[data.variant] !== variant) {
+    variant = VARIANTS[data.variant];
+    window.history.replaceState(null, '', `#${variant.id}`);
+    buildBoard();
+  }
+  chain = Boolean(data.chain);
+  relay = Boolean(data.relay);
+  game = { ...data.game, v: variant, chain, relay };
+  undoStack = [];
+  selected = null;
+  hover = -1;
+  pinned = -1;
+  resultSeen = false;
+  render();
+  remember();
+}
+
+const onlineHandlers = {
+  onOpen() { net.error = false; net.tries = 0; if (net.role === 'host') sync(); render(); },
+  onData(message) { if (message?.type === 'state') adopt(message); },
+  onClose() { net.error = net.role === 'guest'; render(); rejoin(); },
+  onError() { net.error = true; render(); rejoin(); },
+};
+
+async function startOnline(role, id, tries = 0) {
+  clearTimeout(botTimer);
+  net = { role, me: role === 'host' ? 0 : 1, id, room: null, error: tries > 0, tries };
+  const flag = flags.has('triangles') ? '&triangles' : '';
+  const query = `${role === 'host' ? `?host=${id}` : `?room=${id}`}${flag}`;
+  window.history.replaceState(null, '', `${location.pathname}${query}${location.hash}`);
+  render();
+  try {
+    const room = await (role === 'host' ? hostRoom : joinRoom)(id, onlineHandlers);
+    if (net?.id !== id) { room.close(); return; }
+    net.room = room;
+    if (role === 'host') sync();
+  } catch {
+    if (net?.id === id) { net.error = true; rejoin(); }
+  }
+  render();
+}
+
+function leaveOnline() {
+  net?.room?.close();
+  net = null;
+  try { sessionStorage.removeItem(ONLINE_KEY); } catch { /* storage unavailable */ }
+  window.history.replaceState(null, '', `${location.pathname}${flags.has('triangles') ? '?triangles' : ''}${location.hash}`);
+  restart();
+}
+
+function resumeOnline() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('room')) { startOnline('guest', params.get('room')); return; }
+  const id = params.get('host');
+  if (!id) return;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(ONLINE_KEY) ?? 'null');
+    if (saved?.id === id) adopt(saved);
+  } catch { /* nothing saved */ }
+  startOnline('host', id);
+}
+
+async function copyInvite() {
+  const url = inviteLink();
+  try {
+    if (navigator.share && phone.matches) await navigator.share({ url });
+    else await navigator.clipboard.writeText(url);
+    $('online-copy').textContent = t('onlineCopied');
+    setTimeout(() => { $('online-copy').textContent = t('onlineCopy'); }, 1600);
+  } catch {
+    $('online-link').select();
+  }
 }
 
 function undo() {
@@ -325,6 +462,9 @@ function undo() {
 }
 
 $('new').addEventListener('click', restart);
+$('invite').addEventListener('click', () => { restart(); startOnline('host', newRoomId()); });
+$('online-copy').addEventListener('click', copyInvite);
+$('online-leave').addEventListener('click', leaveOnline);
 $('undo').addEventListener('click', undo);
 $('place').addEventListener('click', place);
 $('result-new').addEventListener('click', restart);
@@ -361,3 +501,4 @@ document.addEventListener('keydown', (event) => {
 buildBoard();
 render();
 scheduleBot();
+resumeOnline();
