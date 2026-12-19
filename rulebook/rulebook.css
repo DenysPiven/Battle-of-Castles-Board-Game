@@ -37,6 +37,8 @@ body {
 @media print {
   body { background: none; }
   .page { margin: 0; }
+  /* 148 mm is not a whole number of pixels, so a dark page would leave an uncovered sliver on the right. */
+  .cover { width: calc(148mm + 2px); height: calc(210mm + 2px); padding-right: calc(13mm + 2px); }
 }
 
 h1, h2, .display { font-family: 'Cinzel', 'Forum', serif; font-weight: 500; }

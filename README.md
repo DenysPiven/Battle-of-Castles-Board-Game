@@ -4,7 +4,7 @@ An original two-player abstract board game. The online desktop version comes fir
 
 ## Status
 
-Playable browser prototype of variant A, "Battle of Castles", on three boards (squares, hexes and triangles, switched by tabs): rules engine, hot-seat play and a bot. No human playtests yet.
+Playable browser prototype of variant A, "Battle of Castles", on two boards (squares and hexes, switched by tabs; two more shapes are archived): rules engine, hot-seat play and a bot. No human playtests yet.
 
 ## Run
 
@@ -59,4 +59,4 @@ Printable A5 rulebook, 8 pages: [English](rulebook/Battle-of-Castles-Rulebook-en
 
 ## Archived boards
 
-The triangle board is hidden. Its code stays; add `?triangles` to the address to show its tab.
+The triangle and rhombus boards are hidden. Their code stays; add `?triangles` or `?rhombi` to the address to show a tab.

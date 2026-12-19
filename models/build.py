@@ -54,7 +54,6 @@ BOTTOM = {
         'The rules are printed inside the lid.',
     ],
     'credits': ['Author: Denys Piven', '\u00a9 2026'],
-    'warning': ['Small parts. Not for', 'children under 3 years.'],
     # Two codes, each with a caption pointing at it; the addresses themselves are not printed.
     'codes': [
         ('\u25c2 Play online', 'https://denyspiven.github.io/Board-Game/'),
@@ -413,12 +412,10 @@ def bottom_art(shape, board, position):
         rectangle(left, floor + code_side + 5, left + width, floor + code_side + 6),
         affinity.translate(play, left, floor),
         affinity.translate(contact, left + width - contact_side, floor),
-        flush(play_caption, floor + code_side - 5, False),
-        flush(contact_caption, floor + code_side - 13, True),
-        line(BOTTOM['credits'][0], cap * 1.15, floor + 19),
-        line(BOTTOM['credits'][1], cap, floor + 11.5),
-        line(BOTTOM['warning'][0], cap * 0.8, floor + 4.6),
-        line(BOTTOM['warning'][1], cap * 0.8, floor - 1.6 + cap * 0.4),
+        flush(play_caption, floor + code_side - 6, False),
+        flush(contact_caption, floor + code_side - 6, True),
+        line(BOTTOM['credits'][0], cap * 1.15, floor + code_side - 17),
+        line(BOTTOM['credits'][1], cap, floor + code_side - 26),
     ])
     return combine([{'light': words}, picture])
 

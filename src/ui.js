@@ -29,9 +29,10 @@ function store(key, value) {
   try { localStorage.setItem(key, value); } catch { /* storage unavailable */ }
 }
 
-// Archived boards stay in the code but are hidden unless their flag is in the address, e.g. ?triangles
-const ARCHIVED = { tri: 'triangles' };
+// Archived boards stay in the code but are hidden unless their flag is in the address: ?triangles, ?rhombi
+const ARCHIVED = { tri: 'triangles', rhomb: 'rhombi' };
 const flags = new URLSearchParams(location.search);
+const keptFlags = () => Object.values(ARCHIVED).filter((name) => flags.has(name));
 const playable = (id) => (VARIANTS[id] && (!ARCHIVED[id] || flags.has(ARCHIVED[id])) ? VARIANTS[id] : undefined);
 let variant = playable(location.hash.slice(1)) ?? playable(readStored(VARIANT_KEY, 'square')) ?? VARIANTS.square;
 let chain = readStored(CHAIN_KEY, 'off') === 'on';
@@ -416,7 +417,7 @@ const onlineHandlers = {
 async function startOnline(role, id, tries = 0) {
   clearTimeout(botTimer);
   net = { role, me: role === 'host' ? 0 : 1, id, room: null, error: tries > 0, tries };
-  const flag = flags.has('triangles') ? '&triangles' : '';
+  const flag = keptFlags().map((name) => `&${name}`).join('');
   const query = `${role === 'host' ? `?host=${id}` : `?room=${id}`}${flag}`;
   window.history.replaceState(null, '', `${location.pathname}${query}${location.hash}`);
   render();
@@ -435,7 +436,7 @@ function leaveOnline() {
   net?.room?.close();
   net = null;
   try { sessionStorage.removeItem(ONLINE_KEY); } catch { /* storage unavailable */ }
-  window.history.replaceState(null, '', `${location.pathname}${flags.has('triangles') ? '?triangles' : ''}${location.hash}`);
+  window.history.replaceState(null, '', `${location.pathname}${keptFlags().length ? `?${keptFlags().join('&')}` : ''}${location.hash}`);
   restart();
 }
 
