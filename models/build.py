@@ -124,7 +124,7 @@ FIT = {
     # that clicks into a groove inside the lid skirt. The tray has a low lip all round that the lid stops on:
     # hold the box by the lip and pull the lid up.
     'latch_arm': 12.0,       # length of a spring arm
-    'latch_at': 50.0,        # centre of an arm, measured from the middle of its side; its free end faces the corner
+    'latch_at': 29.0,        # centre of an arm, measured from the middle of its side: level with the second column of square tiles; its free end faces the corner
     'latch_thick': 1.4,      # its thickness, measured in from the tray edge
     'latch_slot': 0.8,       # the cut that frees it
     'latch_bump': 0.6,       # how far the bump stands out of the tray edge

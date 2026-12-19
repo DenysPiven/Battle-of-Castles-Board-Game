@@ -43,7 +43,7 @@
   </ul>
 
   <h2>2. The lid: closing and opening</h2>
-  <p>Left: the box from above, with the hands. Right: a cut through one wall, enlarged. Each side of the tray rim has two springy arms near its corners, eight in all, each with a bump; the lid wall pushes them in on the way down and the bumps click into grooves. To open, one hand pinches the tray by its lip (thumb on the lip, fingers under the tray), the other takes the lid by two opposite walls near that end and lifts that end first: four bumps let go, then the other four as the lid tilts off.</p>
+  <p>Left: the box from above, with the hands. Right: a cut through one wall, enlarged. Each side of the tray rim has two springy arms near its corners, eight in all, each with a bump; the lid wall pushes them in on the way down and the bumps click into grooves. To open, one hand pinches the tray by its lip (thumb on the lip, fingers under the tray), the other takes the lid by two opposite walls near that end and lifts that end first: the bumps let go a few at a time as the lid tilts off.</p>
   <canvas id="snap" width="1520" height="760"></canvas>
   <div class="read"><span>Now: <b id="snap-phase"></b></span><span>Arm bent in: <b id="snap-bend"></b></span><span>Force on the lid: <b id="snap-force"></b></span></div>
 
@@ -62,7 +62,7 @@
 <script>
 // All lengths in millimetres, as in models/build.py.
 const BOX = { half: 75, clearance: 0.15, wall: 1.6, lidTop: 2.0, height: 9.3, floor: 3.0, pocket: 1.6, tile: 4.0, lip: 1.2, lipOut: 2.5, lipGap: 0.1 };
-const ARM = { length: 12, thick: 1.4, slot: 0.8, bump: 0.6, tall: 4.6, count: 8, at: 50, first: 4 }; // first: bumps that let go when one end of the lid is lifted
+const ARM = { length: 12, thick: 1.4, slot: 0.8, bump: 0.6, tall: 4.6, count: 8, at: 29 };
 const TILE = { side: 25, gap: 4, room: 0.2, slope: 4, drop: 1.5, count: 22 };
 const PLA = { modulus: 2300, friction: 0.3, density: 1.24, fill: 0.6 }; // MPa, -, g/cm3, share of solid plastic
 const FINGER = 7; // radius of a fingertip
@@ -84,6 +84,48 @@ function finger(ctx, x, y, ax, ay, radius, length, alpha = 1) {
   for (const [colour, width] of [[COL.skinLine, 2 * radius], [COL.skin, 2 * radius - 5]]) {
     ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + ax / n * length, y + ay / n * length); ctx.stroke();
   }
+  ctx.restore();
+}
+/**
+ * A finger seen from the side, in millimetres: `tip` is the centre of the fingertip, and each bone in `bones`
+ * ({ len, w, ang }) runs back towards the hand at `ang` degrees (0 = right, 90 = up). `nail` is the side the nail is on (1 = left of the bone's direction).
+ */
+function limb(ctx, X, Y, K, tip, bones, nail = 0) {
+  const points = [tip];
+  for (const bone of bones) { const [x, z] = points[points.length - 1], a = bone.ang * Math.PI / 180; points.push([x + bone.len * Math.cos(a), z + bone.len * Math.sin(a)]); }
+  ctx.save(); ctx.lineCap = 'round';
+  for (const [colour, trim] of [[COL.skinLine, 0], [COL.skin, 5]]) for (let i = bones.length - 1; i >= 0; i--) {
+    ctx.strokeStyle = colour; ctx.lineWidth = bones[i].w * K - trim; ctx.beginPath(); ctx.moveTo(X(points[i][0]), Y(points[i][1])); ctx.lineTo(X(points[i + 1][0]), Y(points[i + 1][1])); ctx.stroke();
+  }
+  ctx.strokeStyle = COL.skinLine; ctx.lineWidth = 3; // creases at the joints
+  for (let i = 1; i < bones.length; i++) {
+    const a = (bones[i - 1].ang + bones[i].ang) / 2 * Math.PI / 180 + Math.PI / 2, r = bones[i].w * 0.3;
+    for (const shift of [-0.5, 0.5]) { const [x, z] = [points[i][0] + shift * Math.sin(a), points[i][1] - shift * Math.cos(a)]; ctx.beginPath(); ctx.moveTo(X(x - r * Math.cos(a)), Y(z - r * Math.sin(a))); ctx.lineTo(X(x + r * Math.cos(a)), Y(z + r * Math.sin(a))); ctx.stroke(); }
+  }
+  if (nail) {
+    const a = bones[0].ang * Math.PI / 180, side = a + nail * Math.PI / 2, off = bones[0].w / 2 - 1.3;
+    const at = (d) => [tip[0] + d * Math.cos(a) + off * Math.cos(side), tip[1] + d * Math.sin(a) + off * Math.sin(side)];
+    const [n0, n1] = [at(-1), at(bones[0].len * 0.45)];
+    ctx.strokeStyle = '#f3dccd'; ctx.lineWidth = 2.2 * K; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(X(n0[0]), Y(n0[1])); ctx.lineTo(X(n1[0]), Y(n1[1])); ctx.stroke();
+  }
+  ctx.restore();
+}
+/**
+ * The back of a hand seen from above, in millimetres around the middle of the palm, fingers pointing up before `turn`.
+ * `reach` is how much of the fingers shows, `thumb` its base and tip ([x0, y0, x1, y1]) or null.
+ */
+function handAbove(ctx, x, y, scale, turn, reach, thumb) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(scale, scale); ctx.lineCap = 'round';
+  const bars = [[8, 30, 95, 330, 56]]; // forearm
+  [0.9, 1, 0.95, 0.76].forEach((share, i) => bars.push([-30 + i * 20, -28, -30 + i * 20, -36 - reach * share, 16]));
+  if (thumb) bars.push([...thumb, 19]);
+  for (const [colour, trim] of [[COL.skinLine, 0], [COL.skin, 1.5]]) {
+    ctx.strokeStyle = ctx.fillStyle = colour;
+    for (const [x0, y0, x1, y1, w] of bars) { ctx.lineWidth = w - trim; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+    ctx.beginPath(); ctx.roundRect(-41 + trim / 2, -40 + trim / 2, 82 - trim, 88 - trim, 20); ctx.fill();
+  }
+  ctx.strokeStyle = COL.skinLine; ctx.lineWidth = 0.8; // knuckles and finger joints
+  [0.9, 1, 0.95, 0.76].forEach((share, i) => { for (const part of [0.02, 0.42, 0.72]) { const yy = -36 - reach * share * part; if (reach * share * (1 - part) > 8) { ctx.beginPath(); ctx.moveTo(-35 + i * 20, yy); ctx.lineTo(-25 + i * 20, yy); ctx.stroke(); } } });
   ctx.restore();
 }
 function arrow(ctx, x0, y0, x1, y1, colour) {
@@ -109,45 +151,44 @@ function tilePose(tilt) {
   return { s, at, slid: TILE.slope - TILE.room - s };
 }
 function drawTile(time) {
-  const canvas = $('tile'), ctx = canvas.getContext('2d'), K = 28;
+  const canvas = $('tile'), ctx = canvas.getContext('2d'), K = 14;
   const t = (time / 1000) % 11;
   let share = 0, lifted = 0, phase = 'at rest on the flat top';
-  if (t >= 1.5 && t < 4.5) { share = ease((t - 1.5) / 3); phase = 'the fingertip presses the edge'; }
+  if (t >= 1.5 && t < 4.5) { share = ease((t - 1.5) / 3); phase = 'the forefinger presses the edge'; }
   else if (t >= 4.5 && t < 6.5) { share = 1; phase = 'tipped: the thumb reaches the raised edge'; }
   else if (t >= 6.5 && t < 9) { share = 1; lifted = ease((t - 6.5) / 2.5); phase = 'pinched by two edges and lifted'; }
   else if (t >= 9) { share = 1; lifted = 1; phase = 'pinched by two edges and lifted'; }
-  const tilt = fullTilt * share, pose = tilePose(tilt), rise = lifted * 7;
-  const X = (x) => 40 + (x + 13) * K, Y = (z) => 490 - z * K;
+  const tilt = fullTilt * share, pose = tilePose(tilt), rise = lifted * 9;
+  const X = (x) => 760 + (x - W / 2) * K, Y = (z) => 560 - z * K;
   const poly = (pts, fill) => { ctx.fillStyle = fill; ctx.beginPath(); pts.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z)))); ctx.closePath(); ctx.fill(); };
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const rim = TILE.gap - 2 * TILE.room, d = TILE.drop, p = BOX.pocket, sl = TILE.slope;
-  // The tray: this pocket with its hill, and the start of a pocket on each side.
-  poly([[-13, -3.2], [-13, 0], [-rim - sl, 0], [-rim, -d], [-rim, p], [0, p], [0, -d], [sl, 0], [W - sl, 0], [W, -d], [W, p], [W + rim, p], [W + rim, -d], [W + rim + sl, 0], [W + 13, 0], [W + 13, -3.2]], COL.tray);
-  for (const [x0, x1] of [[-13, -rim - TILE.room], [W + rim + TILE.room, W + 13]]) { poly([[x0, 0], [x1, 0], [x1, 2], [x0, 2]], '#1f4f9c'); poly([[x0, 2], [x1, 2], [x1, 4], [x0, 4]], '#a8842b'); }
+  const rim = TILE.gap - 2 * TILE.room, d = TILE.drop, p = BOX.pocket, sl = TILE.slope, pitch = W + rim;
+  // The tray: five pockets in a row, each with its hill; the middle one holds the tile being taken.
+  const tray = [[-2 * pitch - 8, -3.2], [-2 * pitch - 8, p]];
+  for (let i = -2; i <= 2; i++) { const o = i * pitch; tray.push([o, p], [o, -d], [o + sl, 0], [o + W - sl, 0], [o + W, -d], [o + W, p]); }
+  tray.push([2 * pitch + W + 8, p], [2 * pitch + W + 8, -3.2]);
+  poly(tray, COL.tray);
+  for (const i of [-2, -1, 1, 2]) { const x0 = i * pitch + TILE.room, x1 = x0 + TILE.side; poly([[x0, 0], [x1, 0], [x1, 2], [x0, 2]], i % 2 ? '#1f4f9c' : '#a8842b'); poly([[x0, 2], [x1, 2], [x1, 4], [x0, 4]], i % 2 ? '#a8842b' : '#1f4f9c'); }
   const at = (along, up) => { const [x, z] = pose.at(along, up); return [x, z + rise]; };
   poly([at(0, 0), at(TILE.side, 0), at(TILE.side, 2), at(0, 2)], COL.azure);
   poly([at(0, 2), at(TILE.side, 2), at(TILE.side, 4), at(0, 4)], COL.or);
-  // Fingertip on the top face, 2.5 mm from the pressed edge; thumb on the far face.
+  // Forefinger on the top face, 2.5 mm from the pressed edge; thumb on the far face. Both belong to one hand above the tile.
   const press = 2.5, normal = [-Math.sin(tilt), Math.cos(tilt)];
-  if (t >= 0.8) {
-    const reach = t < 1.5 ? (1.5 - t) / 0.7 * 5 : 0;
-    const [px, pz] = at(press, 4);
-    finger(ctx, X(px + normal[0] * FINGER), Y(pz + normal[1] * FINGER + reach), -0.34, -0.94, FINGER * K, 420);
-    if (share > 0 && share < 1) arrow(ctx, X(px) + 70, Y(pz) - 330, X(px) + 70, Y(pz) - 230, COL.warn);
-  }
-  if (t >= 4.5) {
-    const come = t < 6.5 ? 1 - ease((t - 4.5) / 2) : 0;
-    const [fx, fz] = at(TILE.side, 2);
-    finger(ctx, X(fx + Math.cos(tilt) * FINGER + come * 9), Y(fz + Math.sin(tilt) * FINGER + come * 5), 0.8, -0.6, FINGER * K, 420);
-  }
+  const hover = t < 0.5 ? 9 : t < 1.5 ? (1.5 - t) * 9 : 0;
+  const [px, pz] = at(press, 4);
+  limb(ctx, X, Y, K, [px + normal[0] * FINGER, pz + normal[1] * FINGER + hover], [{ len: 22, w: 14, ang: 102 }, { len: 25, w: 15.5, ang: 70 }, { len: 42, w: 17, ang: 42 }], 1);
+  if (share > 0 && share < 1) arrow(ctx, X(px - 16), Y(pz + 30), X(px - 16), Y(pz + 20), COL.warn);
+  const come = t < 4.5 ? 1 : t < 6.5 ? 1 - ease((t - 4.5) / 2) : 0;
+  const [fx, fz] = at(TILE.side, 2);
+  limb(ctx, X, Y, K, [fx + Math.cos(tilt) * 8 + come * 12, fz + Math.sin(tilt) * 8 + come * 9 + hover], [{ len: 30, w: 16, ang: 62 }, { len: 38, w: 20, ang: 100 }], -1);
   const [, edge] = pose.at(TILE.side, 0);
   const clear = edge - BOX.tile;
   if (share === 1 && !lifted) {
-    ctx.setLineDash([8, 8]); ctx.strokeStyle = COL.muted; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(W - 6), Y(4)); ctx.lineTo(X(W + rim), Y(4)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.setLineDash([8, 8]); ctx.strokeStyle = COL.bone; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(W - 8), Y(4)); ctx.lineTo(X(W + rim + 2), Y(4)); ctx.stroke(); ctx.setLineDash([]);
   }
-  label(ctx, 'flat top', X(W / 2), Y(-2.2), COL.muted, 'center');
-  label(ctx, 'brow', X(sl), Y(-2.2), COL.muted, 'center');
-  label(ctx, 'neighbour', X(-8), Y(-2.2), COL.muted, 'center'); label(ctx, 'neighbour', X(W + 8.5), Y(-2.2), COL.muted, 'center');
+  label(ctx, 'tile being taken', X(W / 2), Y(-5.6), COL.muted, 'center');
+  label(ctx, 'neighbour', X(-pitch + W / 2), Y(-5.6), COL.muted, 'center'); label(ctx, 'neighbour', X(pitch + W / 2), Y(-5.6), COL.muted, 'center');
+  label(ctx, 'forefinger', X(-34), Y(34), COL.bone, 'left'); label(ctx, 'thumb', X(62), Y(34), COL.bone, 'left');
   // Turning moments about the brow: the tile's weight against the fingertip.
   const weightArm = (TILE.side / 2 - pose.s) * Math.cos(tilt) - 2 * Math.sin(tilt), pressArm = (pose.s - press) * Math.cos(tilt) + 4 * Math.sin(tilt);
   $('tile-phase').textContent = phase;
@@ -177,6 +218,11 @@ const along = (slope) => (slope + PLA.friction) / (1 - PLA.friction * slope);   
 const closeSlope = ARM.bump / (bumpZ[3] - bumpZ[2]);
 const openSlope = ARM.bump / (bumpZ[1] - bumpZ[0]);
 const pullAt = (up, slope, bumps = ARM.count) => bumps * stiffness * bend(up) * along(slope);
+/** Pull needed at one end of the lid when that end is lifted by `up` and the lid tilts about the other end: the two bumps of the end wall, then the nearer bumps of the two side walls, which rise less. */
+function endPull(up) {
+  const share = (BOX.half + ARM.at) / (2 * BOX.half);
+  return stiffness * along(openSlope) * (2 * bend(up) + 2 * bend(up * share) * share);
+}
 let holdForce = 0, unlatchWork = 0; // N, mJ
 for (let up = 0; up < 2; up += 0.01) { const f = pullAt(up, openSlope); if (f < holdForce) break; unlatchWork += f * 0.01; holdForce = f; }
 const lidHalf = BOX.half + BOX.clearance + BOX.wall, lipHalf = lidHalf + BOX.lipOut;
@@ -192,16 +238,14 @@ function drawSnap(time) {
   else if (t < 6) { up = 0; phase = 'closed, clicked in'; }
   else if (t < 11) { up = far * (t - 6) / 5; phase = 'opening: one hand holds the lip, the other lifts that end of the lid first'; dir = 1; }
   else { up = far; phase = 'open'; }
-  const push = bend(up), force = dir === 0 ? 0 : dir > 0 ? pullAt(up, openSlope, ARM.first) : pullAt(up, closeSlope);
+  const push = bend(up), force = dir === 0 ? 0 : dir > 0 ? endPull(up) : pullAt(up, closeSlope);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   // Left: the box from above.
   const S = 3.5, cx = 420, cy = 390, P = (x, y) => [cx + x * S, cy + y * S];
   const square = (half, corner, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(cx - half * S, cy - half * S, 2 * half * S, 2 * half * S, corner * S); ctx.fill(); };
-  label(ctx, 'From above', cx, 44, COL.muted, 'center');
-  if (dir > 0) { // fingers of the holding hand, under the tray
-    for (const y of [-12, 12]) { const [x0, y0] = P(-52, y); finger(ctx, x0, y0, -1, 0.12, FINGER * S, 330, 0.45); }
-  }
+  label(ctx, 'From above', 14, 44, COL.muted, 'left');
+  if (dir > 0) { const [x0, y0] = P(-lidHalf - 30, 6); handAbove(ctx, x0, y0, S, Math.PI / 2, 70, null); } // the holding hand: palm and fingers go under the tray
   square(lipHalf, 4, COL.tray);
   ctx.fillStyle = '#0d1216'; // the cuts that free the four arms
   for (let k = 0; k < 4; k++) for (const side of [-1, 1]) { ctx.save(); ctx.translate(cx, cy); ctx.rotate(k * Math.PI / 2); ctx.fillRect(lidHalf * S, (side * ARM.at - 7) * S, (BOX.lipOut + 0.5) * S, 14 * S); ctx.restore(); }
@@ -210,21 +254,18 @@ function drawSnap(time) {
   ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = up * 6; ctx.shadowOffsetY = up * 3;
   square(lidHalf, 3, COL.lid); ctx.restore();
   label(ctx, 'lid', cx - 250, cy - 230, COL.bone);
-  label(ctx, 'lip of the tray', cx, cy + lipHalf * S + 40, COL.muted, 'center');
+  label(ctx, 'lip of the tray', cx + 270, cy + lipHalf * S + 40, COL.muted, 'right');
   if (dir < 0) {
-    ctx.save(); ctx.globalAlpha = 0.9; ctx.fillStyle = COL.skin; ctx.strokeStyle = COL.skinLine; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(cx, cy, 42 * S, 48 * S, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
-    label(ctx, 'palm presses down', cx, cy + 8, '#5a3d2c', 'center');
+    const [x0, y0] = P(0, 14); handAbove(ctx, x0, y0, S, 0, 72, [-38, 16, -74, -14]);
+    label(ctx, 'press down', x0, y0 + 20, '#5a3d2c', 'center');
   }
   if (dir > 0) {
-    // Holding hand: thumb on the lip at the left side.
-    const [tx, ty] = P(-lidHalf - FINGER + 1.5, 0); finger(ctx, tx, ty, -1, 0.35, FINGER * S, 330);
-    label(ctx, 'thumb on the lip,', 14, cy + 250, COL.ok, 'left', 24); label(ctx, 'fingers under the tray', 14, cy + 282, COL.ok, 'left', 24);
-    // Lifting hand: over the lid, thumb on the near wall, fingers on the far wall.
-    const [hx, hy] = P(-42, 0);
-    for (const x of [-48, -30, -12]) { const [fx, fy] = P(x, -lidHalf - 2); finger(ctx, fx, fy, 0.1, 1, FINGER * S, 250); }
-    const [ux, uy] = P(-44, lidHalf + 2); finger(ctx, ux, uy, 0.25, -1, FINGER * S * 1.1, 230);
-    ctx.fillStyle = COL.skin; ctx.strokeStyle = COL.skinLine; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(hx + 20, hy, 40 * S, 44 * S, 0, 0, 7); ctx.fill(); ctx.stroke();
-    label(ctx, 'this hand grips', hx + 20, hy - 8, '#5a3d2c', 'center', 24); label(ctx, 'two walls, lifts', hx + 20, hy + 24, '#5a3d2c', 'center', 24); label(ctx, 'this end first', hx + 20, hy + 56, '#5a3d2c', 'center', 24);
+    // Holding hand: its thumb comes up onto the lip at the left side.
+    const [tx, ty] = P(-lidHalf - FINGER + 1.5, -16); finger(ctx, tx, ty, -0.75, -0.66, 8.5 * S, 30 * S);
+    label(ctx, 'thumb on the lip,', 14, 716, COL.ok, 'left', 24); label(ctx, 'fingers under the tray', 14, 746, COL.ok, 'left', 24);
+    // Lifting hand: over the lid, fingers on the far wall, thumb on the near wall.
+    const [hx, hy] = P(-34, 0); handAbove(ctx, hx, hy, S, 0, 43, [-30, 34, -36, lidHalf + 2]);
+    label(ctx, 'lifts this', hx, hy - 4, '#5a3d2c', 'center', 24); label(ctx, 'end first', hx, hy + 26, '#5a3d2c', 'center', 24);
   }
 
   // Right: a cut through one wall, enlarged.
