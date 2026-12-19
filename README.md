@@ -16,6 +16,8 @@ python3 -m http.server 4173
 
 Then open http://localhost:4173.
 
+After changing anything in `src/` or `style.css`, run `node scripts/stamp.mjs` before committing: it writes a version into `index.html`, so browsers do not mix a new page with scripts they cached earlier.
+
 ## Balance check
 
 ```bash
