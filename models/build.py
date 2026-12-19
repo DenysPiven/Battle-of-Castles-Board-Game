@@ -685,7 +685,7 @@ def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests, sp
             {'box': tests.translate((shift, -shift, 0))}]
     for name, solid in merge(laid).items():
         write_stl(folder / f'{name}.stl', solid)
-    # At a glance: a game in progress on the tray and the lid beside it; below them the tray and the lid turned over.
+    # At a glance: a finished game on the tray, so every tile is in view, and the lid beside it; below them the tray and the lid turned over.
     t, floor = FIT['tile_thickness'], FIT['floor']
     tray_height = floor + FIT['pocket_depth']
     crowns = {bin(tile['mask']).count('1'): tile['crowns'] for tile in tiles}
@@ -849,6 +849,7 @@ def main():
         cwd=ROOT, capture_output=True, text=True, check=True)
     boards = json.loads(dump.stdout)
     positions = json.loads(subprocess.run(['node', 'scripts/example-positions.mjs'], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+    finished = json.loads(subprocess.run(['node', 'scripts/example-positions.mjs', '--full'], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
     report = {}
     for variant, board in boards.items():
         if variant not in SIZES:
@@ -874,7 +875,7 @@ def main():
         write_stl(folder / 'fit-test.stl', strip)
         snap = snap_test(tray_solid, lid_parts)
         write_stl(folder / 'snap-test.stl', snap)
-        print_parts(OUT / '_preview' / f'{variant}-print', shape, variant, tray_parts, lid_parts, pieces, snap + strip.translate((0, -45, 0)), spots, tiles, positions[variant])
+        print_parts(OUT / '_preview' / f'{variant}-print', shape, variant, tray_parts, lid_parts, pieces, snap + strip.translate((0, -45, 0)), spots, tiles, finished[variant])
         write_3mf(folder / 'pieces.3mf', pieces)
         write_3mf(folder / 'lid.3mf', lid_parts)
         write_3mf(folder / 'lid-uk.3mf', lid(shape, board['pyramidRows'], 'uk'))
