@@ -3,8 +3,9 @@ import {
   applyMove, availableSlots, captures, isOver, legalCells, newGame, rotate, score, winner,
 } from './engine.js';
 import { chooseMove } from './bot.js';
+import { language, setLanguage, t, translateStatic } from './i18n.js';
 
-const NAMES = ['Azure', 'Or'];
+const playerName = (player) => t(`player${player}`);
 const COLORS = ['var(--azure)', 'var(--or)'];
 const BOT_DELAY_MS = 650;
 
@@ -112,7 +113,7 @@ function renderPyramid() {
         el.classList.add(isOpen ? 'open' : 'covered');
         el.classList.toggle('selected', selected === index);
         el.disabled = !isOpen || !humanTurn;
-        el.setAttribute('aria-label', `Tile with ${TILES[id].crowns} crowns${isOpen ? '' : ', covered'}`);
+        el.setAttribute('aria-label', t(isOpen ? 'slotLabel' : 'slotCovered', { crowns: TILES[id].crowns }));
         el.addEventListener('click', () => select(index));
       }
       el.style.zIndex = String(SLOTS[index].row);
@@ -126,9 +127,9 @@ function renderInfo() {
   const totals = score(game);
   const over = isOver(game);
   document.documentElement.style.setProperty('--turn', COLORS[game.turn]);
-  totals.forEach((t, player) => {
-    $(`total-${player}`).textContent = t.total;
-    $(`detail-${player}`).textContent = `${t.tiles} tiles + ${t.crowns} crowns`;
+  totals.forEach((total, player) => {
+    $(`total-${player}`).textContent = total.total;
+    $(`detail-${player}`).textContent = t('detail', { tiles: total.tiles, crowns: total.crowns });
     document.querySelector(`.score[data-player="${player}"]`).classList.toggle('active', over ? winner(game) === player : game.turn === player);
   });
 
@@ -137,14 +138,14 @@ function renderInfo() {
   if (over) {
     const w = winner(game);
     const tie = totals[0].total === totals[1].total;
-    status = `${NAMES[w]} wins ${totals[w].total}–${totals[1 - w].total}${tie ? ' on the tie rule' : ''}.`;
+    status = t(tie ? 'winsTie' : 'wins', { name: playerName(w), a: totals[w].total, b: totals[1 - w].total });
   } else if (botToMove()) {
-    status = `${NAMES[game.turn]} is thinking…`;
+    status = t('thinking', { name: playerName(game.turn) });
   } else {
-    status = `${NAMES[game.turn]} to move.`;
-    if (selected === null) hint = 'Pick an open tile from the bottom of the pyramid.';
-    else if (!legalCells(game).length) hint = 'No free square: click the tile again to discard it.';
-    else hint = 'Place it next to your colour. Scroll or press R to turn it.';
+    status = t('toMove', { name: playerName(game.turn) });
+    if (selected === null) hint = t('hintPick');
+    else if (!legalCells(game).length) hint = t('hintDiscard');
+    else hint = t('hintPlace');
   }
   $('status').textContent = status;
   $('hint').textContent = hint;
@@ -157,6 +158,10 @@ function renderInfo() {
 }
 
 function render() {
+  translateStatic();
+  for (const button of document.querySelectorAll('.lang button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.lang === language()));
+  }
   renderPyramid();
   renderBoard();
   renderInfo();
@@ -226,6 +231,9 @@ $('new').addEventListener('click', restart);
 $('undo').addEventListener('click', undo);
 $('rotate').addEventListener('click', () => turnTile(1));
 $('mode').addEventListener('change', restart);
+for (const button of document.querySelectorAll('.lang button')) {
+  button.addEventListener('click', () => { setLanguage(button.dataset.lang); render(); });
+}
 document.addEventListener('keydown', (event) => {
   if (event.target instanceof HTMLSelectElement) return;
   if (event.key === 'r' || event.key === 'R') turnTile(1);

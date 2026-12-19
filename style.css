@@ -22,7 +22,7 @@ body {
   background:
     radial-gradient(120% 90% at 50% 38%, #22303b 0%, #121a21 55%, var(--ink) 100%);
   color: var(--bone);
-  font: 500 16px/1.45 'Barlow Semi Condensed', sans-serif;
+  font: 500 16px/1.45 'Onest', sans-serif;
 }
 
 .table {
@@ -31,9 +31,32 @@ body {
   grid-template-columns: minmax(230px, 1fr) auto minmax(220px, 1fr);
   align-items: center;
   gap: clamp(16px, 2.4vw, 48px);
-  padding: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+  padding: max(64px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
     max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
 }
+
+.lang {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 10;
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.lang button {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  background: var(--slate);
+  color: var(--muted);
+  font: 600 14px 'Onest', sans-serif;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.lang button[aria-pressed='true'] { background: var(--bone); color: var(--ink); }
 
 .side { display: flex; flex-direction: column; gap: 18px; }
 .side-pyramid { align-items: center; }
@@ -41,7 +64,7 @@ body {
 
 .brand {
   margin: 0;
-  font: 700 clamp(34px, 4vw, 54px)/1 'Cinzel', serif;
+  font: 700 clamp(34px, 4vw, 54px)/1 'Cinzel', 'Forum', serif;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -159,8 +182,8 @@ body {
 .score[data-player='0'] { border-color: var(--azure); }
 .score[data-player='1'] { border-color: var(--or); }
 .score.active { opacity: 1; }
-.score-name { font: 500 18px 'Cinzel', serif; letter-spacing: 0.12em; text-transform: uppercase; }
-.score-total { font: 700 40px/1 'Cinzel', serif; }
+.score-name { font: 500 18px 'Cinzel', 'Forum', serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.score-total { font: 700 40px/1 'Cinzel', 'Forum', serif; }
 .score-detail { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
 
 .status { margin: 0; min-height: 2.9em; font-size: 18px; }
@@ -168,7 +191,7 @@ body {
 .controls { display: flex; flex-direction: column; gap: 12px; }
 .field { display: grid; gap: 4px; color: var(--muted); font-size: 14px; }
 select, .btn {
-  font: 500 16px 'Barlow Semi Condensed', sans-serif;
+  font: 500 16px 'Onest', sans-serif;
   color: var(--bone);
   background: var(--slate);
   border: 1px solid var(--line);
@@ -199,3 +222,6 @@ kbd { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); border-
 @media (prefers-reduced-motion: reduce) {
   .cell .tile, .slot { animation: none !important; transition: none !important; }
 }
+
+.field select { width: 100%; min-width: 0; }
+.side-info { min-width: 0; }

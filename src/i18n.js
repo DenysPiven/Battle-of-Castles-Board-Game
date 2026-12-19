@@ -1,0 +1,104 @@
+const STORAGE_KEY = 'crests-lang';
+
+const STRINGS = {
+  en: {
+    title: 'Crests — prototype',
+    brand: 'Crests',
+    player0: 'Azure',
+    player1: 'Or',
+    rotate: 'Rotate',
+    opponent: 'Opponent',
+    modeBot1: 'Bot plays Or (second)',
+    modeBot0: 'Bot plays Azure (first)',
+    modeHotseat: 'Two players, one screen',
+    bot: 'Bot',
+    levelSharp: 'Sharp',
+    levelGreedy: 'Greedy',
+    levelRandom: 'Random',
+    newGame: 'New game',
+    undo: 'Undo',
+    rules: 'Rules',
+    rule1: 'On your turn take any tile from the pyramid that no other tile covers.',
+    rule2: 'Place it, turned any way, on a free square next to a tile of your colour (not diagonally).',
+    rule3: "Each arrow pointing at an opponent's tile flips it to your colour, unless that tile has an arrow pointing back. Castles never flip.",
+    rule4: 'If you have no free square, the tile you take is discarded.',
+    rule5: 'When the pyramid is empty, count your tiles plus the crowns on them. Most points wins; Or wins a tie.',
+    detail: '{tiles} tiles + {crowns} crowns',
+    toMove: '{name} to move.',
+    thinking: '{name} is thinking…',
+    wins: '{name} wins {a}–{b}.',
+    winsTie: '{name} wins {a}–{b} on the tie rule.',
+    hintPick: 'Pick an open tile from the bottom of the pyramid.',
+    hintDiscard: 'No free square: click the tile again to discard it.',
+    hintPlace: 'Place it next to your colour. Scroll or press R to turn it.',
+    slotLabel: 'Tile, crowns: {crowns}',
+    slotCovered: 'Covered tile, crowns: {crowns}',
+    language: 'Language',
+  },
+  uk: {
+    title: 'Герби — прототип',
+    brand: 'Герби',
+    player0: 'Лазур',
+    player1: 'Золото',
+    rotate: 'Повернути',
+    opponent: 'Суперник',
+    modeBot1: 'Бот грає за Золото (другий)',
+    modeBot0: 'Бот грає за Лазур (перший)',
+    modeHotseat: 'Двоє гравців, один екран',
+    bot: 'Бот',
+    levelSharp: 'Сильний',
+    levelGreedy: 'Жадібний',
+    levelRandom: 'Випадковий',
+    newGame: 'Нова гра',
+    undo: 'Скасувати',
+    rules: 'Правила',
+    rule1: 'У свій хід візьми з піраміди будь-яку плитку, яку не накриває інша.',
+    rule2: 'Поклади її, повернувши як завгодно, на вільну клітинку поруч із плиткою свого кольору (не по діагоналі).',
+    rule3: 'Кожна стрілка, що вказує на плитку суперника, перевертає її на твій колір, якщо та плитка не має стрілки у відповідь. Замки не перевертаються.',
+    rule4: 'Якщо вільної клітинки для тебе немає, узята плитка скидається.',
+    rule5: 'Коли піраміда порожня, порахуй свої плитки та корони на них. Перемагає той, у кого більше очок; за нічиєї перемагає Золото.',
+    detail: 'плитки: {tiles} · корони: {crowns}',
+    toMove: 'Хід: {name}.',
+    thinking: '{name} думає…',
+    wins: 'Перемога: {name}, {a}–{b}.',
+    winsTie: 'Перемога: {name}, {a}–{b} за правилом нічиєї.',
+    hintPick: 'Обери відкриту плитку внизу піраміди.',
+    hintDiscard: 'Вільної клітинки немає: клацни плитку ще раз, щоб скинути її.',
+    hintPlace: 'Постав поруч зі своїм кольором. Колесо миші або R повертає плитку.',
+    slotLabel: 'Плитка, корони: {crowns}',
+    slotCovered: 'Накрита плитка, корони: {crowns}',
+    language: 'Мова',
+  },
+};
+
+export const LANGUAGES = Object.keys(STRINGS);
+
+function initialLanguage() {
+  let saved = null;
+  try { saved = localStorage.getItem(STORAGE_KEY); } catch { /* storage unavailable */ }
+  if (LANGUAGES.includes(saved)) return saved;
+  return navigator.language?.toLowerCase().startsWith('uk') ? 'uk' : 'en';
+}
+
+let current = initialLanguage();
+
+export const language = () => current;
+
+export function setLanguage(lang) {
+  if (!LANGUAGES.includes(lang)) return;
+  current = lang;
+  try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* storage unavailable */ }
+}
+
+export function t(key, params = {}) {
+  const template = STRINGS[current][key] ?? STRINGS.en[key] ?? key;
+  return template.replace(/\{(\w+)\}/g, (_, name) => params[name] ?? '');
+}
+
+/** Fills every element marked with data-i18n and updates document-level language attributes. */
+export function translateStatic() {
+  document.documentElement.lang = current;
+  document.title = t('title');
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-label]')) el.setAttribute('aria-label', t(el.dataset.i18nLabel));
+}

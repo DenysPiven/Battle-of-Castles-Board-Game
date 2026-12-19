@@ -6,18 +6,22 @@
   <title>Crests — prototype</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Forum&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="lang" role="group" data-i18n-label="language">
+    <button type="button" data-lang="en">EN</button>
+    <button type="button" data-lang="uk">УК</button>
+  </div>
   <main class="table">
     <section class="side side-pyramid" aria-label="Pyramid">
-      <h1 class="brand">Crests</h1>
+      <h1 class="brand" data-i18n="brand">Crests</h1>
       <p class="hint" id="hint"></p>
       <div class="pyramid" id="pyramid"></div>
       <div class="hand">
         <div class="hand-tile" id="hand-tile"></div>
-        <button class="btn" id="rotate" type="button">Rotate <kbd>R</kbd></button>
+        <button class="btn" id="rotate" type="button"><span data-i18n="rotate">Rotate</span> <kbd>R</kbd></button>
       </div>
     </section>
 
@@ -28,12 +32,12 @@
     <section class="side side-info" aria-label="Game">
       <div class="scores">
         <div class="score" data-player="1">
-          <span class="score-name">Or</span>
+          <span class="score-name" data-i18n="player1">Or</span>
           <span class="score-total" id="total-1">0</span>
           <span class="score-detail" id="detail-1"></span>
         </div>
         <div class="score" data-player="0">
-          <span class="score-name">Azure</span>
+          <span class="score-name" data-i18n="player0">Azure</span>
           <span class="score-total" id="total-0">0</span>
           <span class="score-detail" id="detail-0"></span>
         </div>
@@ -41,34 +45,34 @@
       <p class="status" id="status" aria-live="polite"></p>
       <div class="controls">
         <label class="field">
-          <span>Opponent</span>
+          <span data-i18n="opponent">Opponent</span>
           <select id="mode">
-            <option value="bot-1">Bot plays Or (second)</option>
-            <option value="bot-0">Bot plays Azure (first)</option>
-            <option value="hotseat">Two players, one screen</option>
+            <option value="bot-1" data-i18n="modeBot1">Bot plays Or (second)</option>
+            <option value="bot-0" data-i18n="modeBot0">Bot plays Azure (first)</option>
+            <option value="hotseat" data-i18n="modeHotseat">Two players, one screen</option>
           </select>
         </label>
         <label class="field">
-          <span>Bot</span>
+          <span data-i18n="bot">Bot</span>
           <select id="level">
-            <option value="2">Sharp</option>
-            <option value="1">Greedy</option>
-            <option value="0">Random</option>
+            <option value="2" data-i18n="levelSharp">Sharp</option>
+            <option value="1" data-i18n="levelGreedy">Greedy</option>
+            <option value="0" data-i18n="levelRandom">Random</option>
           </select>
         </label>
         <div class="buttons">
-          <button class="btn btn-main" id="new" type="button">New game</button>
-          <button class="btn" id="undo" type="button">Undo</button>
+          <button class="btn btn-main" id="new" type="button" data-i18n="newGame">New game</button>
+          <button class="btn" id="undo" type="button" data-i18n="undo">Undo</button>
         </div>
       </div>
       <details class="rules">
-        <summary>Rules</summary>
+        <summary data-i18n="rules">Rules</summary>
         <ol>
-          <li>On your turn take any tile from the pyramid that no other tile covers.</li>
-          <li>Place it, turned any way, on a free square next to a tile of your colour (not diagonally).</li>
-          <li>Each arrow pointing at an opponent's tile flips it to your colour, unless that tile has an arrow pointing back. Castles never flip.</li>
-          <li>If you have no free square, the tile you take is discarded.</li>
-          <li>When the pyramid is empty, count your tiles plus the crowns on them. Most points wins; Or wins a tie.</li>
+          <li data-i18n="rule1">On your turn take any tile from the pyramid that no other tile covers.</li>
+          <li data-i18n="rule2">Place it, turned any way, on a free square next to a tile of your colour (not diagonally).</li>
+          <li data-i18n="rule3">Each arrow pointing at an opponent's tile flips it to your colour, unless that tile has an arrow pointing back. Castles never flip.</li>
+          <li data-i18n="rule4">If you have no free square, the tile you take is discarded.</li>
+          <li data-i18n="rule5">When the pyramid is empty, count your tiles plus the crowns on them. Most points wins; Or wins a tie.</li>
         </ol>
       </details>
     </section>
