@@ -128,7 +128,7 @@ FIT = {
     'latch_slot': 0.8,       # the cut that frees it
     'latch_bump': 0.6,       # how far the bump stands out of the tray edge
     'lip': 1.2,              # height of the grip lip at the foot of the tray
-    'lip_out': 1.5,          # how far the lip stands out beyond the lid, for fingers to hold
+    'lip_out': 2.5,          # how far the lip stands out beyond the lid, for fingers to hold
     'lip_gap': 0.1,          # the lid skirt stops this far above the lip        # spacing between pieces on the print plate
 }
 
@@ -631,6 +631,8 @@ def latch():
     # The cut frees the arm from the rim and from the lip in front of it.
     free = unary_union([rectangle(inner - slot, y0, inner, y1 + slot), rectangle(inner - slot, y1, half + 5, y1 + slot),
                         rectangle(half, y0 - slot, half + 5, y1 + slot)])
+    # Round the ends of the cut, so the root of the arm has no sharp corner to crack from.
+    free = free.buffer(-0.3).buffer(0.3, 8)
     cut = extrude(free, tall + 0.02, -0.01)
     # Seen from the side: a gentle slope on top for closing, a steeper one below for opening.
     profile = Polygon([(half - 0.2, lip + 0.6), (half + bump, lip + 1.3), (half + bump, lip + 1.7), (half - 0.2, lip + 3.0)])
