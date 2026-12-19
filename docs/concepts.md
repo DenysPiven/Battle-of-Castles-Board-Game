@@ -1,0 +1,53 @@
+# Concepts
+
+All numbers are starting values for playtests.
+
+## A. Crests — tile draft and flipping (recommended)
+
+Players take tiles from a shared pyramid and place them on the board, flipping opponent tiles to their own colour.
+
+- Components: 5x5 board, 20 thick double-sided tiles (one side per house colour), 2 castle tiles. Each tile has 1-4 arrows in eight directions.
+- Setup: castles start in the centre of each player's home row. The 20 tiles form a pyramid in rows of 2-3-4-5-6, upper rows partly covering lower ones.
+- Turn: take any uncovered tile from the pyramid and place it on a free cell next to one of your tiles.
+- Capture: every adjacent opponent tile that an arrow of the new tile points at flips to your colour. A tile is protected if it has an arrow pointing back. Castles never flip.
+- End: the pyramid is empty (10 turns each). Most tiles of your colour wins; tiles with few arrows carry crowns worth extra points.
+- Tension: a strong tile uncovers the ones beneath it for the opponent; a weak tile gives crowns but is easy to flip.
+- Symmetry: same rules for both, second player wins ties. Optional: one unique tile per house.
+
+## B. Facets — dice as pieces
+
+A chess-like game where pieces are dice and the top face is stamina; dice are never rolled.
+
+- Components: 5x5 board, 5 large dice per player, one of them a king.
+- Setup: dice stand on the home row showing 3, king in the centre.
+- Turn, one of two: move a die in a straight line up to its value and reduce the value by 1; or rest — add 2 to one die (max 6).
+- Capture: land on an opponent die with a lower value; it is removed.
+- Win: capture the king or bring your king to the opponent's home row.
+
+## C. Lantern — one shared piece
+
+The lightest variant: both players move one shared piece and leave their stones behind it.
+
+- Components: 6x6 board, one heavy lantern, 18 glass stones per player.
+- Turn: move the lantern in a straight line (like a rook) through free cells, then put your stone on the cell it left.
+- Win: four of your stones in a row, or the opponent cannot move the lantern.
+
+## Comparison
+
+| Criterion | A. Crests | B. Facets | C. Lantern |
+|---|---|---|---|
+| Weight | 2.0 | 2.3 | 1.3 |
+| Play time | 20 min | 20-30 min | 10 min |
+| Chess-likeness | medium | high | low |
+| Table presence | high | medium | medium |
+| Replayability | high (new pyramid each game) | low (fixed start) | low |
+| Design risk | arrow/crown balance | long games, draws | first-move advantage, shallow |
+
+## Parked ideas
+
+- Area control with Slavic gods (in the vein of big asymmetric area-control games) — good, but too large for a first project.
+- Lighthouse keepers on a storm island, cooperative — liked, but not as a horror game.
+
+## Next step
+
+Browser prototype of the chosen variant for desktop: rules engine, hot-seat play for two, a simple bot for balance checks. 3D table and network play after the rules survive playtests.
