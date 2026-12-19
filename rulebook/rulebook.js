@@ -139,7 +139,7 @@ const pages = [
       <li>${L('Put the board between you. Azure sits at one edge, Gold at the opposite one.', 'Покладіть поле між собою. Лазур сідає з одного краю, Золото з протилежного.')}</li>
       <li>${L('Each player puts their castle on the middle square of the row nearest to them.', 'Кожен ставить свій замок на середню клітинку найближчого до себе ряду.')}</li>
       <li>${L('Shuffle the 20 tiles and build the pyramid next to the board. Lay a row of 2 tiles, then rows of 3, 4, 5 and 6, each new row overlapping the row before it by half a tile. Either side may face up.', 'Перемішайте 20 плиток і складіть біля поля піраміду. Покладіть ряд із 2 плиток, далі ряди з 3, 4, 5 і 6, щоразу накриваючи попередній ряд на пів плитки. Яким боком догори — неважливо.')}</li>
-      <li>${L('Azure moves first.', 'Першим ходить Лазур.')}</li>
+      <li>${L('Decide who moves first; in this booklet it is Azure.', 'Вирішіть, хто ходить першим; у цій книжці це Лазур.')}</li>
     </ol>
     <div class="figure">
       <div class="figure-col">${boardFigure(example.start)}<span class="caption">${L('The board at the start', 'Поле на початку гри')}</span></div>
@@ -225,7 +225,7 @@ const pages = [
     <ol class="steps">
       <li>${L('Count every tile of your colour on the board, your castle included.', 'Порахуй усі плитки свого кольору на полі разом із замком.')}</li>
       <li>${L('Add every diamond on those tiles.', 'Додай усі діаманти на цих плитках.')}</li>
-      <li>${L('The higher total wins. On a tie Gold wins, because Azure moved first.', 'Перемагає більша сума. За рівного рахунку перемагає Золото, бо Лазур ходив першим.')}</li>
+      <li>${L('The higher total wins. On a tie the second player wins, because the other moved first.', 'Перемагає більша сума. За рівного рахунку перемагає той, хто ходив другим, бо суперник ходив першим.')}</li>
     </ol>
     <div class="two">
       <div>

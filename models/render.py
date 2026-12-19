@@ -7,7 +7,7 @@ import bpy
 from mathutils import Vector
 
 OUT = Path(__file__).resolve().parent / 'out'
-COLOURS = {'box': (0.035, 0.04, 0.05), 'azure': (0.03, 0.15, 0.62), 'or': (0.76, 0.42, 0.03), 'light': (0.85, 0.80, 0.66), 'dark': (0.008, 0.01, 0.012), 'hint': (0.16, 0.19, 0.22)}
+COLOURS = {'box': (0.035, 0.04, 0.05), 'azure': (0.025, 0.16, 0.69), 'or': (0.77, 0.45, 0.04), 'light': (0.85, 0.80, 0.66), 'dark': (0.008, 0.01, 0.012), 'hint': (0.16, 0.19, 0.22)}
 
 
 def load(path):
@@ -62,6 +62,7 @@ for folder in sorted((OUT / '_preview').iterdir()):
     camera.data.clip_end = 5000
     scene.camera = camera
 
+    scene.view_settings.view_transform = 'Standard'  # the default film-like transform washes the plastic colours out
     scene.render.engine = 'CYCLES'
     scene.cycles.samples = 48
     scene.render.resolution_x, scene.render.resolution_y = 1700, 1560

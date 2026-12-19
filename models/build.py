@@ -47,7 +47,6 @@ BOTTOM = {
         'Every tile you place attacks along its arrows and turns enemy tiles to your colour.',
         'Strong tiles win ground. Weak tiles carry diamonds. Which will you take, and what will you leave for your rival?',
     ],
-    'picture': 'EXAMPLE OF PLAY',
     'facts': [
         '2 players  \u00b7  20 minutes  \u00b7  age 8+',
         'Inside: {tiles} two-colour tiles and 2 castles.',
@@ -68,7 +67,7 @@ MEMO = {
     'en': [
         '#SETUP',
         'Castles stand in the middle of two opposite edges. Shuffle the tiles and build a pyramid next to'
-        ' the box: rows of {rows}; every tile lies on two tiles of the next, wider row. Azure moves first.',
+        ' the box: rows of {rows}; every tile lies on two tiles of the next, wider row.',
         '#YOUR TURN',
         '1  Take any tile that no other tile covers.',
         '2  Place it your colour up, turned any way, on a free space sharing a side with your colour.',
@@ -77,12 +76,12 @@ MEMO = {
         'Castles never flip. If you cannot place the tile, discard it.',
         '#END OF THE GAME',
         'When the pyramid is gone, score 1 for each tile of your colour, castle included, and 1 for each'
-        ' diamond on them. Most points wins. Gold wins a tie.',
+        ' diamond on them. Most points wins. A tie goes to the second player.',
     ],
     'uk': [
         '#ПІДГОТОВКА',
         'Замки стоять посередині двох протилежних країв. Перемішай плитки й виклади поруч піраміду:'
-        ' ряди по {rows}; кожна плитка лежить на двох плитках наступного, ширшого ряду. Починає Лазур.',
+        ' ряди по {rows}; кожна плитка лежить на двох плитках наступного, ширшого ряду.',
         '#ТВІЙ ХІД',
         '1  Візьми плитку, яку не накриває жодна інша.',
         '2  Поклади її своїм кольором догори, повернувши як завгодно, на вільне місце впритул до свого кольору.',
@@ -91,7 +90,7 @@ MEMO = {
         'Замки не перевертаються. Якщо плитку нікуди покласти, вона скидається.',
         '#КІНЕЦЬ ГРИ',
         'Коли піраміда скінчилась, рахуй 1 очко за кожну плитку свого кольору разом із замком і 1 за кожну'
-        ' діамант на них. Нічия — перемагає Золото.',
+        ' діамант на них. Нічия — перемагає той, хто ходив другим.',
     ],
 }
 
@@ -382,7 +381,7 @@ def position_picture(shape, board, position, width):
             outline = affinity.scale(affinity.rotate(shape.outline, turn, origin=(0, 0)), k, k, origin=(0, 0))
             art = {'light': outline.difference(outline.buffer(-0.8))}
         arts.append(shift(art, x * k, y * k))
-    return captioned(combine(arts), BOTTOM['picture'])
+    return combine(arts)
 
 
 def bottom_art(shape, board, position):
@@ -416,8 +415,8 @@ def bottom_art(shape, board, position):
         affinity.translate(contact, left + width - contact_side, floor),
         flush(play_caption, floor + code_side - 6, False),
         flush(contact_caption, floor + code_side - 6, True),
-        line(BOTTOM['credits'][0], cap * 1.15, floor + code_side - 17),
-        line(BOTTOM['credits'][1], cap, floor + code_side - 26),
+        line(BOTTOM['credits'][0], cap * 1.15, floor + cap * 2.9),
+        line(BOTTOM['credits'][1], cap, floor + cap * 0.6),
     ])
     return combine([{'light': words}, picture])
 

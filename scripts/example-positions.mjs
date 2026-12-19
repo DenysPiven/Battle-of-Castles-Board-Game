@@ -1,5 +1,5 @@
 // Prints one mid-game position per board as JSON, for the picture on the box underside.
-// The games are played by the greedy bot from a fixed seed, so the output never changes.
+// The games are played by the greedy bot from fixed seeds, so the output never changes.
 import { VARIANTS, applyMove, isOver, newGame } from '../src/engine.js';
 import { chooseMove } from '../src/bot.js';
 
@@ -16,10 +16,15 @@ function seeded(seed) {
 const SHARE_PLAYED = 0.65;
 const out = {};
 for (const [id, variant] of Object.entries(VARIANTS)) {
-  const rng = seeded(7);
-  let state = newGame(rng, variant);
   const turns = Math.round(variant.tiles.length * SHARE_PLAYED);
-  for (let i = 0; i < turns && !isOver(state); i++) state = applyMove(state, chooseMove(state, 1, rng));
-  out[id] = state.board.map((tile) => tile && { owner: tile.owner, mask: tile.mask, castle: tile.castle });
+  // The first seed whose position shows both colours about equally and has every played tile on the board.
+  for (let seed = 1; !out[id]; seed++) {
+    const rng = seeded(seed);
+    let state = newGame(rng, variant);
+    for (let i = 0; i < turns && !isOver(state); i++) state = applyMove(state, chooseMove(state, 1, rng));
+    const count = (owner) => state.board.filter((tile) => tile?.owner === owner).length;
+    if (Math.abs(count(0) - count(1)) > 1 || count(0) + count(1) < turns + 2) continue;
+    out[id] = state.board.map((tile) => tile && { owner: tile.owner, mask: tile.mask, castle: tile.castle });
+  }
 }
 console.log(JSON.stringify(out));
