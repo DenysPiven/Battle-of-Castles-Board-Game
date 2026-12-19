@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Battle of Castles — how the box works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #0d1216; --bone: #e8e0cc; --muted: #8d9aa5; --line: #2a3742; --azure: #2c6fd8; --or: #e3b23a; --box: #3a3f47; --warn: #e0563f; --ok: #6fbf73; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(120% 90% at 50% 20%, #22303b 0%, #121a21 55%, var(--ink) 100%); color: var(--bone);
+    font: 500 16px/1.5 'Onest', sans-serif; padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font: 700 26px/1.2 'Cinzel', serif; letter-spacing: 0.06em; margin: 0 0 6px; }
+  h2 { font: 500 19px/1.3 'Cinzel', serif; letter-spacing: 0.08em; margin: 40px 0 4px; }
+  p { margin: 6px 0; color: #c3ccd3; }
+  .lead { color: var(--muted); }
+  canvas { display: block; width: 100%; height: auto; margin: 12px 0 6px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .read { display: flex; flex-wrap: wrap; gap: 6px 22px; font-variant-numeric: tabular-nums; }
+  .read b { font-weight: 600; color: var(--bone); }
+  .read span { color: var(--muted); }
+  label { display: block; margin-top: 12px; color: var(--muted); }
+  input[type=range] { width: 100%; height: 36px; accent-color: var(--or); }
+  .verdict { font-weight: 600; }
+  ul { margin: 6px 0; padding-left: 20px; color: #c3ccd3; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How the box works</h1>
+  <p class="lead">Side views cut through the box, drawn to scale. Every number is calculated from the model in <code>models/build.py</code>; nothing here has been tried in plastic yet.</p>
+
+  <h2>1. The lid snaps on and comes off</h2>
+  <p>In the middle of each of the four sides the tray rim has a springy arm with a bump. The lid skirt pushes the bump in on the way down, then the bump clicks into a groove. To open, hold the lip at the foot of the tray and pull the lid up.</p>
+  <canvas id="snap" width="1520" height="640"></canvas>
+  <div class="read"><span>Now: <b id="snap-phase"></b></span><span>Arm bent in: <b id="snap-bend"></b></span><span>Force on the lid: <b id="snap-force"></b></span></div>
+
+  <h2>2. Shaken or thrown</h2>
+  <p>A jolt pulls the lid off with a force equal to its mass times the acceleration. The four bumps hold until that force passes what they can resist.</p>
+  <canvas id="shake" width="1520" height="460"></canvas>
+  <label>Jolt: <b id="shake-g"></b> <input id="shake-range" type="range" min="1" max="60" value="8"></label>
+  <div class="read"><span>Force trying to pull the lid off: <b id="shake-pull"></b></span><span>The snap holds: <b id="shake-hold"></b></span><span class="verdict" id="shake-verdict"></span></div>
+  <ul>
+    <li>Carried in a bag, shaken, tossed onto a sofa: a few g up to about 10 g. The lid stays on.</li>
+    <li>Dropped flat on either face: the parts are pressed together, not apart. The lid stays on.</li>
+    <li>Dropped from height on a corner onto a hard floor: the jolt can pass 100 g for an instant and the lid may spring off. No snap of this kind survives that; a firmer bump only raises the limit.</li>
+  </ul>
+
+  <h2>3. Tipping a tile out without nails</h2>
+  <p>The floor of every pocket is a low hill: a flat top with a slope to the walls on all four sides. Press any edge or corner and the opposite one rises above the neighbours.</p>
+  <canvas id="tile" width="1520" height="560"></canvas>
+  <div class="read"><span>Now: <b id="tile-phase"></b></span><span>Tilt: <b id="tile-tilt"></b></span><span>Free edge above the neighbour: <b id="tile-clear"></b></span><span>Press needed: <b id="tile-press"></b></span></div>
+</main>
+
+<script>
+// All lengths in millimetres, as in models/build.py.
+const BOX = { half: 75, clearance: 0.15, wall: 1.6, lidTop: 2.0, height: 9.3, floor: 3.0, pocket: 1.6, tile: 4.0, lip: 1.2, lipOut: 1.5, lipGap: 0.1 };
+const ARM = { length: 12, thick: 1.4, slot: 0.8, bump: 0.6, tall: 4.6 };
+const TILE = { side: 25, gap: 4, slope: 4, drop: 1.5 };
+const PLA = { modulus: 2300, friction: 0.3, density: 1.24, fill: 0.6 }; // MPa, -, g/cm3, share of solid plastic
+const G = 9.81;
+const COL = { box: '#3a3f47', boxLight: '#4a515b', tray: '#30353c', azure: '#2c6fd8', or: '#e3b23a', skin: '#e2b79a', skinLine: '#b98b6e', bone: '#e8e0cc', muted: '#8d9aa5', warn: '#e0563f', ok: '#6fbf73' };
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (t) => t * t * (3 - 2 * t);
+const lerp = (xs, ys, x) => { // piecewise linear
+  if (x <= xs[0]) return ys[0];
+  for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
+  return ys[ys.length - 1];
+};
+
+// ---- Snap: geometry and forces ----
+const lip = BOX.lip;
+const bumpZ = [lip + 0.6, lip + 1.3, lip + 1.7, lip + 3.0];
+const bumpOut = (z) => (z < bumpZ[0] || z > bumpZ[3] ? 0 : lerp(bumpZ, [0, ARM.bump, ARM.bump, 0], z));
+const deep = BOX.clearance + ARM.bump + 0.1;
+const grooveZ = [lip + 0.3, lip + 1.1, lip + 1.9, lip + 3.3];
+const skirtFoot = lip + BOX.lipGap;
+// Inner face of the lid skirt at height z of the closed box, measured out from the tray edge.
+const skirtIn = (z) => (z < skirtFoot ? Infinity : BOX.clearance + (z < grooveZ[0] || z > grooveZ[3] ? 0 : lerp(grooveZ, [0, deep - BOX.clearance, deep - BOX.clearance, 0], z)));
+/** How far the bump is pushed in when the lid is lifted by `up`. */
+function bend(up) {
+  let most = 0;
+  for (let z = bumpZ[0]; z <= bumpZ[3]; z += 0.02) most = Math.max(most, bumpOut(z) - skirtIn(z - up));
+  return most;
+}
+const stiffness = PLA.modulus * ARM.tall * ARM.thick ** 3 / (4 * ARM.length ** 3); // N per mm, one arm, load at its end
+const along = (slope) => (slope + PLA.friction) / (1 - PLA.friction * slope);      // share of the side force felt along the travel
+const closeSlope = ARM.bump / (bumpZ[3] - bumpZ[2]);
+const openSlope = ARM.bump / (bumpZ[1] - bumpZ[0]);
+const peakBend = ARM.bump - BOX.clearance;
+const holdForce = 4 * stiffness * peakBend * along(openSlope);
+const closeForce = 4 * stiffness * peakBend * along(closeSlope);
+const lidVolume = (2 * (BOX.half + BOX.clearance + BOX.wall)) ** 2 * BOX.lidTop + 4 * 2 * BOX.half * BOX.wall * (BOX.height - BOX.lidTop - lip);
+const lidMass = lidVolume / 1000 * PLA.density * PLA.fill; // grams
+
+function finger(ctx, x, y, angle, length, width) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  ctx.fillStyle = COL.skin; ctx.strokeStyle = COL.skinLine; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(-width / 2, -length, width, length, width / 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f1d5c2'; ctx.beginPath(); ctx.roundRect(-width * 0.3, -width * 0.75, width * 0.6, width * 0.5, width * 0.2); ctx.fill();
+  ctx.restore();
+}
+function arrow(ctx, x0, y0, x1, y1, colour) {
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  ctx.strokeStyle = ctx.fillStyle = colour; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - 22 * Math.cos(a - 0.4), y1 - 22 * Math.sin(a - 0.4)); ctx.lineTo(x1 - 22 * Math.cos(a + 0.4), y1 - 22 * Math.sin(a + 0.4)); ctx.fill();
+}
+function label(ctx, text, x, y, colour = COL.bone, align = 'left') {
+  ctx.fillStyle = colour; ctx.font = "500 26px Onest, sans-serif"; ctx.textAlign = align; ctx.fillText(text, x, y);
+}
+
+function drawSnap(time) {
+  const canvas = $('snap'), ctx = canvas.getContext('2d'), K = 46; // pixels per millimetre
+  const cycle = 9, t = (time / 1000) % cycle;
+  // closing 0-2.5, resting 2.5-4, opening 4-7, apart 7-9
+  let up, phase, dir;
+  const far = 5.2;
+  if (t < 2.5) { up = far * (1 - ease(t / 2.5)); phase = 'closing'; dir = -1; }
+  else if (t < 4) { up = 0; phase = 'closed, clicked in'; dir = 0; }
+  else if (t < 7) { up = far * ease((t - 4) / 3); phase = 'opening by hand'; dir = 1; }
+  else { up = far; phase = 'open'; dir = 0; }
+  const push = bend(up);
+  const force = dir === 0 ? 0 : 4 * stiffness * push * along(dir > 0 ? openSlope : closeSlope);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const X = (x) => 120 + (x + 15) * K; // x measured out from the tray edge
+  const Y = (z) => 580 - z * K;
+  const poly = (pts, fill) => { ctx.fillStyle = fill; ctx.beginPath(); pts.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z)))); ctx.closePath(); ctx.fill(); };
+  // table
+  ctx.fillStyle = '#1b242c'; ctx.fillRect(0, Y(0), canvas.width, 80);
+  // tray body with a pocket and a tile, then the lip
+  const top = BOX.floor + BOX.pocket, inner = -ARM.thick - ARM.slot;
+  poly([[-15, 0], [inner, 0], [inner, top], [-3.5, top], [-3.5, BOX.floor], [-15, BOX.floor]], COL.tray);
+  poly([[-15, BOX.floor], [-3.7, BOX.floor], [-3.7, BOX.floor + BOX.tile / 2], [-15, BOX.floor + BOX.tile / 2]], COL.azure);
+  poly([[-15, BOX.floor + BOX.tile / 2], [-3.7, BOX.floor + BOX.tile / 2], [-3.7, BOX.floor + BOX.tile], [-15, BOX.floor + BOX.tile]], COL.or);
+  poly([[inner, 0], [BOX.clearance + BOX.wall + BOX.lipOut, 0], [BOX.clearance + BOX.wall + BOX.lipOut, lip], [0.25, lip], [0.25, 0.25], [inner, 0.25]], COL.tray);
+  // the spring arm with its bump, pushed in by `push`
+  const s = -push;
+  const armPts = [[s - ARM.thick, 0.4], [s, 0.4]];
+  for (let z = bumpZ[0]; z <= bumpZ[3] + 0.001; z += 0.1) armPts.push([s + bumpOut(z), z]);
+  armPts.push([s, top], [s - ARM.thick, top]);
+  poly(armPts, COL.boxLight);
+  // the lid: top plate and skirt with its groove, lifted by `up`
+  const lidPts = [[-15, BOX.height + up], [BOX.clearance + BOX.wall, BOX.height + up], [BOX.clearance + BOX.wall, skirtFoot + up]];
+  for (let z = skirtFoot; z <= BOX.height - BOX.lidTop + 0.001; z += 0.1) lidPts.push([skirtIn(z), z + up]);
+  lidPts.push([BOX.clearance, BOX.height - BOX.lidTop + up], [-15, BOX.height - BOX.lidTop + up]);
+  poly(lidPts, COL.box);
+  // hands
+  if (phase === 'opening by hand') {
+    finger(ctx, X(BOX.clearance + BOX.wall + 0.9), Y(lip) - 2, 1.15, 330, 80);        // thumb holds the lip down
+    finger(ctx, X(BOX.clearance + BOX.wall) + 2, Y(6.4 + up), 1.05, 330, 80);          // finger pulls the lid up by its side
+    arrow(ctx, X(10.5), Y(8.2 + up), X(10.5), Y(11 + up), COL.warn);
+    arrow(ctx, X(10.5), Y(2.6), X(10.5), Y(0.4), COL.ok);
+    label(ctx, 'pull the lid', X(11), Y(9.4 + up), COL.warn);
+    label(ctx, 'hold the lip', X(11), Y(1.3), COL.ok);
+  } else if (phase === 'closing') {
+    finger(ctx, X(-7), Y(BOX.height + up) - 2, 0, 300, 86);
+    arrow(ctx, X(-11.5), Y(BOX.height + up + 3.2), X(-11.5), Y(BOX.height + up + 0.5), COL.ok);
+  }
+  if (push > 0.02) { arrow(ctx, X(4.2), Y(3.5 + (dir > 0 ? 0.4 : 0)), X(1.4), Y(3.2 + (dir > 0 ? 0.4 : 0)), COL.bone); }
+  label(ctx, 'lid', X(-14.5), Y(BOX.height + up - 1.3));
+  label(ctx, 'tray', X(-14.5), Y(1.2));
+  label(ctx, 'spring arm with bump', X(-6), Y(-0.9), COL.muted);
+  $('snap-phase').textContent = phase;
+  $('snap-bend').textContent = `${push.toFixed(2)} mm`;
+  $('snap-force').textContent = force < 0.05 ? '0' : `${force.toFixed(1)} N ≈ ${(force / G).toFixed(1)} kg`;
+}
+
+function drawShake(time) {
+  const canvas = $('shake'), ctx = canvas.getContext('2d'), K = 7.4;
+  const jolt = Number($('shake-range').value);
+  const pull = lidMass / 1000 * G * jolt;
+  const holds = pull <= holdForce;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const t = time / 1000, swing = Math.sin(t * 9) * Math.min(60, 6 + jolt * 1.6);
+  const cx = canvas.width / 2, base = 330 + swing;
+  const lift = holds ? 0 : Math.abs(Math.sin(t * 4.5)) * (30 + jolt * 1.5);
+  const w = 2 * (BOX.half + BOX.clearance + BOX.wall) * K, lipW = w + 2 * BOX.lipOut * K;
+  ctx.fillStyle = COL.tray; ctx.fillRect(cx - lipW / 2, base - lip * K, lipW, lip * K);
+  ctx.fillRect(cx - BOX.half * K, base - 4.6 * K, 2 * BOX.half * K, 4.6 * K);
+  for (let i = 0; i < 5; i++) { ctx.fillStyle = i % 2 ? COL.azure : COL.or; ctx.fillRect(cx - 68 * K + i * 29 * K, base - 7 * K, 25 * K, 4 * K); }
+  ctx.fillStyle = COL.box; ctx.fillRect(cx - w / 2, base - BOX.height * K - lift, w, (BOX.height - lip - 0.1) * K);
+  ctx.fillStyle = '#1b242c'; ctx.fillRect(0, 420, canvas.width, 40);
+  arrow(ctx, cx, base - BOX.height * K - lift - 12, cx, base - BOX.height * K - lift - 12 - Math.min(170, 14 + pull * 9), holds ? COL.ok : COL.warn);
+  label(ctx, `${pull.toFixed(1)} N on the lid`, cx + 24, base - BOX.height * K - lift - 60, holds ? COL.ok : COL.warn);
+  $('shake-g').textContent = `${jolt} g`;
+  $('shake-pull').textContent = `${pull.toFixed(1)} N`;
+  $('shake-hold').textContent = `up to ${holdForce.toFixed(1)} N (${Math.floor(holdForce / (lidMass / 1000 * G))} g)`;
+  $('shake-verdict').textContent = holds ? 'Stays closed' : 'Springs open';
+  $('shake-verdict').style.color = holds ? COL.ok : COL.warn;
+}
+
+// ---- Tile on its hill ----
+const tileMass = TILE.side ** 2 * BOX.tile / 1000 * PLA.density * PLA.fill;
+const fullTilt = Math.atan2(TILE.drop, TILE.slope);
+function drawTile(time) {
+  const canvas = $('tile'), ctx = canvas.getContext('2d'), K = 30;
+  const cycle = 8, t = (time / 1000) % cycle;
+  let share, phase, lifted = 0;
+  if (t < 1.5) { share = 0; phase = 'at rest on the flat top'; }
+  else if (t < 3.5) { share = ease((t - 1.5) / 2); phase = 'pressing the edge'; }
+  else if (t < 5) { share = 1; phase = 'tipped: the other edge is free'; }
+  else if (t < 7) { share = 1; lifted = ease((t - 5) / 2); phase = 'taken by the raised edge'; }
+  else { share = 0; phase = 'at rest on the flat top'; }
+  const tilt = fullTilt * share + lifted * 0.5;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const X = (x) => 310 + x * K, Y = (z) => 400 - z * K;
+  const poly = (pts, fill) => { ctx.fillStyle = fill; ctx.beginPath(); pts.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Y(z)) : ctx.moveTo(X(x), Y(z)))); ctx.closePath(); ctx.fill(); };
+  const S = TILE.side, c = 0.2, gap = TILE.gap;
+  poly([[-gap - 9, -3], [-gap - 9, BOX.pocket], [-c, BOX.pocket], [-c, -TILE.drop], [0, -TILE.drop], [TILE.slope, 0], [S - TILE.slope, 0], [S, -TILE.drop], [S + c, -TILE.drop], [S + c, BOX.pocket], [S + gap + 9, BOX.pocket], [S + gap + 9, -3]], COL.tray);
+  for (const x0 of [-gap - 9, S + gap]) { poly([[x0, 0], [x0 + 9, 0], [x0 + 9, 2], [x0, 2]], '#1f4f9c'); poly([[x0, 2], [x0 + 9, 2], [x0 + 9, 4], [x0, 4]], '#a8842b'); }
+  const px = TILE.slope, lx = lifted * 1.5, lz = lifted * 6;
+  const rot = (x, z) => [px + (x - px) * Math.cos(tilt) - z * Math.sin(tilt) + lx, (x - px) * Math.sin(tilt) + z * Math.cos(tilt) + lz];
+  poly([rot(0, 0), rot(S, 0), rot(S, 2), rot(0, 2)], COL.azure);
+  poly([rot(0, 2), rot(S, 2), rot(S, 4), rot(0, 4)], COL.or);
+  const [fx, fz] = rot(1.4, 4);
+  if (share > 0 && lifted < 1) { finger(ctx, X(fx), Y(fz) - 2, -0.25, 240, 92); arrow(ctx, X(fx) - 80, Y(fz) - 150, X(fx) - 80, Y(fz) - 60, COL.warn); }
+  if (lifted > 0) { const [gx, gz] = rot(S - 1, 0); finger(ctx, X(gx) + 26, Y(gz) + 34, 2.2, 240, 92); const [hx, hz] = rot(S - 1.5, 4); finger(ctx, X(hx) + 6, Y(hz) - 2, 0.5, 240, 92); }
+  const [ex, ez] = rot(S, 0);
+  const clear = ez - BOX.tile;
+  if (share === 1 && !lifted) { ctx.setLineDash([8, 8]); ctx.strokeStyle = COL.muted; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(S - 4), Y(4)); ctx.lineTo(X(S + gap + 9), Y(4)); ctx.stroke(); ctx.setLineDash([]);
+    label(ctx, `${clear.toFixed(1)} mm clear`, X(S + 1.5), Y(ez + 1.2)); }
+  label(ctx, 'flat top', X(S / 2), Y(-1.6), COL.muted, 'center');
+  label(ctx, 'slope', X(1.6), Y(-2.3), COL.muted, 'center'); label(ctx, 'slope', X(S - 1.6), Y(-2.3), COL.muted, 'center');
+  $('tile-phase').textContent = phase;
+  $('tile-tilt').textContent = `${(tilt * 180 / Math.PI).toFixed(0)}°`;
+  $('tile-clear').textContent = lifted ? 'in the hand' : `${Math.max(0, clear).toFixed(1)} mm`;
+  $('tile-press').textContent = `${(tileMass * (S / 2 - TILE.slope) / TILE.slope).toFixed(0)} g`;
+}
+
+function frame(time) { drawSnap(time); drawShake(time); drawTile(time); requestAnimationFrame(frame); }
+document.fonts.ready.then(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>

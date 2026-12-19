@@ -17,20 +17,20 @@
     "parts": {
       "tray": {
         "size_mm": [
-          151.2,
-          150.0,
+          156.5,
+          156.5,
           4.6
         ],
-        "volume_cm3": 70.8,
+        "volume_cm3": 73.0,
         "status": "No error"
       },
       "lid": {
         "size_mm": [
           153.5,
           153.5,
-          9.3
+          8.0
         ],
-        "volume_cm3": 53.9,
+        "volume_cm3": 52.8,
         "status": "No error"
       },
       "pieces plate": {
@@ -68,20 +68,20 @@
     "parts": {
       "tray": {
         "size_mm": [
-          151.2,
-          150.0,
+          156.5,
+          156.5,
           4.6
         ],
-        "volume_cm3": 81.8,
+        "volume_cm3": 83.9,
         "status": "No error"
       },
       "lid": {
         "size_mm": [
           153.5,
           153.5,
-          9.3
+          8.0
         ],
-        "volume_cm3": 53.9,
+        "volume_cm3": 52.8,
         "status": "No error"
       },
       "pieces plate": {
@@ -119,20 +119,20 @@
     "parts": {
       "tray": {
         "size_mm": [
-          151.2,
-          150.0,
+          156.5,
+          156.5,
           4.6
         ],
-        "volume_cm3": 83.7,
+        "volume_cm3": 85.8,
         "status": "No error"
       },
       "lid": {
         "size_mm": [
           153.5,
           153.5,
-          9.3
+          8.0
         ],
-        "volume_cm3": 53.9,
+        "volume_cm3": 52.8,
         "status": "No error"
       },
       "pieces plate": {

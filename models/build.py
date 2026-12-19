@@ -120,15 +120,16 @@ FIT = {
     'lid_headroom': 0.3,     # spare gap under the lid
     'corner': 1.8,           # corner rounding of square tiles
     'plate_gap': 3.0,
-    # Snap that keeps the lid on: springy arms cut into the tray rim, each with a bump that clicks into a
-    # groove inside the lid skirt. Two arms on each of two opposite sides; finger notches on the other two.
+    # Snap that keeps the lid on: one springy arm cut into the middle of each side of the tray rim, with a bump
+    # that clicks into a groove inside the lid skirt. The tray has a low lip all round that the lid stops on:
+    # hold the box by the lip and pull the lid up.
     'latch_arm': 12.0,       # length of a spring arm
     'latch_thick': 1.4,      # its thickness, measured in from the tray edge
     'latch_slot': 0.8,       # the cut that frees it
     'latch_bump': 0.6,       # how far the bump stands out of the tray edge
-    'latch_at': 0.3,         # centre of an arm along its side, as a share of the box side from the middle
-    'notch_width': 22.0,     # finger notch in the lid skirt: shows the tray edge to hold while the lid is pulled
-    'notch_height': 3.0,        # spacing between pieces on the print plate
+    'lip': 1.2,              # height of the grip lip at the foot of the tray
+    'lip_out': 1.5,          # how far the lip stands out beyond the lid, for fingers to hold
+    'lip_gap': 0.1,          # the lid skirt stops this far above the lip        # spacing between pieces on the print plate
 }
 
 # The lettering and pictures on the lid and under the tray are drawn for a box of this side, then scaled.
@@ -611,37 +612,43 @@ def prism_along_y(profile, y0, y1):
     return extrude(profile, y1 - y0).rotate((90, 0, 0)).translate((0, y1, 0))
 
 
+def lid_outline(grow=0.0):
+    f = FIT
+    reach = f['lid_clearance'] + grow
+    return rounded_square(f['box_side'] + 2 * reach, f['box_corner'] + reach)
+
+
 def latch():
     """Snap between tray and lid, in the closed box's own coordinates (tray bottom at z = 0).
 
-    Returns (cuts in the tray, bumps added to it, grooves cut in the lid, finger notches cut in the lid).
+    Returns (the grip lip added to the tray, cuts in the tray, bumps added to it, grooves cut in the lid).
     """
     f = FIT
-    half, arm, thick, slot, bump = f['box_side'] / 2, f['latch_arm'], f['latch_thick'], f['latch_slot'], f['latch_bump']
+    half, arm, thick, slot, bump, lip = f['box_side'] / 2, f['latch_arm'], f['latch_thick'], f['latch_slot'], f['latch_bump'], f['lip']
     tall = f['floor'] + f['pocket_depth']
     inner = half - thick
-    cuts, bumps, grooves = [], [], []
-    for centre in (f['latch_at'] * f['box_side'], -f['latch_at'] * f['box_side']):
-        y0, y1 = centre - arm / 2, centre + arm / 2  # the arm is fixed at y0 and free at y1
-        free = unary_union([rectangle(inner - slot, y0, inner, y1 + slot), rectangle(inner - slot, y1, half + 1, y1 + slot)])
-        cuts.append(extrude(free, tall + 0.02, -0.01))
-        # Seen from the side: a gentle slope on top for closing, a steeper one below for opening.
-        profile = Polygon([(half - 0.2, 1.0), (half + bump, 1.8), (half + bump, 2.2), (half - 0.2, 3.4)])
-        bumps.append(prism_along_y(profile, y1 - 4.0, y1 - 0.4))
-        room = Polygon([(half, 0.7), (half + f['lid_clearance'] + bump + 0.1, 1.6), (half + f['lid_clearance'] + bump + 0.1, 2.4), (half, 3.7)])
-        grooves.append(prism_along_y(room, y1 - 4.6, y1 + 0.2))
-    turn = lambda solids: join(solids) + join(solids).rotate((0, 0, 180))
-    w, h = f['notch_width'], f['notch_height']
-    notch = extrude(rectangle(-w / 2, half - 1, w / 2, half + 4).buffer(0), h + 0.01, -0.01)
-    return turn(cuts), turn(bumps), turn(grooves), notch + notch.rotate((0, 0, 180))
+    y0, y1 = -arm / 2, arm / 2  # the arm is fixed at y0 and free at y1
+    # The cut frees the arm from the rim and from the lip in front of it.
+    free = unary_union([rectangle(inner - slot, y0, inner, y1 + slot), rectangle(inner - slot, y1, half + 5, y1 + slot),
+                        rectangle(half, y0 - slot, half + 5, y1 + slot)])
+    cut = extrude(free, tall + 0.02, -0.01)
+    # Seen from the side: a gentle slope on top for closing, a steeper one below for opening.
+    profile = Polygon([(half - 0.2, lip + 0.6), (half + bump, lip + 1.3), (half + bump, lip + 1.7), (half - 0.2, lip + 3.0)])
+    knob = prism_along_y(profile, y1 - 4.0, y1 - 0.4)
+    deep = f['lid_clearance'] + bump + 0.1
+    room = Polygon([(half, lip + 0.3), (half + deep, lip + 1.1), (half + deep, lip + 1.9), (half, lip + 3.3)])
+    groove = prism_along_y(room, y1 - 4.6, y1 + 0.2)
+    around = lambda solid: join([solid.rotate((0, 0, turn)) for turn in (0, 90, 180, 270)])
+    grip = extrude(lid_outline(f['lid_wall'] + f['lip_out']), lip)
+    return grip, around(cut), around(knob), around(groove)
 
 
 def tray(variant, board, shape):
     spots = cells(variant, board)
     outline = rounded_square(FIT['box_side'], FIT['box_corner'])
     solid, pockets = pocketed(shape, outline, spots, range(len(spots)) if FIT['dimples'] else [])
-    cuts, bumps, _, _ = latch()
-    solid = solid - cuts + bumps
+    grip, cuts, bumps, _ = latch()
+    solid = solid + grip - cuts + bumps
     return solid, spots, round(outline.exterior.distance(pockets), 2)
 
 
@@ -700,13 +707,14 @@ def lid_inside(shape, rows, language):
 def lid(shape, rows, language='en'):
     """The lid as printed: outer face down. Lettering and logo are inlaid into that face."""
     f = FIT
-    inner = rounded_square(f['box_side'] + 2 * f['lid_clearance'], f['box_corner'] + f['lid_clearance'])
+    inner = lid_outline()
     outer = inner.buffer(f['lid_wall'], 24)
     height = lid_height()
-    shell = extrude(outer, height) - extrude(inner, height - f['lid_top'] + 0.01, f['lid_top'])
+    skirt = height - f['lip'] - f['lip_gap']  # the skirt stops just above the tray's grip lip
+    shell = extrude(outer, skirt) - extrude(inner, height, f['lid_top'])
     # The lid is printed upside down: what the closed box has at height z is at height - z here.
-    _, _, grooves, notches = latch()
-    shell -= (grooves + notches).rotate((180, 0, 0)).translate((0, 0, height))
+    grooves = latch()[3]
+    shell -= grooves.rotate((180, 0, 0)).translate((0, 0, height))
 
     # Artwork as seen on the closed box (x right, y up), then mirrored for the face-down print.
     emblem = affinity.translate(Polygon([((x - 50) * 0.9, -(y - 53) * 0.9) for x, y in CASTLE]), 0, 56)
