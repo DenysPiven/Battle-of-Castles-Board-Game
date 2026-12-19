@@ -115,7 +115,7 @@ FIT = {
     'lid_wall': 1.6,
     'lid_top': 2.0,
     'memo_inlay': 0.4,       # depth of the rules reminder inside the lid
-    'hint_inlay': 0.4,       # depth of the storage pictures in the pocket floors
+    'hint_inlay': 0.4,       # depth of the storage pictures sunk into the pocket floors
     'memo_cap': 4.2,         # height of its capital letters; much smaller text will not print cleanly
     'lid_headroom': 0.3,     # spare gap under the lid
     'corner': 1.8,           # corner rounding of square tiles
@@ -476,7 +476,8 @@ def piece(shape, mask, crowns, castle=False):
     lower = extrude(mirror_x(shape.marks(mask, crowns, castle=castle)), depth, 0)
     body = extrude(shape.outline, t) - upper - lower
     above, below = body.split_by_plane((0, 0, 1), t / 2)
-    return {'azure': below, 'or': above, 'light': lower, 'dark': upper}
+    # Marks on the or face are printed in the box plastic, so the whole set needs four spools: box, light, azure, or.
+    return {'azure': below, 'or': above, 'light': lower, 'box': upper}
 
 
 def move(parts, transform):
@@ -725,7 +726,7 @@ def storage_cells(board, tiles):
 
 
 def storage_hints(shape, board, tiles, spots, tray_solid):
-    """The picture of each pocket's own tile, inlaid flush into the pocket floor in a quiet grey.
+    """The picture of each pocket's own tile, as a shape to sink into the pocket floor: a recess, not a colour.
 
     It shows where every piece goes when the box is packed, so a missing or extra tile is seen at once.
     """
@@ -876,8 +877,8 @@ def main():
         # The underside is printed on the bed and read from below, so its artwork is mirrored.
         art = bottom_art(shape, board, positions[variant])
         tray_parts = {name: extrude(mirror_x(geom), FIT['memo_inlay'], 0) for name, geom in art.items()}
-        tray_parts['hint'] = storage_hints(shape, board, tiles, spots, tray_solid)
-        tray_parts['box'] = tray_solid - join(list(tray_parts.values()))
+        hints = storage_hints(shape, board, tiles, spots, tray_solid)
+        tray_parts['box'] = tray_solid - hints - join(list(tray_parts.values()))
         write_3mf(folder / 'tray.3mf', tray_parts)
         for name, solid in tray_parts.items():
             write_stl(folder / f'tray-{name}.stl', solid)
