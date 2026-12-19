@@ -66,6 +66,11 @@
             <option value="0" data-i18n="levelRandom">Random</option>
           </select>
         </label>
+        <label class="switch">
+          <input id="chain" type="checkbox" role="switch">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span data-i18n="chain">Chain reaction</span>
+        </label>
         <div class="buttons">
           <button class="btn btn-main" id="new" type="button" data-i18n="newGame">New game</button>
           <button class="btn" id="undo" type="button" data-i18n="undo">Undo</button>
@@ -76,7 +81,7 @@
         <ol id="rules-list">
           <li data-i18n="rule1">On your turn take any tile from the pyramid that no other tile covers.</li>
           <li id="rule-place">Place it, turned any way, on a free square next to a tile of your colour (not diagonally).</li>
-          <li data-i18n="rule3">Each arrow pointing at an opponent's tile flips it to your colour, unless that tile has an arrow pointing back. Castles never flip.</li>
+          <li id="rule-flip">Each arrow pointing at an opponent's tile flips it to your colour, unless that tile has an arrow pointing back. Castles never flip.</li>
           <li data-i18n="rule4">If you have no free square, the tile you take is discarded.</li>
           <li data-i18n="rule5">When the pyramid is empty, count every tile of your colour, castle included, then add the crowns on them. Most points wins; Or wins a tie.</li>
         </ol>

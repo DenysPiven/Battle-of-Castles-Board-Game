@@ -125,12 +125,12 @@ function shuffle(items, rng) {
   return list;
 }
 
-export function newGame(rng = Math.random, v = SQUARE) {
+export function newGame(rng = Math.random, v = SQUARE, chain = false) {
   const board = Array(v.cellCount).fill(null);
   v.castleCells.forEach((cell, owner) => {
     board[cell] = { owner, mask: 0, crowns: 0, castle: true, id: -1 };
   });
-  return { board, pyramid: shuffle(v.tiles.map((t) => t.id), rng), turn: 0, last: null, v };
+  return { board, pyramid: shuffle(v.tiles.map((t) => t.id), rng), turn: 0, last: null, v, chain };
 }
 
 export function availableSlots(state) {
@@ -151,16 +151,25 @@ export function legalCells(state, player = state.turn) {
   return cells;
 }
 
-/** Cells that flip when `player` places a tile with `m` on `cell`. */
-export function captures(board, cell, m, player, v = SQUARE) {
+/**
+ * Cells that flip when `player` places a tile with `m` on `cell`, in the order they flip.
+ * With `chain`, every flipped tile attacks in turn with its own arrows, as printed.
+ */
+export function captures(board, cell, m, player, v = SQUARE, chain = false) {
   const flipped = [];
-  for (let d = 0; d < v.dirCount; d++) {
-    if (!(m & (1 << d))) continue;
-    const target = v.neighbours[cell][d];
-    const tile = board[target];
-    if (!tile || tile.castle || tile.owner === player) continue;
-    const answers = tile.mask & (1 << ((d + v.dirCount / 2) % v.dirCount));
-    if (!answers) flipped.push(target);
+  const queue = [[cell, m]];
+  for (let i = 0; i < queue.length; i++) {
+    const [from, mask] = queue[i];
+    for (let d = 0; d < v.dirCount; d++) {
+      if (!(mask & (1 << d))) continue;
+      const target = v.neighbours[from][d];
+      const tile = board[target];
+      if (!tile || tile.castle || tile.owner === player || flipped.includes(target)) continue;
+      const answers = tile.mask & (1 << ((d + v.dirCount / 2) % v.dirCount));
+      if (answers) continue;
+      flipped.push(target);
+      if (chain) queue.push([target, tile.mask]);
+    }
   }
   return flipped;
 }
@@ -194,11 +203,11 @@ export function applyMove(state, move) {
   let flipped = [];
   if (move.cell >= 0) {
     const m = rotate(tile.mask, move.rot, v);
-    flipped = captures(board, move.cell, m, state.turn, v);
+    flipped = captures(board, move.cell, m, state.turn, v, Boolean(state.chain));
     board[move.cell] = { owner: state.turn, mask: m, crowns: tile.crowns, castle: false, id: tile.id };
     for (const cell of flipped) board[cell] = { ...board[cell], owner: state.turn };
   }
-  return { board, pyramid, turn: 1 - state.turn, last: { ...move, player: state.turn, flipped }, v };
+  return { board, pyramid, turn: 1 - state.turn, last: { ...move, player: state.turn, flipped }, v, chain: state.chain };
 }
 
 export const isOver = (state) => state.pyramid.every((t) => t === null);

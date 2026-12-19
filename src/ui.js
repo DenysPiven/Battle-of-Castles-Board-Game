@@ -10,6 +10,7 @@ const COLORS = ['var(--azure)', 'var(--or)'];
 const BOT_DELAY_MS = 650;
 const RULES_KEY = 'crests-rules';
 const VARIANT_KEY = 'crests-variant';
+const CHAIN_KEY = 'crests-chain';
 const SQRT3 = Math.sqrt(3);
 
 const $ = (id) => document.getElementById(id);
@@ -24,7 +25,8 @@ function store(key, value) {
 }
 
 let variant = VARIANTS[location.hash.slice(1)] ?? VARIANTS[readStored(VARIANT_KEY, 'square')] ?? VARIANTS.square;
-let game = newGame(Math.random, variant);
+let chain = readStored(CHAIN_KEY, 'off') === 'on';
+let game = newGame(Math.random, variant, chain);
 let undoStack = [];
 let selected = null; // pyramid slot index
 let rot = 0;
@@ -87,7 +89,7 @@ function renderBoard() {
   const tile = selected !== null ? variant.tiles[game.pyramid[selected]] : null;
   const previewMask = tile ? rotate(tile.mask, rot, variant) : 0;
   const showPreview = tile && legal.includes(hover);
-  const threatened = showPreview ? captures(game.board, hover, previewMask, game.turn, variant) : [];
+  const threatened = showPreview ? captures(game.board, hover, previewMask, game.turn, variant, chain) : [];
 
   [...boardEl.children].forEach((el, cell) => {
     const placedTile = game.board[cell];
@@ -180,6 +182,8 @@ function renderInfo() {
   $('rules-toggle').textContent = t(rulesOpen ? 'rulesHide' : 'rulesShow');
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
+  $('chain').checked = chain;
+  $('rule-flip').textContent = t(chain ? 'rule3Chain' : 'rule3');
   $('rule-place').textContent = t(variant.shape === 'hex' ? 'rule2Hex' : 'rule2');
   $('rulebook-link').href = `rulebook/Crests-Rulebook-${language()}.pdf`;
   $('rulebook-link').hidden = variant.shape !== 'square';
@@ -245,7 +249,7 @@ function scheduleBot() {
 
 function restart() {
   clearTimeout(botTimer);
-  game = newGame(Math.random, variant);
+  game = newGame(Math.random, variant, chain);
   undoStack = [];
   selected = null;
   hover = -1;
@@ -274,6 +278,11 @@ $('new').addEventListener('click', restart);
 $('undo').addEventListener('click', undo);
 $('rotate').addEventListener('click', () => turnTile(1));
 $('mode').addEventListener('change', restart);
+$('chain').addEventListener('change', () => {
+  chain = $('chain').checked;
+  store(CHAIN_KEY, chain ? 'on' : 'off');
+  restart();
+});
 $('rules-toggle').addEventListener('click', () => {
   rulesOpen = !rulesOpen;
   store(RULES_KEY, rulesOpen ? 'open' : 'closed');

@@ -25,6 +25,21 @@ Same rules on a hexagonal board, playable as a second tab in the prototype.
 - Tile set: 3 one-arrow tiles (2 crowns), 6 two-arrow tiles (1 crown), 4 three-arrow tiles, 1 four-arrow tile.
 - First bot results: first player wins 42-47% between equal bots, ties (won by the second player) in 8-18% of games.
 
+### Chain reaction rule (optional switch)
+
+A flipped tile keeps its picture and attacks at once with its own arrows; the tiles it flips attack too, until nothing more flips. Works on both boards; switched on with the "Chain reaction" toggle, or the `chain` argument of `scripts/simulate.mjs`.
+
+First bot results (first-player win rate, flips per game):
+
+| Bots (first / second) | Squares | Hexes |
+|---|---|---|
+| greedy / greedy, 200 games | 50.5%, 31.6 flips | 37.5%, 20.9 flips |
+| sharp / sharp, 60 games | 55.0%, 4.3 flips | 53.3%, 1.1 flips |
+| sharp / greedy, 60 games | 86.7% | 91.7% |
+| greedy / sharp, 60 games | 8.3% | 5.0% |
+
+Average margin between greedy bots grows to 16-21 points: one careless tile can turn most of the board.
+
 ## B. Facets — dice as pieces
 
 A chess-like game where pieces are dice and the top face is stamina; dice are never rolled.
