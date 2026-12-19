@@ -11,6 +11,7 @@ const BOT_DELAY_MS = 650;
 const RULES_KEY = 'crests-rules';
 const VARIANT_KEY = 'crests-variant';
 const CHAIN_KEY = 'crests-chain';
+const RELAY_KEY = 'crests-relay';
 const SQRT3 = Math.sqrt(3);
 
 const $ = (id) => document.getElementById(id);
@@ -26,7 +27,8 @@ function store(key, value) {
 
 let variant = VARIANTS[location.hash.slice(1)] ?? VARIANTS[readStored(VARIANT_KEY, 'square')] ?? VARIANTS.square;
 let chain = readStored(CHAIN_KEY, 'off') === 'on';
-let game = newGame(Math.random, variant, chain);
+let relay = readStored(RELAY_KEY, 'off') === 'on';
+let game = newGame(Math.random, variant, chain, relay);
 let undoStack = [];
 let selected = null; // pyramid slot index
 let rot = 0;
@@ -90,7 +92,7 @@ function renderBoard() {
   const target = aim();
   const showPreview = tile && legal.includes(target);
   const previewMask = showPreview ? maskOn(variant, rotate(tile.mask, rot, variant), target) : 0;
-  const threatened = showPreview ? captures(game.board, target, previewMask, game.turn, variant, chain) : [];
+  const threatened = showPreview ? captures(game.board, target, previewMask, game.turn, variant, chain, relay) : [];
 
   [...boardEl.children].forEach((el, cell) => {
     const placedTile = game.board[cell];
@@ -212,7 +214,8 @@ function renderInfo() {
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
   $('chain').checked = chain;
-  $('rule-flip').textContent = t(chain ? 'rule3Chain' : 'rule3');
+  $('relay').checked = relay;
+  $('rule-flip').textContent = t(chain ? 'rule3Chain' : 'rule3') + (relay ? ` ${t('ruleRelay')}` : '');
   $('rule-place').textContent = t(RULE2[variant.shape]);
   $('rulebook-link').href = `rulebook/Battle-of-Castles-Rulebook-${language()}.pdf`;
   $('rulebook-link').hidden = variant.shape !== 'square';
@@ -293,7 +296,7 @@ function scheduleBot() {
 function restart() {
   clearTimeout(botTimer);
   resultSeen = false;
-  game = newGame(Math.random, variant, chain);
+  game = newGame(Math.random, variant, chain, relay);
   undoStack = [];
   selected = null;
   hover = -1;
@@ -327,6 +330,11 @@ $('place').addEventListener('click', place);
 $('result-new').addEventListener('click', restart);
 $('result-close').addEventListener('click', () => { resultSeen = true; renderInfo(); });
 $('mode').addEventListener('change', restart);
+$('relay').addEventListener('change', () => {
+  relay = $('relay').checked;
+  store(RELAY_KEY, relay ? 'on' : 'off');
+  restart();
+});
 $('chain').addEventListener('change', () => {
   chain = $('chain').checked;
   store(CHAIN_KEY, chain ? 'on' : 'off');

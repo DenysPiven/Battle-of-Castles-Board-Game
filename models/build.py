@@ -45,7 +45,7 @@ BOTTOM = {
     'blurb': [
         'Two castles. One shared pyramid of tiles.',
         'Every tile you place attacks along its arrows and turns enemy tiles to your colour.',
-        'Strong tiles win ground. Weak tiles carry crowns. Which will you take, and what will you leave for your rival?',
+        'Strong tiles win ground. Weak tiles carry diamonds. Which will you take, and what will you leave for your rival?',
     ],
     'picture': 'A GAME IN PROGRESS',
     'facts': [
@@ -80,7 +80,7 @@ MEMO = {
         'Castles never flip. If you cannot place the tile, discard it.',
         '#END OF THE GAME',
         'When the pyramid is gone, score 1 for each tile of your colour, castle included, and 1 for each'
-        ' crown (diamond) on them. Most points wins. Or wins a tie.',
+        ' diamond on them. Most points wins. Or wins a tie.',
     ],
     'uk': [
         '#ПІДГОТОВКА',
@@ -94,7 +94,7 @@ MEMO = {
         'Замки не перевертаються. Якщо плитку нікуди покласти, вона скидається.',
         '#КІНЕЦЬ ГРИ',
         'Коли піраміда скінчилась, рахуй 1 очко за кожну плитку свого кольору разом із замком і 1 за кожну'
-        ' корону (ромб) на них. Нічия — перемагає Золото.',
+        ' діамант на них. Нічия — перемагає Золото.',
     ],
 }
 
@@ -108,7 +108,7 @@ FIT = {
     'box_side': 212.0,       # square tray for every variant
     'box_corner': 4.0,
     'tile_thickness': 4.0,   # lower half azure, upper half or
-    'inlay': 0.6,            # depth of the coloured arrows, crowns and lettering
+    'inlay': 0.6,            # depth of the coloured arrows, diamonds and lettering
     'pocket_clearance': 0.2, # gap around a tile in its pocket, per side
     'pocket_depth': 1.6,     # tiles stand proud of the tray by thickness - depth
     'floor': 3.0,            # tray floor under the pockets

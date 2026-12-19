@@ -34,7 +34,7 @@ First results (20 tiles, 5x5 board, second player wins ties):
 | depth 2 / greedy | 40 | 92.5% | 11.6 |
 | greedy / depth 2 | 40 | 10.0% | 9.5 |
 
-Crowns make up about 43% of all points. A player gets locked out (no free square, tile discarded) about once every two games.
+Diamonds make up about 43% of all points. A player gets locked out (no free square, tile discarded) about once every two games.
 
 ## Design constraints
 

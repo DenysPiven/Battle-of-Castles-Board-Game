@@ -1,15 +1,17 @@
-// Bot-vs-bot balance check: node scripts/simulate.mjs [games] [depthFirst] [depthSecond] [square|hex] [chain]
+// Bot-vs-bot balance check: node scripts/simulate.mjs [games] [depthFirst] [depthSecond] [square|hex|tri] [chain|relay|chain+relay]
 import { VARIANTS, applyMove, isOver, newGame, score, winner } from '../src/engine.js';
 import { chooseMove } from '../src/bot.js';
 
 const games = Number(process.argv[2] ?? 200);
 const depths = [Number(process.argv[3] ?? 1), Number(process.argv[4] ?? 1)];
 const variant = VARIANTS[process.argv[5] ?? 'square'];
-const chain = process.argv[6] === 'chain';
+const rules = (process.argv[6] ?? '').split('+');
+const chain = rules.includes('chain');
+const relay = rules.includes('relay');
 
 const stats = { firstWins: 0, ties: 0, margin: 0, flips: 0, discards: 0, crownShare: 0 };
 for (let g = 0; g < games; g++) {
-  let state = newGame(Math.random, variant, chain);
+  let state = newGame(Math.random, variant, chain, relay);
   while (!isOver(state)) {
     state = applyMove(state, chooseMove(state, depths[state.turn]));
     stats.flips += state.last.flipped.length;
@@ -23,7 +25,7 @@ for (let g = 0; g < games; g++) {
 }
 
 const pct = (n) => `${((100 * n) / games).toFixed(1)}%`;
-console.log(`${variant.id}${chain ? ' +chain' : ''}: games: ${games}, depth first/second: ${depths.join('/')}`);
+console.log(`${variant.id}${chain ? ' +chain' : ''}${relay ? ' +relay' : ''}: games: ${games}, depth first/second: ${depths.join('/')}`);
 console.log(`first player wins: ${pct(stats.firstWins)} (ties, counted for second: ${pct(stats.ties)})`);
 console.log(`average margin: ${(stats.margin / games).toFixed(2)} points`);
 console.log(`flips per game: ${(stats.flips / games).toFixed(1)}, discards per game: ${(stats.discards / games).toFixed(2)}`);

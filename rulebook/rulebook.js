@@ -102,8 +102,8 @@ const pages = [
       'Two houses, Azure and Or, share one field. You take turns drawing tiles from a common pyramid and laying them on the field. The arrows on a tile attack the tiles next to it and guard the tile itself.',
       'Два доми, Лазур і Золото, ділять одне поле. Ви по черзі берете плитки зі спільної піраміди й викладаєте їх на поле. Стрілки на плитці атакують сусідні плитки й водночас захищають її саму.')}</p>
     <p class="note">${L(
-      '<strong>Goal.</strong> When the pyramid runs out, have more points than your opponent. Every tile of your colour is 1 point, and every crown on it is 1 more.',
-      '<strong>Мета.</strong> Коли піраміда закінчиться, мати більше очок, ніж суперник. Кожна плитка твого кольору дає 1 очко, кожна корона на ній ще 1.')}</p>
+      '<strong>Goal.</strong> When the pyramid runs out, have more points than your opponent. Every tile of your colour is 1 point, and every diamond on it is 1 more.',
+      '<strong>Мета.</strong> Коли піраміда закінчиться, мати більше очок, ніж суперник. Кожна плитка твого кольору дає 1 очко, кожен діамант на ній ще 1.')}</p>
 
     <h3>${L('Components', 'Компоненти')}</h3>
     <ul>
@@ -114,13 +114,13 @@ const pages = [
 
     <h3>${L('Reading a tile', 'Як читати плитку')}</h3>
     <p>${L(
-      'Triangles on the edges and corners are <strong>arrows</strong>. Diamonds in the middle are <strong>crowns</strong>. The fewer arrows a tile has, the more crowns it carries.',
-      'Трикутники на краях і кутах плитки це <strong>стрілки</strong>. Ромби в центрі це <strong>корони</strong>. Що менше в плитки стрілок, то більше на ній корон.')}</p>
+      'Triangles on the edges and corners are <strong>arrows</strong>. The marks in the middle are <strong>diamonds</strong>, worth extra points. The fewer arrows a tile has, the more diamonds it carries.',
+      'Трикутники на краях і кутах плитки це <strong>стрілки</strong>. Ромби в центрі це <strong>діаманти</strong>, додаткові очки. Що менше в плитки стрілок, то більше на ній діамантів.')}</p>
     <div class="samples">
-      ${sample(draw(tile(null, 'N', 2)), L('1 arrow<br>2 crowns', '1 стрілка<br>2 корони'))}
-      ${sample(draw(tile(null, 'N SE', 1)), L('2 arrows<br>1 crown', '2 стрілки<br>1 корона'))}
-      ${sample(draw(tile(null, 'N E W', 0)), L('3 arrows<br>no crowns', '3 стрілки<br>без корон'))}
-      ${sample(draw(tile(null, 'NE SE SW NW', 0)), L('4 arrows<br>no crowns', '4 стрілки<br>без корон'))}
+      ${sample(draw(tile(null, 'N', 2)), L('1 arrow<br>2 diamonds', '1 стрілка<br>2 діаманти'))}
+      ${sample(draw(tile(null, 'N SE', 1)), L('2 arrows<br>1 diamond', '2 стрілки<br>1 діамант'))}
+      ${sample(draw(tile(null, 'N E W', 0)), L('3 arrows<br>no diamonds', '3 стрілки<br>без діамантів'))}
+      ${sample(draw(tile(null, 'NE SE SW NW', 0)), L('4 arrows<br>no diamonds', '4 стрілки<br>без діамантів'))}
     </div>
     <div class="samples">
       <div class="sample" style="width:auto"><div class="pair"><div class="pic">${draw(A('N SE', 1))}</div><div class="pic">${draw(O('N SE', 1))}</div></div>
@@ -182,8 +182,8 @@ const pages = [
     <h3>${L('Example 1. A simple capture', 'Приклад 1. Просте захоплення')}</h3>
     ${captureFigure([_, O('E', 2), _, _, _, _, _, A('N W', 1), _], 3, 4, A('N E', 1))}
     <p class="caption">${L(
-      'Azure\'s up arrow points at a gold tile that has no down arrow, so it flips, and its two crowns now count for Azure. The right arrow points at an empty square and does nothing.',
-      'Стрілка Лазуру вгору вказує на золоту плитку, яка не має стрілки вниз, тому та перевертається, і дві її корони тепер рахуються Лазуру. Стрілка вправо вказує на порожню клітинку й нічого не робить.')}</p>
+      'Azure\'s up arrow points at a gold tile that has no down arrow, so it flips, and its two diamonds now count for Azure. The right arrow points at an empty square and does nothing.',
+      'Стрілка Лазуру вгору вказує на золоту плитку, яка не має стрілки вниз, тому та перевертається, і два її діаманти тепер рахуються Лазуру. Стрілка вправо вказує на порожню клітинку й нічого не робить.')}</p>
 
     <h3>${L('Example 2. A shield', 'Приклад 2. Щит')}</h3>
     ${captureFigure([_, O('S W', 1), _, _, _, O('N', 2), _, castle(0), _], 3, 4, A('N E', 1))}
@@ -204,7 +204,7 @@ const pages = [
       <li>${L('Only the tile you just placed attacks. Tiles already on the board never capture again; their arrows only shield.', 'Атакує лише щойно покладена плитка. Плитки, що вже лежать на полі, більше не захоплюють: їхні стрілки працюють тільки як щит.')}</li>
       <li>${L('No chains: a tile you flip does not attack anything.', 'Ланцюжків немає: перевернута плитка нікого не атакує.')}</li>
       <li>${L('A shield works only against the direction its arrow points in.', 'Щит діє лише в тому напрямку, куди дивиться стрілка.')}</li>
-      <li>${L('A flipped tile is yours in every way: you may place next to it, and its crowns score for you.', 'Перевернута плитка стає твоєю повністю: поруч із нею можна ставити, а її корони рахуються тобі.')}</li>
+      <li>${L('A flipped tile is yours in every way: you may place next to it, and its diamonds score for you.', 'Перевернута плитка стає твоєю повністю: поруч із нею можна ставити, а її діаманти рахуються тобі.')}</li>
       <li>${L('Castles never flip and have no arrows.', 'Замки не перевертаються і не мають стрілок.')}</li>
     </ul>
     <p class="note azure">${L(
@@ -221,7 +221,7 @@ const pages = [
     <h2>${L('Scoring', 'Підрахунок')}</h2>
     <ol class="steps">
       <li>${L('Count every tile of your colour on the board, your castle included.', 'Порахуй усі плитки свого кольору на полі разом із замком.')}</li>
-      <li>${L('Add every crown on those tiles.', 'Додай усі корони на цих плитках.')}</li>
+      <li>${L('Add every diamond on those tiles.', 'Додай усі діаманти на цих плитках.')}</li>
       <li>${L('The higher total wins. If the totals are equal, Or wins, because Azure had the first move.', 'Перемагає більша сума. Якщо суми рівні, перемагає Золото, бо Лазур ходив першим.')}</li>
     </ol>
     <div class="two">
@@ -230,7 +230,7 @@ const pages = [
         <table>
           <tr><th></th><th class="num">${names[0]}</th><th class="num">${names[1]}</th></tr>
           <tr><td>${L('Tiles', 'Плитки')}</td><td class="num">${totals[0].tiles}</td><td class="num">${totals[1].tiles}</td></tr>
-          <tr><td>${L('Crowns', 'Корони')}</td><td class="num">${totals[0].crowns}</td><td class="num">${totals[1].crowns}</td></tr>
+          <tr><td>${L('Diamonds', 'Діаманти')}</td><td class="num">${totals[0].crowns}</td><td class="num">${totals[1].crowns}</td></tr>
           <tr class="sum"><td>${L('Total', 'Разом')}</td><td class="num">${totals[0].total}</td><td class="num">${totals[1].total}</td></tr>
         </table>
         <p>${L(
@@ -257,7 +257,7 @@ const pages = [
     <p>${L(
       'Every tile you take may open one or two tiles for your opponent. Before grabbing the strongest tile, check what it uncovers.',
       'Кожна взята плитка може відкрити суперникові одну або дві нові. Перш ніж хапати найсильнішу плитку, перевір, що вона відкриває.')}</p>
-    <h3>${L('Crowns need a safe place', 'Коронам потрібне безпечне місце')}</h3>
+    <h3>${L('Diamonds need a safe place', 'Діамантам потрібне безпечне місце')}</h3>
     <p>${L(
       'A one-arrow tile is worth 3 points but is easy to flip, and then those 3 points belong to your opponent. Place it at the edge or behind your own tiles, and turn its arrow towards the square an attack is most likely to come from.',
       'Плитка з однією стрілкою дає 3 очки, але її легко перевернути, і тоді ці 3 очки дістануться суперникові. Став її на край або за свої плитки, а стрілку повертай до клітинки, звідки найімовірніше прийде атака.')}</p>
@@ -275,8 +275,8 @@ const pages = [
       'Те саме працює у зворотний бік. Зайнявши клітинки навколо плиток суперника або перевернувши плитку, яка дає йому простір, можна забрати в нього кілька ходів.')}</p>
     <h3>${L('Count the ending', 'Рахуй кінцівку')}</h3>
     <p>${L(
-      'Or places the last tile, and nobody can answer it. As Azure, leave no gold-reachable square next to your crowned tiles near the end. As Or, save a strong tile for the last move.',
-      'Золото кладе останню плитку, і відповісти на неї вже ніхто не може. Граючи за Лазур, під кінець не лишай біля своїх плиток із коронами клітинок, до яких дістає Золото. Граючи за Золото, прибережи сильну плитку на останній хід.')}</p>
+      'Or places the last tile, and nobody can answer it. As Azure, leave no gold-reachable square next to your tiles with diamonds near the end. As Or, save a strong tile for the last move.',
+      'Золото кладе останню плитку, і відповісти на неї вже ніхто не може. Граючи за Лазур, під кінець не лишай біля своїх плиток із діамантами клітинок, до яких дістає Золото. Граючи за Золото, прибережи сильну плитку на останній хід.')}</p>
   `),
 ];
 
