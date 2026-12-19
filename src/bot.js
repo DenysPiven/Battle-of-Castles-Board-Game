@@ -40,3 +40,18 @@ export function chooseMove(state, depth = 2, rng = Math.random) {
   }
   return best[Math.floor(rng() * best.length)];
 }
+
+/**
+ * Levels of the bot in the game. `slip` is the share of moves played at random.
+ * Easy takes the most points right now but slips often; medium never slips; hard also weighs the best reply.
+ */
+export const LEVELS = {
+  easy: { depth: 1, slip: 0.4 },
+  medium: { depth: 1, slip: 0 },
+  hard: { depth: 2, slip: 0 },
+};
+
+export function levelMove(state, level, rng = Math.random) {
+  const { depth, slip } = LEVELS[level] ?? LEVELS.hard;
+  return chooseMove(state, rng() < slip ? 0 : depth, rng);
+}

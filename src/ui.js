@@ -1,7 +1,7 @@
 import {
   VARIANTS, applyMove, availableSlots, captures, isOver, legalCells, maskOn, newGame, rotate, score, winner,
 } from './engine.js';
-import { chooseMove } from './bot.js';
+import { levelMove } from './bot.js';
 import { hostRoom, joinRoom, newRoomId } from './online.js';
 import { language, setLanguage, t, translateStatic } from './i18n.js';
 import { tileSvg } from './tile.js';
@@ -329,7 +329,7 @@ function scheduleBot() {
   clearTimeout(botTimer);
   if (!botToMove()) return;
   botTimer = setTimeout(() => {
-    const move = chooseMove(game, Number($('level').value));
+    const move = levelMove(game, $('level').value);
     game = applyMove(game, move);
     render();
     scheduleBot();
