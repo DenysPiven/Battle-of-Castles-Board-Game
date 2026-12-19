@@ -251,19 +251,46 @@ function shuffle(items, rng) {
   return list;
 }
 
-export function newGame(rng = Math.random, v = SQUARE, chain = false, relay = false) {
+/**
+ * `rules` switches on experimental rules for the simulator (scripts/study); the game itself passes none.
+ *   open: 'all' (every tile may be taken) or a number (only the first that many tiles of the deal are on offer)
+ *   diagonal: a tile may also be placed corner to corner with one's own colour
+ *   castles: [cell of the first player's castle, cell of the second player's]
+ *   diamond: points for a diamond (default 1)
+ *   komi: points added to the second player before comparing; tie: 'first' gives level games to the first player
+ *   colours: 'random' | 'alt' | 'halves': half of the pyramid lies each colour up and a player takes only their own;
+ *     with none of their own open they pass, or with `stuck: 'any'` take any open tile
+ *   shield: a tile that shares a side with its own castle cannot be flipped
+ *   noFlipBack: a tile flipped by the previous move cannot be flipped straight back
+ *   noAnswer: an arrow pointing back does not protect a tile
+ *   siege: points for every free side of the enemy castle being taken up by one's own tiles, all of them at once
+ */
+export function newGame(rng = Math.random, v = SQUARE, chain = false, relay = false, rules = null) {
   const board = Array(v.cellCount).fill(null);
-  v.castleCells.forEach((cell, owner) => {
+  (rules?.castles ?? v.castleCells).forEach((cell, owner) => {
     board[cell] = { owner, mask: 0, crowns: 0, castle: true, id: -1 };
   });
-  return { board, pyramid: shuffle(v.tiles.map((t) => t.id), rng), turn: 0, last: null, v, chain, relay };
+  const pyramid = shuffle(v.tiles.map((t) => t.id), rng);
+  let colour = null;
+  if (rules?.colours === 'random') colour = shuffle(pyramid.map((_, i) => i % 2), rng);
+  if (rules?.colours === 'alt') colour = v.slots.map((slot) => (slot.row + slot.index) % 2);
+  if (rules?.colours === 'halves') colour = v.slots.map((slot) => { const n = v.pyramidRows[slot.row]; return 2 * slot.index + 1 === n ? (slot.row >> 1) % 2 : 2 * slot.index + 1 < n ? 0 : 1; });
+  return { board, pyramid, colour, turn: 0, last: null, v, chain, relay, rules };
 }
 
 export function availableSlots(state) {
   const { pyramid } = state;
-  return variantOf(state).slots.flatMap((slot, i) =>
+  const open = state.rules?.open;
+  if (open) {
+    const left = pyramid.flatMap((t, i) => (t !== null ? [i] : []));
+    return open === 'all' ? left : left.slice(0, open);
+  }
+  const free = variantOf(state).slots.flatMap((slot, i) =>
     pyramid[i] !== null && slot.coveredBy.every((c) => pyramid[c] === null) ? [i] : [],
   );
+  if (!state.colour) return free;
+  const own = free.filter((i) => state.colour[i] === state.turn);
+  return own.length || state.rules.stuck !== 'any' ? own : free;
 }
 
 /** Empty cells that share a side with a tile of the player's colour. */
@@ -272,7 +299,8 @@ export function legalCells(state, player = state.turn) {
   const cells = [];
   for (let cell = 0; cell < v.cellCount; cell++) {
     if (state.board[cell]) continue;
-    if (v.placeDirs.some((d) => state.board[v.neighbours[cell][d]]?.owner === player)) cells.push(cell);
+    const sides = state.rules?.diagonal ? v.neighbours[cell].keys() : v.placeDirs;
+    if ([...sides].some((d) => state.board[v.neighbours[cell][d]]?.owner === player)) cells.push(cell);
   }
   return cells;
 }
@@ -282,8 +310,9 @@ export function legalCells(state, player = state.turn) {
  * With `chain`, every flipped tile attacks in turn with its own arrows, as printed.
  * With `relay`, an arrow pointing at a tile of the player's own colour makes that tile attack too.
  */
-export function captures(board, cell, m, player, v = SQUARE, chain = false, relay = false) {
+export function captures(board, cell, m, player, v = SQUARE, chain = false, relay = false, rules = null, locked = null) {
   const flipped = [];
+  const shielded = (at, owner) => v.placeDirs.some((d) => { const t = board[v.neighbours[at][d]]; return t?.castle && t.owner === owner; });
   const relayed = new Set([cell]);
   const queue = [[cell, m]];
   for (let i = 0; i < queue.length; i++) {
@@ -293,6 +322,7 @@ export function captures(board, cell, m, player, v = SQUARE, chain = false, rela
       const target = v.neighbours[from][d];
       const tile = board[target];
       if (!tile || tile.castle || flipped.includes(target)) continue;
+      if (locked?.includes(target) || (rules?.shield && tile.owner !== player && shielded(target, tile.owner))) continue;
       if (tile.owner === player) {
         if (relay && !relayed.has(target)) {
           relayed.add(target);
@@ -301,7 +331,7 @@ export function captures(board, cell, m, player, v = SQUARE, chain = false, rela
         continue;
       }
       const answers = tile.mask & (1 << ((d + v.dirCount / 2) % v.dirCount));
-      if (answers) continue;
+      if (answers && !rules?.noAnswer) continue;
       flipped.push(target);
       if (chain) queue.push([target, tile.mask]);
     }
@@ -313,6 +343,7 @@ export function captures(board, cell, m, player, v = SQUARE, chain = false, rela
 export function legalMoves(state) {
   const v = variantOf(state);
   const slots = availableSlots(state);
+  if (!slots.length) return [{ slot: -1, cell: -1, rot: 0 }];
   const cells = legalCells(state);
   if (!cells.length) return slots.map((slot) => ({ slot, cell: -1, rot: 0 }));
   const moves = [];
@@ -333,16 +364,16 @@ export function applyMove(state, move) {
   const v = variantOf(state);
   const tile = v.tiles[state.pyramid[move.slot]];
   const pyramid = [...state.pyramid];
-  pyramid[move.slot] = null;
+  if (move.slot >= 0) pyramid[move.slot] = null;
   const board = [...state.board];
   let flipped = [];
   if (move.cell >= 0) {
     const m = maskOn(v, rotate(tile.mask, move.rot, v), move.cell);
-    flipped = captures(board, move.cell, m, state.turn, v, Boolean(state.chain), Boolean(state.relay));
+    flipped = captures(board, move.cell, m, state.turn, v, Boolean(state.chain), Boolean(state.relay), state.rules, state.rules?.noFlipBack ? state.last?.flipped : null);
     board[move.cell] = { owner: state.turn, mask: m, crowns: tile.crowns, castle: false, id: tile.id };
     for (const cell of flipped) board[cell] = { ...board[cell], owner: state.turn };
   }
-  return { board, pyramid, turn: 1 - state.turn, last: { ...move, player: state.turn, flipped }, v, chain: state.chain, relay: state.relay };
+  return { board, pyramid, turn: 1 - state.turn, last: { ...move, player: state.turn, flipped }, v, chain: state.chain, relay: state.relay, rules: state.rules, colour: state.colour };
 }
 
 export const isOver = (state) => state.pyramid.every((t) => t === null);
@@ -355,12 +386,23 @@ export function score(state) {
     totals[tile.owner].tiles += 1;
     totals[tile.owner].crowns += tile.crowns;
   }
-  for (const t of totals) t.total = t.tiles + t.crowns;
+  const diamond = state.rules?.diamond ?? 1;
+  for (const t of totals) t.total = t.tiles + diamond * t.crowns;
+  if (state.rules?.siege) {
+    const v = variantOf(state);
+    state.board.forEach((tile, cell) => {
+      if (!tile?.castle) return;
+      const sides = v.placeDirs.map((d) => v.neighbours[cell][d]).filter((c) => c >= 0);
+      if (sides.every((c) => state.board[c] && state.board[c].owner !== tile.owner)) totals[1 - tile.owner].total += state.rules.siege;
+    });
+  }
   return totals;
 }
 
 /** The second player wins ties. */
 export function winner(state) {
   const [a, b] = score(state);
-  return a.total > b.total ? 0 : 1;
+  const lead = a.total - b.total - (state.rules?.komi ?? 0);
+  if (lead === 0) return state.rules?.tie === 'first' ? 0 : 1;
+  return lead > 0 ? 0 : 1;
 }

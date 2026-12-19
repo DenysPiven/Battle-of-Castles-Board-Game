@@ -55,8 +55,6 @@ let rulesOpen = readStored(RULES_KEY, 'open') !== 'closed';
 const phone = window.matchMedia('(max-width: 600px)');
 let pinned = -1;
 let resultSeen = false; // the end-of-game banner was closed to look at the board
-let counted = null; // the finished game whose final count was already played
-let countFrame = 0;
 const aim = () => (pinned >= 0 ? pinned : hover);
 
 // Online game: { role: 'host' | 'guest', me: 0 | 1, id, room, error }. The host plays Blue.
@@ -172,9 +170,9 @@ function renderBoard() {
   });
 }
 
-// Tiles in the pyramid lie either side up, as shuffled plastic tiles would; which side is fixed by the deal,
-// so it does not change between redraws and both players of an online game see the same.
-const faceUp = (slot, id) => (Math.imul(slot * 31 + id * 17 + 7, 0x9e3779b1) >>> 16) & 1;
+// The pyramid shows the colour of whoever takes from it: one's own side against the bot or online,
+// the side to move when two play on one screen.
+const faceUp = () => (net ? net.me : botPlayer() >= 0 ? 1 - botPlayer() : game.turn);
 
 function renderPyramid() {
   const open = availableSlots(game);
@@ -195,7 +193,7 @@ function renderPyramid() {
         el.disabled = true;
       } else {
         const tile = variant.tiles[id];
-        el.innerHTML = draw(tile.mask, tile.crowns, faceUp(index, id));
+        el.innerHTML = draw(tile.mask, tile.crowns, faceUp());
         const isOpen = open.includes(index);
         el.classList.add(isOpen ? 'open' : 'covered');
         el.classList.toggle('selected', selected === index);
@@ -218,7 +216,7 @@ function renderPicker() {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'pick';
-    el.innerHTML = draw(tile.mask, tile.crowns, faceUp(index, game.pyramid[index]));
+    el.innerHTML = draw(tile.mask, tile.crowns, faceUp());
     el.classList.toggle('selected', selected === index);
     el.disabled = !humanTurn;
     el.setAttribute('aria-label', t('slotLabel', { crowns: tile.crowns }));
@@ -290,9 +288,7 @@ function renderInfo() {
     const w = winner(game);
     $('result').dataset.winner = String(w);
     $('result-title').textContent = t('resultWin', { name: playerName(w) });
-    if (counted !== game && !resultSeen) countUp(totals[w].total, totals[1 - w].total);
-    else if (!countFrame) $('result-score').textContent = `${totals[w].total} – ${totals[1 - w].total}`;
-    counted = game;
+    $('result-score').textContent = `${totals[w].total} – ${totals[1 - w].total}`;
     $('result-note').textContent = totals[0].total === totals[1].total ? t('resultTie') : '';
   }
   renderEdge();
@@ -328,34 +324,6 @@ function renderInfo() {
   $('rule-place').textContent = t(RULE2[variant.shape]);
   $('rulebook-link').href = `rulebook/Battle-of-Castles-Rulebook-${language()}.pdf`;
   $('rulebook-link').hidden = !rulesOpen || variant.shape !== 'square';
-}
-
-/** The final score counts up from zero, both sides at once; the winner's name appears when it stops. */
-function countUp(a, b) {
-  cancelAnimationFrame(countFrame);
-  const el = $('result-score');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    el.textContent = `${a} – ${b}`;
-    return;
-  }
-  const WAIT = 900;
-  const RUN = 110 * Math.max(a, b);
-  const start = performance.now();
-  $('result').classList.add('counting');
-  el.textContent = '0 – 0';
-  const step = (now) => {
-    const k = Math.min(1, Math.max(0, (now - start - WAIT) / RUN));
-    const n = Math.floor(k * Math.max(a, b));
-    el.textContent = `${Math.min(a, n)} – ${Math.min(b, n)}`;
-    if (k < 1) {
-      countFrame = requestAnimationFrame(step);
-      return;
-    }
-    countFrame = 0;
-    el.textContent = `${a} – ${b}`;
-    $('result').classList.remove('counting');
-  };
-  countFrame = requestAnimationFrame(step);
 }
 
 function render() {

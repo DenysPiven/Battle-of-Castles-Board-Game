@@ -484,8 +484,6 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
 .result-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
 .result-buttons .btn { min-width: 140px; min-height: 48px; }
 @keyframes result-in { from { transform: scale(0.94); opacity: 0; } }
-.result.counting .result-title, .result.counting .result-note, .result.counting .result-buttons { visibility: hidden; }
-.result-title, .result-buttons { animation: result-in 0.3s ease-out; }
 .result-score { font-variant-numeric: tabular-nums; }
 .brand { text-align: center; text-wrap: balance; font-size: clamp(26px, 2.9vw, 40px); line-height: 1.15; }
 
@@ -613,4 +611,4 @@ body[data-shape='rhomb'] .hand-tile:empty { border: 0; background: var(--slate);
 /* An enemy arrow that points back at the tile being tried: it keeps that tile from flipping */
 .cell .tile .mark.shield { fill: #e5321f; stroke: #fff; stroke-width: 3; paint-order: stroke; animation: shield-pulse 0.9s ease-in-out infinite; }
 @keyframes shield-pulse { 50% { fill: #ff8a6b; } }
-@media (prefers-reduced-motion: reduce) { .turning .tile .spin, .cell .tile .mark.shield, .cell.flipped .tile *, .result, .result-title, .result-buttons { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .turning .tile .spin, .cell .tile .mark.shield, .cell.flipped .tile *, .result { animation: none !important; } }
