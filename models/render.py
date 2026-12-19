@@ -67,5 +67,5 @@ for folder in sorted((OUT / '_preview').iterdir()):
     scene.cycles.samples = 48
     scene.render.resolution_x, scene.render.resolution_y = 1700, 1560
     variant, _, kind = folder.name.partition('-')
-    scene.render.filepath = str(OUT / variant / ('tray-empty.png' if kind else 'preview.png'))
+    scene.render.filepath = str(OUT / variant / {'': 'preview.png', 'empty': 'tray-empty.png', 'print': 'printed-parts.png'}[kind])
     bpy.ops.render.render(write_still=True)

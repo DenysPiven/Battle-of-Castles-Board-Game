@@ -9,6 +9,8 @@ One square box per board (squares, hexes, triangles) in `out/<board>/`. The tray
 | `lid-uk.3mf` | The same lid with the rules in Ukrainian |
 | `tray.3mf` | Box bottom = board; the underside carries the shop text, credits and two QR codes |
 | `fit-test.stl` | A strip with two pockets, the left with a hill floor and the right flat: print it with one tile to try the fit and the tipping |
+| `snap-test.stl` | Two strips cut across the real box through a pair of opposite snap arms, a slice of the tray and a slice of the lid: press one onto the other to try the click before printing the whole box. Two of the eight bumps are at work, so the whole lid needs about four times the force |
+| `printed-parts.png` | Every part as it comes off the printer: tray, lid (inside up), the plate of pieces and the two test prints |
 | `pieces-*.stl`, `lid-*.stl`, `tray-*.stl` | The same colour parts as separate files, sharing one origin |
 | `preview.png` | Render of the open box |
 

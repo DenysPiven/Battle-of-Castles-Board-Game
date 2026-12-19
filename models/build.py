@@ -667,6 +667,30 @@ def fit_test(variant, shape):
     return pocketed(shape, outline, spots, [0])[0]
 
 
+def snap_test(tray_solid, lid_parts):
+    """Two strips cut across the real box through a pair of opposite snap arms: a slice of the tray and a slice of the lid.
+
+    Print both as they lie, press the lid strip onto the tray strip and pull it off: two of the eight bumps
+    are at work, so the whole lid will need about four times the force.
+    """
+    f = FIT
+    y0, y1 = f['latch_at'] - 12, f['latch_at'] + 12
+    band = extrude(rectangle(-f['box_side'], y0, f['box_side'], y1), 40, -1)
+    lid_solid = join(list(lid_parts.values()))
+    return (tray_solid ^ band) + (lid_solid ^ band).translate((0, y1 - y0 + 6, 0))
+
+
+def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests):
+    """Meshes for models/render.py: everything as it comes off the printer, each part lying the way it is printed."""
+    shift = FIT['box_side'] + 16
+    x0, y0, x1, y1 = (lambda low, high: (low[0], low[1], high[0], high[1]))(*[b[:2] for b in (lambda s: (s.bounding_box()[:3], s.bounding_box()[3:]))(join(list(pieces.values())))])
+    laid = [tray_parts, move(lid_parts, lambda s: s.translate((shift, 0, 0))),
+            move(pieces, lambda s: s.translate((-(x0 + x1) / 2, -shift - (y0 + y1) / 2, 0))),
+            {'box': tests.translate((shift, -shift, 0))}]
+    for name, solid in merge(laid).items():
+        write_stl(folder / f'{name}.stl', solid)
+
+
 def storage_cells(board, tiles):
     """Which piece lies in which pocket when the box is packed: cell -> (mask, diamonds, is castle)."""
     castles = board['castleCells']
@@ -833,7 +857,11 @@ def main():
         write_3mf(folder / 'tray.3mf', tray_parts)
         for name, solid in tray_parts.items():
             write_stl(folder / f'tray-{name}.stl', solid)
-        write_stl(folder / 'fit-test.stl', fit_test(variant, shape))
+        strip = fit_test(variant, shape)
+        write_stl(folder / 'fit-test.stl', strip)
+        snap = snap_test(tray_solid, lid_parts)
+        write_stl(folder / 'snap-test.stl', snap)
+        print_parts(OUT / '_preview' / f'{variant}-print', shape, variant, tray_parts, lid_parts, pieces, snap + strip.translate((0, -45, 0)))
         write_3mf(folder / 'pieces.3mf', pieces)
         write_3mf(folder / 'lid.3mf', lid_parts)
         write_3mf(folder / 'lid-uk.3mf', lid(shape, board['pyramidRows'], 'uk'))
