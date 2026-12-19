@@ -46,6 +46,8 @@ let game = newGame(Math.random, variant, chain, relay);
 let undoStack = [];
 let selected = null; // pyramid slot index
 let rot = 0;
+let turning = { until: 0, step: 1 }; // the turn being animated
+const TURN_MS = 200;
 let hover = -1;
 let botTimer = 0;
 let rulesOpen = readStored(RULES_KEY, 'open') !== 'closed';
@@ -124,6 +126,18 @@ function renderBoard() {
   const showPreview = tile && legal.includes(target);
   const previewMask = showPreview ? maskOn(variant, rotate(tile.mask, rot, variant), target) : 0;
   const threatened = showPreview ? captures(game.board, target, previewMask, game.turn, variant, chain, relay) : [];
+  // Enemy arrows that point back at the tile being tried: each one keeps its tile from flipping.
+  const shields = new Map();
+  if (showPreview) {
+    for (let d = 0; d < variant.dirCount; d++) {
+      if (!(previewMask & (1 << d))) continue;
+      const cell = variant.neighbours[target][d];
+      const other = game.board[cell];
+      const back = (d + variant.dirCount / 2) % variant.dirCount;
+      if (other && !other.castle && other.owner !== game.turn && other.mask & (1 << back)) shields.set(cell, [...(shields.get(cell) ?? []), back]);
+    }
+  }
+  const spinning = performance.now() < turning.until;
 
   [...boardEl.children].forEach((el, cell) => {
     const placedTile = game.board[cell];
@@ -138,7 +152,11 @@ function renderBoard() {
       el.innerHTML = html;
       el.dataset.key = html;
     }
+    for (const mark of el.querySelectorAll('.mark.shield')) mark.classList.remove('shield');
+    for (const d of shields.get(cell) ?? []) el.querySelector(`.mark[data-d="${d}"]`)?.classList.add('shield');
     el.className = 'cell';
+    el.classList.toggle('turning', preview && spinning);
+    el.style.setProperty('--turn-from', `${-turning.step * 360 / variant.rotations}deg`);
     el.classList.toggle('filled', Boolean(placedTile));
     el.classList.toggle('legal', legal.includes(cell));
     el.classList.toggle('preview', preview);
@@ -273,6 +291,9 @@ function renderInfo() {
 
   const tile = selected !== null ? variant.tiles[game.pyramid[selected]] : null;
   $('hand-tile').innerHTML = tile ? draw(rotate(tile.mask, rot, variant), tile.crowns, game.turn) : '';
+  $('hand-tile').classList.toggle('turning', performance.now() < turning.until);
+  $('hand-tile').style.setProperty('--turn-from', `${-turning.step * 360 / variant.rotations}deg`);
+  $('turn').hidden = selected === null || !legalCells(game).length || locked() || over;
   $('place').hidden = selected === null || !legalCells(game).length || locked() || over;
   $('place').disabled = pinned < 0;
   $('undo').disabled = !undoStack.length || net !== null;
@@ -330,6 +351,7 @@ function select(slot) {
 function turnTile(step) {
   if (selected === null) return;
   rot = (rot + step + variant.rotations) % variant.rotations;
+  turning = { until: performance.now() + TURN_MS, step };
   renderBoard();
   renderInfo();
 }
@@ -518,6 +540,7 @@ $('online-copy').addEventListener('click', copyInvite);
 $('online-leave').addEventListener('click', leaveOnline);
 $('undo').addEventListener('click', undo);
 $('place').addEventListener('click', place);
+$('turn').addEventListener('click', () => turnTile(1));
 $('result-new').addEventListener('click', restart);
 $('result-close').addEventListener('click', () => { resultSeen = true; renderInfo(); });
 $('mode').addEventListener('change', restart);
@@ -545,6 +568,7 @@ for (const tab of document.querySelectorAll('.tabs button')) {
 document.addEventListener('keydown', (event) => {
   if (event.target instanceof HTMLSelectElement) return;
   if (event.key === 'r' || event.key === 'R') turnTile(1);
+  if (event.key === 'Tab' && selected !== null && !locked()) { event.preventDefault(); turnTile(event.shiftKey ? -1 : 1); }
   if (event.key === 'Enter' && pinned >= 0 && !(event.target instanceof HTMLButtonElement)) place();
   if (event.key === 'Escape' && selected !== null) { selected = null; pinned = -1; render(); }
 });

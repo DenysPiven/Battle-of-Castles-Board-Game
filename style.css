@@ -437,8 +437,11 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
 /* Place button under the bottom right corner of the board */
 .board-wrap { display: grid; grid-template-columns: max-content max-content; justify-content: center; align-content: center; }
 .board-actions { display: flex; justify-content: space-between; min-height: 52px; margin-top: 12px; }
-.board-actions #place { margin-left: auto; }
+.board-actions #turn { margin-left: auto; }
+.board-actions #place { margin-left: 10px; }
+.board-actions #turn[hidden] + #place { margin-left: auto; }
 .board-actions .btn { min-width: 132px; min-height: 48px; }
+@media (max-width: 600px) { .board-actions .btn { min-width: 0; flex: 1 1 0; } .board-actions #turn, .board-actions #place { margin-left: 8px; } }
 .board-actions .btn[hidden] { display: none; }
 .board-actions .btn:disabled { opacity: 0.4; cursor: default; }
 @media (max-width: 600px) { .hint { min-height: 4.3em; } }
@@ -495,7 +498,7 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
   .pick:disabled { opacity: 0.55; }
   .pick.selected { transform: translateY(-5px); }
   .pick.selected .tile .face { stroke: var(--turn); stroke-width: 7; }
-  .pyramid { order: 6; --mini: 30px; pointer-events: none; }
+  .pyramid { order: 6; --mini: 38px; }
   .hint { min-height: 2.9em; }
 }
 
@@ -587,3 +590,13 @@ body[data-shape='rhomb'] .hand-tile:empty { border: 0; background: var(--slate);
   .board-wrap, .side-pyramid { align-self: start; position: sticky; top: 72px; }
   .board-wrap { min-height: calc(100dvh - 110px); }
 }
+
+/* Turning the tile in hand: its arrows swing round from where they were */
+.tile .spin { transform-box: view-box; transform-origin: 50% 50%; }
+.turning .tile .spin { animation: turn-in 0.2s ease-out; }
+@keyframes turn-in { from { transform: rotate(var(--turn-from, -45deg)); } to { transform: none; } }
+
+/* An enemy arrow that points back at the tile being tried: it keeps that tile from flipping */
+.cell .tile .mark.shield { fill: #e5321f; stroke: #fff; stroke-width: 3; paint-order: stroke; animation: shield-pulse 0.9s ease-in-out infinite; }
+@keyframes shield-pulse { 50% { fill: #ff8a6b; } }
+@media (prefers-reduced-motion: reduce) { .turning .tile .spin, .cell .tile .mark.shield { animation: none; } }
