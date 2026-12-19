@@ -695,6 +695,8 @@ def main():
     positions = json.loads(subprocess.run(['node', 'scripts/example-positions.mjs'], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
     report = {}
     for variant, board in boards.items():
+        if variant not in SIZES:
+            continue  # boards that exist only in the browser game
         shape = Shape(variant)
         tiles = board['tiles']
         tray_solid, spots, rim = tray(variant, board, shape)

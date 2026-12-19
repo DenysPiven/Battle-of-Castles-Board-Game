@@ -133,10 +133,86 @@ function triangleVariant() {
   };
 }
 
+function rhombVariant() {
+  // "Tumbling blocks": hexagons cut into three rhombi each. The board is the 24 rhombi around a point where
+  // six of them meet, so it looks the same from both seats. Coordinates are in sides, x right and y down.
+  // Directions are the six edge normals, clockwise: 0 points up-right (30 degrees from north), then every 60.
+  // A flat rhombus has sides facing 0, 2, 3 and 5; the two upright kinds are the same tile turned by a third.
+  const ROOT3 = Math.sqrt(3);
+  const RADIUS = 2.4;
+  const key = (x, y) => `${Math.round(x * 100)},${Math.round(y * 100)}`;
+  const found = [];
+  for (let q = -4; q <= 4; q++) {
+    for (let r = -4; r <= 4; r++) {
+      const cx = ROOT3 * (q + r / 2) - ROOT3 / 2;
+      const cy = -1.5 * r + 0.5;
+      const corner = (deg) => [cx + Math.cos((deg * Math.PI) / 180), cy - Math.sin((deg * Math.PI) / 180)];
+      for (const [a, b, c] of [[30, 90, 150], [150, 210, 270], [270, 330, 30]]) {
+        const points = [[cx, cy], corner(a), corner(b), corner(c)];
+        const x = (points[0][0] + points[2][0]) / 2;
+        const y = (points[0][1] + points[2][1]) / 2;
+        if (Math.hypot(x, y) <= RADIUS) found.push({ x, y, points });
+      }
+    }
+  }
+  found.sort((a, b) => a.y - b.y || a.x - b.x);
+  const sides = found.map(({ x, y, points }) => points.map((p, i) => {
+    const o = points[(i + 1) % 4];
+    const mx = (p[0] + o[0]) / 2;
+    const my = (p[1] + o[1]) / 2;
+    // The outward normal of the side: square to it, on the far side from the centre.
+    let nx = o[1] - p[1];
+    let ny = p[0] - o[0];
+    if (nx * (mx - x) + ny * (my - y) < 0) { nx = -nx; ny = -ny; }
+    const angle = (Math.atan2(nx, -ny) * 180) / Math.PI;
+    return { dir: ((Math.round((angle - 30) / 60) % 6) + 6) % 6, at: key(mx, my) };
+  }));
+  const owners = new Map();
+  sides.forEach((list, cell) => list.forEach(({ at }) => owners.set(at, [...(owners.get(at) ?? []), cell])));
+  const neighbours = sides.map((list, cell) => {
+    const out = Array(6).fill(-1);
+    for (const { dir, at } of list) out[dir] = owners.get(at).find((other) => other !== cell) ?? -1;
+    return out;
+  });
+  const FLAT = 0b101101;
+  const turned = (m, thirds) => ((m << (2 * thirds)) | (m >> (6 - 2 * thirds))) & 63;
+  const layout = found.map(({ x, y }, cell) => {
+    const own = sides[cell].reduce((m, { dir }) => m | (1 << dir), 0);
+    return { x, y, turn: [0, 1, 2].find((k) => turned(FLAT, k) === own) };
+  });
+  const bottom = layout.reduce((best, c, i) => (c.y > layout[best].y + 1e-6 || (Math.abs(c.y - layout[best].y) < 1e-6 && Math.abs(c.x) < Math.abs(layout[best].x)) ? i : best), 0);
+  const top = layout.findIndex((c) => key(c.x, c.y) === key(-layout[bottom].x, -layout[bottom].y));
+  const pyramidRows = [2, 3, 4, 5, 6];
+  const repeat = (m, n) => Array(n).fill(m);
+  return {
+    id: 'rhomb',
+    shape: 'rhomb',
+    dirCount: 6,
+    rotations: 2,
+    rotStep: 3,
+    placeDirs: [0, 1, 2, 3, 4, 5],
+    cellCount: layout.length,
+    neighbours,
+    layout,
+    castleCells: [bottom, top],
+    pyramidRows,
+    slots: makeSlots(pyramidRows),
+    // Masks are drawn for a flat rhombus; on an upright space the tile lies turned by one or two thirds.
+    orient: (m, cell) => turned(m, layout[cell].turn),
+    tiles: makeTiles([
+      ...repeat(mask(0), 2), ...repeat(mask(2), 2),
+      ...repeat(mask(0, 3), 2), ...repeat(mask(2, 5), 2), ...repeat(mask(0, 2), 3), ...repeat(mask(0, 5), 2),
+      ...repeat(mask(0, 2, 3), 3), ...repeat(mask(0, 2, 5), 2),
+      ...repeat(mask(0, 2, 3, 5), 2),
+    ]),
+  };
+}
+
 export const SQUARE = squareVariant(5);
 export const TRI = triangleVariant();
 export const HEX = hexVariant(2);
-export const VARIANTS = { square: SQUARE, hex: HEX, tri: TRI };
+export const RHOMB = rhombVariant();
+export const VARIANTS = { square: SQUARE, hex: HEX, rhomb: RHOMB, tri: TRI };
 
 // Square-board aliases kept for code that only deals with the classic variant.
 export const SIZE = SQUARE.size;

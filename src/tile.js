@@ -50,12 +50,31 @@ function triSvg(mask, crowns, castle, down) {
     ${arrows}${marks}${keep}</svg>`;
 }
 
+// Rhombus with side 100, centred on the origin; arrows sit on its four sides. `turn` is how the tile lies on the
+// board (0 flat, 1 or 2 turned by a third); off the board (`turn` false) the tile is drawn flat in a tight frame.
+function rhombSvg(mask, crowns, castle, turn) {
+  const onBoard = typeof turn === 'number';
+  const spin = `rotate(${onBoard ? turn * 120 : 0})`;
+  let arrows = '';
+  for (let d = 0; d < 6; d++) {
+    if (mask & (1 << d)) arrows += `<path class="mark" d="M0 -38 L8 -27 L-8 -27 Z" transform="rotate(${30 + d * 60})"/>`;
+  }
+  const points = '-86.6,0 0,-50 86.6,0 0,50';
+  const keep = castle ? `<path class="mark" d="${CASTLE_PATH}" transform="scale(0.5) translate(-50 -53)"/>` : '';
+  const marks = `<g transform="scale(0.62) translate(-50 0)">${crownMarks(crowns, 0)}</g>`;
+  return `viewBox="${onBoard ? '-86.6 -100 173.2 200' : '-90 -54 180 108'}" aria-hidden="true">
+    <polygon class="face" points="${points}" transform="${spin} scale(0.94)"/>
+    <polygon class="rim" points="${points}" transform="${spin} scale(0.82)"/>
+    ${arrows}${marks}${keep}</svg>`;
+}
+
 /** SVG markup for one tile. `owner` is 0, 1 or null (neutral, as in the pyramid). */
 export function tileSvg(mask, crowns, owner, castle = false, shape = 'square', down = false) {
   const ownerAttr = owner === null ? '' : ` data-owner="${owner}"`;
   let body;
   if (shape === 'hex') body = hexSvg(mask, crowns, castle);
   else if (shape === 'tri') body = triSvg(mask, crowns, castle, down);
+  else if (shape === 'rhomb') body = rhombSvg(mask, crowns, castle, down);
   else body = squareSvg(mask, crowns, castle);
   return `<svg class="tile"${ownerAttr} ${body}`;
 }

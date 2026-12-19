@@ -57,7 +57,9 @@ const botToMove = () => !isOver(game) && game.turn === botPlayer();
 /** The local player may not move: the bot is thinking, or it is the friend's turn online. */
 const locked = () => botToMove() || (net !== null && (!connected() || game.turn !== net.me));
 const draw = (mask, crowns, owner, castle = false, down = false) => tileSvg(mask, crowns, owner, castle, variant.shape, down);
-const RULE2 = { square: 'rule2', hex: 'rule2Hex', tri: 'rule2Tri' };
+const RULE2 = { square: 'rule2', hex: 'rule2Hex', tri: 'rule2Tri', rhomb: 'rule2Rhomb' };
+// How a tile lies on a board cell: point-down on triangle boards, turned by thirds on the rhombus board.
+const lie = (cell) => variant.layout[cell].turn ?? Boolean(variant.layout[cell].down);
 
 function buildBoard() {
   boardEl.replaceChildren();
@@ -69,6 +71,10 @@ function buildBoard() {
   } else if (variant.shape === 'tri') {
     boardEl.style.setProperty('--board-w', '4');
     boardEl.style.setProperty('--board-h', String(2 * SQRT3));
+  } else if (variant.shape === 'rhomb') {
+    const reach = (axis) => Math.max(...variant.layout.map((c) => Math.abs(c[axis])));
+    boardEl.style.setProperty('--board-w', String(2 * reach('x') + SQRT3));
+    boardEl.style.setProperty('--board-h', String(2 * reach('y') + 2));
   }
   for (let cell = 0; cell < variant.cellCount; cell++) {
     const el = document.createElement('button');
@@ -83,6 +89,12 @@ function buildBoard() {
       el.style.setProperty('--x', String(x / 2));
       el.style.setProperty('--y', String((row * SQRT3) / 2));
       el.dataset.down = String(down);
+    } else if (variant.shape === 'rhomb') {
+      // Offsets from the middle of the board to the middle of the cell, in sides.
+      const { x, y, turn } = variant.layout[cell];
+      el.style.setProperty('--x', String(x));
+      el.style.setProperty('--y', String(y));
+      el.dataset.turn = String(turn);
     }
     el.addEventListener('mouseenter', () => { hover = cell; renderBoard(); });
     el.addEventListener('mouseleave', () => { if (hover === cell) { hover = -1; renderBoard(); } });
@@ -111,7 +123,7 @@ function renderBoard() {
     const placedTile = game.board[cell];
     const preview = showPreview && target === cell;
     let html = '';
-    const down = Boolean(variant.layout[cell].down);
+    const down = lie(cell);
     if (placedTile) html = draw(placedTile.mask, placedTile.crowns, placedTile.owner, placedTile.castle, down);
     else if (preview) html = draw(previewMask, tile.crowns, game.turn, false, down);
 

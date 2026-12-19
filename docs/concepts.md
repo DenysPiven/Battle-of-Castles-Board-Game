@@ -32,6 +32,12 @@ Third tab in the prototype. A hexagon of 24 triangles (rows of 5-7-7-5), castles
 - Only three kinds of tile exist: one arrow (2 diamonds, 7 tiles), two arrows (1 diamond, 8 tiles), three arrows (no diamonds, 5 tiles).
 - First bot results: greedy vs greedy 50% first-player wins, 2.2 flips per game; sharp vs sharp 64%, ties 17%, no flips at all. With only three neighbours a tile is too easy to shield, so the triangle board plays as a race for diamonds rather than a fight.
 
+### Rhombus board ("tumbling blocks")
+
+24 rhombi around a point where six of them meet, 20 tiles, pyramid 2-3-4-5-6. A tile has four sides and can lie two ways round; on the two upright kinds of space it is the same tile turned by a third. There are 9 different pictures (2 with one arrow, 4 with two, 2 with three, 1 with four).
+
+First bot results with the starting tile set: greedy vs greedy 55% first-player wins, 2.3 flips and 1.15 discards per game (400 games); sharp vs sharp 77%, 0.1 flips, 0.65 discards (200 games). Half of the spaces have only two neighbours, so tiles are easy to shield and players get locked out often; like the triangle board it needs different rules or a different tile set to be a good game.
+
 ### Chain reaction rule (optional switch)
 
 A flipped tile keeps its picture and attacks at once with its own arrows; the tiles it flips attack too, until nothing more flips. Works on both boards; switched on with the "Chain reaction" toggle, or the `chain` argument of `scripts/simulate.mjs`.
