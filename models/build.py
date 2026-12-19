@@ -47,7 +47,7 @@ BOTTOM = {
         'Every tile you place attacks along its arrows and turns enemy tiles to your colour.',
         'Strong tiles win ground. Weak tiles carry diamonds. Which will you take, and what will you leave for your rival?',
     ],
-    'picture': 'A GAME IN PROGRESS',
+    'picture': 'EXAMPLE OF PLAY',
     'facts': [
         '2 players  \u00b7  20 minutes  \u00b7  age 8+',
         'Inside: {tiles} two-colour tiles and 2 castles.',
