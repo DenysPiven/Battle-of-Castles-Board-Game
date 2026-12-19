@@ -190,22 +190,27 @@ body {
 .score-total { font: 700 40px/1 'Cinzel', 'Forum', serif; }
 .score-detail { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
 
-/* Advantage bar: gold on the left, azure on the right, the border between them moves with the chances. */
+/* Advantage bar beside the board: gold from the top, azure from the bottom, the border moves with the chances. */
 .edge {
   --azure-share: 50%;
+  grid-area: 1 / 1;
   position: relative;
   display: flex;
+  flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  height: 22px;
-  padding: 0 8px;
+  width: 18px;
+  margin-right: 8px;
+  padding: 5px 0;
   border-radius: 4px;
-  background: linear-gradient(to right, var(--or-deep) calc(100% - var(--azure-share)), var(--azure-deep) calc(100% - var(--azure-share)));
-  font: 600 13px/1 'Onest', sans-serif;
+  background: linear-gradient(to bottom, var(--or-deep) calc(100% - var(--azure-share)), var(--azure-deep) calc(100% - var(--azure-share)));
+  font: 600 10px/1 'Onest', sans-serif;
   font-variant-numeric: tabular-nums;
   transition: --azure-share 0.3s ease;
 }
-.edge::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--bone); opacity: 0.7; }
+.edge::after { content: ''; position: absolute; top: 50%; left: -2px; right: -2px; height: 2px; margin-top: -1px; background: var(--bone); opacity: 0.7; }
+.board-wrap .board { grid-area: 1 / 2; }
+.board-wrap .board-actions { grid-area: 2 / 2; }
 
 .status { margin: 0; min-height: 2.9em; font-size: 18px; }
 
@@ -321,7 +326,7 @@ button, select, a { touch-action: manipulation; }
 
 @media (max-width: 600px) {
   :root {
-    --cell: calc((100vw - 24px - 28px - 24px) / 5);
+    --cell: calc((100vw - 24px - 28px - 24px - 20px) / 5);
     --mini: 44px;
   }
   .tabs, .lang { position: absolute; }
@@ -344,7 +349,6 @@ button, select, a { touch-action: manipulation; }
   .score-name { font-size: 15px; }
   .score-total { font-size: 30px; }
   .score-detail { font-size: 13px; }
-  .edge { order: 1; width: 100%; }
   .status { order: 2; width: 100%; min-height: 0; font-size: 16px; }
   .board-wrap { order: 3; }
   .hint { order: 4; min-height: 2.9em; font-size: 15px; }
@@ -355,7 +359,8 @@ button, select, a { touch-action: manipulation; }
   .controls { order: 7; width: 100%; margin-top: 8px; }
   .rules { order: 8; width: 100%; }
   .board { padding: 10px; gap: 6px; border-radius: 14px; }
-  .board.hex { --s: calc((100vw - 24px) / var(--board-w)); padding: 0; }
+  .board.hex { --s: calc((100vw - 24px - 20px) / var(--board-w)); padding: 0; }
+  .edge { width: 14px; margin-right: 6px; font-size: 9px; }
   body[data-shape='hex'] .hand-tile { width: 62px; height: 54px; }
 }
 
@@ -437,7 +442,7 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
 }
 
 /* Place button under the bottom right corner of the board */
-.board-wrap { display: grid; grid-template-columns: max-content; justify-content: center; align-content: center; }
+.board-wrap { display: grid; grid-template-columns: max-content max-content; justify-content: center; align-content: center; }
 .board-actions { display: flex; justify-content: space-between; min-height: 52px; margin-top: 12px; }
 .board-actions #place { margin-left: auto; }
 .board-actions .btn { min-width: 132px; min-height: 48px; }

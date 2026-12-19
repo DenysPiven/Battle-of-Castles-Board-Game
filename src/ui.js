@@ -206,8 +206,8 @@ let edge = { game: null, wins: 0, played: 0, timer: 0 };
 function paintEdge() {
   const azure = edge.played ? Math.round((100 * edge.wins) / edge.played) : 50;
   $('edge').style.setProperty('--azure-share', `${azure}%`);
-  $('edge-1').textContent = `${100 - azure}%`;
-  $('edge-0').textContent = `${azure}%`;
+  $('edge-1').textContent = 100 - azure;
+  $('edge-0').textContent = azure;
   $('edge').setAttribute('aria-label', t('edge', { gold: 100 - azure, azure }));
 }
 
