@@ -676,7 +676,7 @@ def snap_test(tray_solid, lid_parts):
     return (tray_solid ^ band) + (lid_solid ^ band).translate((0, y1 - y0 + 6, 0))
 
 
-def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests):
+def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests, spots, tiles, position):
     """Meshes for models/render.py: everything as it comes off the printer, each part lying the way it is printed."""
     shift = FIT['box_side'] + 16
     x0, y0, x1, y1 = (lambda low, high: (low[0], low[1], high[0], high[1]))(*[b[:2] for b in (lambda s: (s.bounding_box()[:3], s.bounding_box()[3:]))(join(list(pieces.values())))])
@@ -685,13 +685,21 @@ def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests):
             {'box': tests.translate((shift, -shift, 0))}]
     for name, solid in merge(laid).items():
         write_stl(folder / f'{name}.stl', solid)
-    # Everything at a glance: the closed box, the lid from inside, the tray from below, loose pieces and the test prints.
-    tray_height = FIT['floor'] + FIT['pocket_depth']
-    closed = move(lid_parts, lambda s: s.rotate((180, 0, 0)).translate((0, 0, lid_height())))
-    glance = [tray_parts, closed, move(lid_parts, lambda s: s.translate((shift, 0, 0))),
-              move(tray_parts, lambda s: s.rotate((0, 180, 0)).translate((2 * shift, 0, tray_height))),
-              move(pieces, lambda s: s.translate((shift / 2 - (x0 + x1) / 2, -shift - (y0 + y1) / 2, 0))),
-              {'box': tests.translate((shift * 1.6, -shift, 0))}]
+    # At a glance: a game in progress on the tray and the lid beside it; below them the tray and the lid turned over.
+    t, floor = FIT['tile_thickness'], FIT['floor']
+    tray_height = floor + FIT['pocket_depth']
+    crowns = {bin(tile['mask']).count('1'): tile['crowns'] for tile in tiles}
+    glance = [tray_parts,
+              move(lid_parts, lambda s: s.rotate((180, 0, 0)).translate((shift, 0, lid_height()))),
+              move(tray_parts, lambda s: s.rotate((0, 180, 0)).translate((0, -shift, tray_height))),
+              move(lid_parts, lambda s: s.translate((shift, -shift, 0)))]
+    for (x, y, turn, _), tile in zip(spots, position):
+        if not tile:
+            continue
+        parts = piece(shape, tile['mask'], 0 if tile['castle'] else crowns[bin(tile['mask']).count('1')], castle=tile['castle'])
+        if tile['owner'] == 0:  # azure side up: turned over sideways
+            parts = move(parts, lambda s: s.rotate((0, 180, 0)).translate((0, 0, t)))
+        glance.append(move(parts, lambda s, x=x, y=y, turn=turn: s.rotate((0, 0, turn)).translate((x, y, floor))))
     for name, solid in merge(glance).items():
         write_stl(folder.parent / f'{variant}-all' / f'{name}.stl', solid)
 
@@ -866,7 +874,7 @@ def main():
         write_stl(folder / 'fit-test.stl', strip)
         snap = snap_test(tray_solid, lid_parts)
         write_stl(folder / 'snap-test.stl', snap)
-        print_parts(OUT / '_preview' / f'{variant}-print', shape, variant, tray_parts, lid_parts, pieces, snap + strip.translate((0, -45, 0)))
+        print_parts(OUT / '_preview' / f'{variant}-print', shape, variant, tray_parts, lid_parts, pieces, snap + strip.translate((0, -45, 0)), spots, tiles, positions[variant])
         write_3mf(folder / 'pieces.3mf', pieces)
         write_3mf(folder / 'lid.3mf', lid_parts)
         write_3mf(folder / 'lid-uk.3mf', lid(shape, board['pyramidRows'], 'uk'))
