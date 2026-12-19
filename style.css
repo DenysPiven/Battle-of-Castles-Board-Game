@@ -417,7 +417,8 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
 
 /* Place button under the bottom right corner of the board */
 .board-wrap { display: grid; grid-template-columns: max-content; justify-content: center; align-content: center; }
-.board-actions { display: flex; justify-content: flex-end; min-height: 52px; margin-top: 12px; }
+.board-actions { display: flex; justify-content: space-between; min-height: 52px; margin-top: 12px; }
+.board-actions #place { margin-left: auto; }
 .board-actions .btn { min-width: 132px; min-height: 48px; }
 .board-actions .btn[hidden] { display: none; }
 .board-actions .btn:disabled { opacity: 0.4; cursor: default; }
