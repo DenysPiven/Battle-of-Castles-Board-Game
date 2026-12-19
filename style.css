@@ -450,3 +450,4 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
 .result-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
 .result-buttons .btn { min-width: 140px; min-height: 48px; }
 @keyframes result-in { from { transform: scale(0.94); } }
+.brand { text-align: center; text-wrap: balance; font-size: clamp(26px, 2.9vw, 40px); line-height: 1.15; }

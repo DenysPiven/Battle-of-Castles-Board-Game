@@ -2,8 +2,8 @@ const STORAGE_KEY = 'crests-lang';
 
 const STRINGS = {
   en: {
-    title: 'Crests — prototype',
-    brand: 'Crests',
+    title: 'Battle of Castles — prototype',
+    brand: 'Battle of Castles',
     player0: 'Azure',
     player1: 'Or',
     place: 'Place',
@@ -49,8 +49,8 @@ const STRINGS = {
     language: 'Language',
   },
   uk: {
-    title: 'Герби — прототип',
-    brand: 'Герби',
+    title: 'Битва замків — прототип',
+    brand: 'Битва замків',
     player0: 'Лазур',
     player1: 'Золото',
     place: 'Поставити',

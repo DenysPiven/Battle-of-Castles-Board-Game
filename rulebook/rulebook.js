@@ -83,9 +83,9 @@ const totals = score(example.final);
 const champion = winner(example.final);
 const names = [L('Azure', 'Лазур'), L('Or', 'Золото')];
 
-const title = L('Crests', 'Герби');
+const title = L('Battle of Castles', 'Битва замків');
 document.documentElement.lang = lang;
-document.title = L('Crests — rulebook', 'Герби — правила гри');
+document.title = L('Battle of Castles — rulebook', 'Битва замків — правила гри');
 
 const pages = [
   page(0, `

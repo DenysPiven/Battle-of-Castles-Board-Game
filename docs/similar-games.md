@@ -26,7 +26,7 @@ Not found elsewhere in this search: the shared open pyramid draft, 1-4 arrows pe
 
 Sources read: the designer's own newsletter post with the gameplay rules, a third-party rules page and one review. No official rulebook PDF was found; the BoardGameGeek thread and a computer-analysis report could not be opened. Points marked "third party" are not confirmed by the designer's text.
 
-| Aspect | Sayu | Crests |
+| Aspect | Sayu | Battle of Castles |
 |---|---|---|
 | Tiles | 49 octagonal two-sided tiles, all unique (third party); a white arrow marks orientation, coloured arrows attack | 20 square (or 14 hex) two-sided tiles, 1-4 arrows, crowns on weak tiles |
 | Board | None; a neutral home tile in the centre, nothing further than 3 spaces from it (7x7 area) | Fixed 5x5 (or 19 hexes), a castle per player on the home edge |

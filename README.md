@@ -4,7 +4,7 @@ An original two-player abstract board game. The online desktop version comes fir
 
 ## Status
 
-Playable browser prototype of variant A, "Crests", on three boards (squares, hexes and triangles, switched by tabs): rules engine, hot-seat play and a bot. No human playtests yet.
+Playable browser prototype of variant A, "Battle of Castles", on three boards (squares, hexes and triangles, switched by tabs): rules engine, hot-seat play and a bot. No human playtests yet.
 
 ## Run
 
@@ -46,7 +46,7 @@ Crowns make up about 43% of all points. A player gets locked out (no free square
 
 ## Rulebook
 
-Printable A5 rulebook, 8 pages: [English](rulebook/Crests-Rulebook-en.pdf), [Ukrainian](rulebook/Crests-Rulebook-uk.pdf). Source is `rulebook/`; diagrams are drawn by the game's own tile renderer from a real bot game. Rebuild with `scripts/build-rulebook.sh` while the local server is running.
+Printable A5 rulebook, 8 pages: [English](rulebook/Battle-of-Castles-Rulebook-en.pdf), [Ukrainian](rulebook/Battle-of-Castles-Rulebook-uk.pdf). Source is `rulebook/`; diagrams are drawn by the game's own tile renderer from a real bot game. Rebuild with `scripts/build-rulebook.sh` while the local server is running.
 
 ## Documents
 

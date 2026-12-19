@@ -196,7 +196,7 @@ function renderInfo() {
   $('chain').checked = chain;
   $('rule-flip').textContent = t(chain ? 'rule3Chain' : 'rule3');
   $('rule-place').textContent = t(RULE2[variant.shape]);
-  $('rulebook-link').href = `rulebook/Crests-Rulebook-${language()}.pdf`;
+  $('rulebook-link').href = `rulebook/Battle-of-Castles-Rulebook-${language()}.pdf`;
   $('rulebook-link').hidden = variant.shape !== 'square';
 }
 

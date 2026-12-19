@@ -5,6 +5,6 @@ CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 cd "$(dirname "$0")/.."
 for lang in en uk; do
   "$CHROME" --headless=new --disable-gpu --no-pdf-header-footer --virtual-time-budget=8000 \
-    --print-to-pdf="rulebook/Crests-Rulebook-$lang.pdf" "http://localhost:4173/rulebook/?lang=$lang" 2>/dev/null
+    --print-to-pdf="rulebook/Battle-of-Castles-Rulebook-$lang.pdf" "http://localhost:4173/rulebook/?lang=$lang" 2>/dev/null
 done
 ls -l rulebook/*.pdf

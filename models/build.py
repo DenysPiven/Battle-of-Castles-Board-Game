@@ -1,4 +1,4 @@
-"""Generates 3D-printable parts for Crests: pieces and a square box whose tray is the board.
+"""Generates 3D-printable parts for Battle of Castles: pieces and a square box whose tray is the board.
 
 Run:  models/.venv/bin/python models/build.py
 Needs: manifold3d, numpy, shapely, matplotlib (see models/README.md).
@@ -31,7 +31,8 @@ GAPS = {'square': 7.0, 'hex': 7.0, 'tri': 5.0}
 VARIANT_NAMES = {'square': 'Squares', 'hex': 'Hexes', 'tri': 'Triangles'}
 
 LID_TEXT = {
-    'title': 'CRESTS',
+    'overline': 'BATTLE OF',
+    'title': 'CASTLES',
     'author': 'Denys Piven',
     'details': '2 players  ·  20 minutes',
 }
@@ -211,7 +212,7 @@ def write_stl(path, solid):
     normals = np.divide(normals, lengths, out=np.zeros_like(normals), where=lengths > 0)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, 'wb') as f:
-        f.write(b'Crests'.ljust(80, b' '))
+        f.write(b'Battle of Castles'.ljust(80, b' '))
         f.write(struct.pack('<I', len(tris)))
         for n, tri in zip(normals, tris):
             f.write(struct.pack('<12fH', *n, *tri.flatten(), 0))
@@ -323,11 +324,12 @@ def lid(variant):
     shell = extrude(outer, height) - extrude(inner, height - f['lid_top'] + 0.01, f['lid_top'])
 
     # Artwork as seen on the closed box (x right, y up), then mirrored for the face-down print.
-    emblem = affinity.translate(Polygon([((x - 50) * 0.9, -(y - 53) * 0.9) for x, y in CASTLE]), 0, 44)
+    emblem = affinity.translate(Polygon([((x - 50) * 0.9, -(y - 53) * 0.9) for x, y in CASTLE]), 0, 56)
     left = emblem.intersection(rectangle(-100, -200, 0, 200))
     right = emblem.intersection(rectangle(0, -200, 100, 200))
     letters = unary_union([
-        affinity.translate(text(LID_TEXT['title'], 24), 0, -4),
+        affinity.translate(text(LID_TEXT['overline'], 8.5), 0, 20),
+        affinity.translate(text(LID_TEXT['title'], 22), 0, -6),
         rectangle(-52, -27.2, 52, -26),
         affinity.translate(text(LID_TEXT['author'], 7.5), 0, -38),
         affinity.translate(text(f"{VARIANT_NAMES[variant]}  ·  {LID_TEXT['details']}", 4.6, weight='normal'), 0, -84),

@@ -1,4 +1,4 @@
-// Rules engine for Crests. Pure functions, no DOM: shared by the UI, the bot and the simulator.
+// Rules engine for Battle of Castles. Pure functions, no DOM: shared by the UI, the bot and the simulator.
 // The rules are the same on every board; a variant describes the board shape and the tile set.
 
 // Fewer arrows = weaker tile = more crowns (bonus points at the end).

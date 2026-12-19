@@ -2,7 +2,7 @@
 
 All numbers are starting values for playtests.
 
-## A. Crests — tile draft and flipping (recommended)
+## A. Battle of Castles — tile draft and flipping (recommended)
 
 Players take tiles from a shared pyramid and place them on the board, flipping opponent tiles to their own colour.
 
@@ -15,7 +15,7 @@ Players take tiles from a shared pyramid and place them on the board, flipping o
 - Physical tiles: double-sided, one colour per side, no extra tokens. For arrows to keep their directions after a flip, the back is printed as a mirror image and tiles are always flipped sideways.
 - Symmetry: same rules for both, second player wins ties. Optional: one unique tile per house.
 
-### Hex variant of Crests
+### Hex variant of Battle of Castles
 
 Same rules on a hexagonal board, playable as a second tab in the prototype.
 
@@ -25,7 +25,7 @@ Same rules on a hexagonal board, playable as a second tab in the prototype.
 - Tile set: 3 one-arrow tiles (2 crowns), 6 two-arrow tiles (1 crown), 4 three-arrow tiles, 1 four-arrow tile.
 - First bot results: first player wins 42-47% between equal bots, ties (won by the second player) in 8-18% of games.
 
-### Triangle variant of Crests
+### Triangle variant of Battle of Castles
 
 Third tab in the prototype. A hexagon of 24 triangles (rows of 5-7-7-5), castles in the middle of the top and bottom rows, 20 tiles in a 2-3-4-5-6 pyramid. A tile has arrows on its three sides and can be turned three ways; on a point-down cell it lies turned half way round.
 
@@ -67,7 +67,7 @@ The lightest variant: both players move one shared piece and leave their stones 
 
 ## Comparison
 
-| Criterion | A. Crests | B. Facets | C. Lantern |
+| Criterion | A. Battle of Castles | B. Facets | C. Lantern |
 |---|---|---|---|
 | Weight | 2.0 | 2.3 | 1.3 |
 | Play time | 20 min | 20-30 min | 10 min |
