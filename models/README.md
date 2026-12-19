@@ -7,8 +7,8 @@ One square box per board (squares, hexes, triangles) in `out/<board>/`. The tray
 | `pieces.3mf` | All tiles and both castles on one plate, one part per plastic colour |
 | `lid.3mf` | Lid, outer face down, lettering and logo as colour parts; a short rules reminder is inlaid inside |
 | `lid-uk.3mf` | The same lid with the reminder in Ukrainian |
-| `tray.stl` | Box bottom = board, one colour |
-| `pieces-*.stl`, `lid-*.stl` | The same colour parts as separate files, sharing one origin |
+| `tray.3mf` | Box bottom = board; the underside carries the shop text, credits and a QR code |
+| `pieces-*.stl`, `lid-*.stl`, `tray-*.stl` | The same colour parts as separate files, sharing one origin |
 | `preview.png` | Render of the open box |
 
 `out/report.json` lists sizes, volumes and the interference checks (all 0 mm3).
@@ -20,7 +20,7 @@ One square box per board (squares, hexes, triangles) in `out/<board>/`. The tray
 | `azure`, `or` | The two halves of every tile (split at 2.0 mm), one castle each, the two halves of the lid logo |
 | `light` | Arrows, crowns and castle on azure faces; lid lettering and the reminder inside the lid |
 | `dark` | Arrows, crowns and castle on or faces |
-| `box` | Lid shell; print the tray in the same plastic |
+| `box` | Lid shell and tray |
 
 Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-colour printer. On a single-nozzle printer print `pieces-azure.stl` and `pieces-or.stl` loaded together as one job with a filament change at 2.0 mm: the marks stay as 0.6 mm recesses to fill with paint.
 
@@ -32,6 +32,7 @@ Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-co
 - Under one edge of every pocket there is a dimple: press that edge and the tile tips up.
 - The gap under the lid (1.3 mm) is smaller than the pocket depth, so nothing leaves its pocket in a closed box.
 - Inside the lid is a rules reminder (the `MEMO` table in `build.py`): turn steps, the two exceptions and scoring, in letters 4.6 mm tall.
+- The underside of the tray (the `BOTTOM` table in `build.py`) has the game description, players, time and age, contents, credits, year, the contact site address and its QR code. The age mark and the small-parts warning are placeholders to confirm before selling.
 - The lower face of a tile is mirrored, so a tile turned over sideways shows the same picture.
 
 | Board | Tile | Gap between tiles | Pieces / pockets |
@@ -45,7 +46,7 @@ Not test-printed yet. Print one tile and one corner of the tray first: the 0.2 m
 ## Rebuild
 
 ```bash
-python3 -m venv models/.venv && models/.venv/bin/pip install manifold3d numpy shapely matplotlib
+python3 -m venv models/.venv && models/.venv/bin/pip install manifold3d numpy shapely matplotlib qrcode
 models/.venv/bin/python models/build.py
 /Applications/Blender.app/Contents/MacOS/Blender -b --python models/render.py
 ```

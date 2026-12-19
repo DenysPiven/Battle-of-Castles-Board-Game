@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
+import qrcode
 from manifold3d import CrossSection, Manifold, OpType
 from matplotlib.font_manager import FontProperties
 from matplotlib.textpath import TextPath
@@ -35,6 +36,33 @@ LID_TEXT = {
     'title': 'CASTLES',
     'author': 'Denys Piven',
     'details': '2 players  ·  20 minutes',
+}
+
+# Underside of the box: what a buyer reads in a shop, then the credits. {tiles} is filled in per board.
+BOTTOM = {
+    'title': 'BATTLE OF CASTLES',
+    'blurb': [
+        'Two castles. One shared pyramid of tiles.',
+        'Every tile you place attacks along its arrows',
+        'and turns enemy tiles to your colour.',
+        'Strong tiles win ground. Weak tiles carry',
+        'crowns. Which one will you take, and what',
+        'will you leave for your rival?',
+    ],
+    'facts': [
+        '2 players  \u00b7  20 minutes  \u00b7  age 8+',
+        'Inside: {tiles} two-colour tiles, 2 castles, rules.',
+    ],
+    'credits': [
+        'Game design: Denys Piven',
+        '\u00a9 2026 Denys Piven',
+        'denyspiven.github.io/Contacts',
+        '',
+        'Small parts. Not for',
+        'children under 3 years.',
+    ],
+    'url': 'https://denyspiven.github.io/Contacts/',
+    'qr_module': 1.5,  # size of one QR square
 }
 
 # Short reminder of the rules, inlaid inside the lid. A line starting with '#' is a heading.
@@ -142,23 +170,60 @@ def text(string, cap_height, weight='bold', family='DejaVu Serif', centred=True)
     return affinity.translate(shape, -(x0 + x1) / 2 if centred else 0, -cap_height / 2)
 
 
-def memo(language):
-    """The rules reminder as one outline, centred on the origin, lines set flush left."""
-    cap = FIT['memo_cap']
-    lines, y = [], 0.0
-    for line in MEMO[language]:
+def block(lines, cap, limit):
+    """Lines set flush left with the top left corner at the origin, shrunk to fit `limit` wide."""
+    shapes, y = [], 0.0
+    for line in lines:
         heading = line.startswith('#')
+        size = cap * (1.25 if heading else 1.0)
         if line:
-            size = cap * (1.25 if heading else 1.0)
-            lines.append(affinity.translate(text(line.lstrip('#'), size, family='DejaVu Sans', centred=False), 0, y))
+            shapes.append(affinity.translate(text(line.lstrip('#'), size, family='DejaVu Sans', centred=False), 0, y - size / 2))
         y -= cap * (2.3 if heading else 1.9 if line else 0.9)
-    block = unary_union(lines)
-    x0, y0, x1, y1 = block.bounds
-    limit = FIT['box_side'] - 14
+    shape = unary_union(shapes)
+    x0, _, x1, y1 = shape.bounds
     scale = min(1.0, limit / (x1 - x0))
-    block = affinity.scale(block, scale, scale, origin=(x0, y1))
-    x0, y0, x1, y1 = block.bounds
-    return affinity.translate(block, -(x0 + x1) / 2, -(y0 + y1) / 2), round(cap * scale, 2)
+    shape = affinity.scale(affinity.translate(shape, -x0, -y1), scale, scale, origin=(0, 0))
+    return shape, round(cap * scale, 2)
+
+
+def qr_code(url, module):
+    """A light square with the dark QR modules left out of it, lower left corner at the origin."""
+    code = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=0)
+    code.add_data(url)
+    code.make(fit=True)
+    matrix = code.get_matrix()
+    n, quiet = len(matrix), 3
+    dark = unary_union([rectangle(c, n - 1 - r, c + 1, n - r) for r, row in enumerate(matrix) for c, on in enumerate(row) if on])
+    field = rectangle(-quiet, -quiet, n + quiet, n + quiet).difference(dark)
+    return affinity.scale(affinity.translate(field, quiet, quiet), module, module, origin=(0, 0)), (n + 2 * quiet) * module
+
+
+def bottom_art(tile_count):
+    """Artwork for the underside of the tray, as read when the box is turned over (x right, y up)."""
+    cap, side = FIT['memo_cap'], FIT['box_side']
+    left, top, width = -side / 2 + 9, side / 2 - 12, side - 18
+    title = affinity.translate(text(BOTTOM['title'], 9), 0, top - 4.5)
+    blurb, _ = block(BOTTOM['blurb'], cap, width)
+    facts, _ = block([line.format(tiles=tile_count) for line in BOTTOM['facts']], cap, width)
+    code, code_side = qr_code(BOTTOM['url'], BOTTOM['qr_module'])
+    credits, _ = block(BOTTOM['credits'], cap, width - code_side - 8)
+    floor = -side / 2 + 9
+    return unary_union([
+        title,
+        rectangle(left, top - 13.2, left + width, top - 12.2),
+        affinity.translate(blurb, left, top - 20),
+        affinity.translate(facts, left, top - 82),
+        rectangle(left, floor + code_side + 6, left + width, floor + code_side + 7),
+        affinity.translate(code, left, floor),
+        affinity.translate(credits, left + code_side + 8, floor + code_side - 1),
+    ])
+
+
+def memo(language):
+    """The rules reminder as one outline, centred on the origin."""
+    shape, cap = block(MEMO[language], FIT['memo_cap'], FIT['box_side'] - 14)
+    x0, y0, x1, y1 = shape.bounds
+    return affinity.translate(shape, -(x0 + x1) / 2, -(y0 + y1) / 2), cap
 
 
 class Shape:
@@ -435,7 +500,7 @@ def check_fit(shape, tray_solid, lid_parts, spots):
     }
 
 
-def preview_parts(folder, board, shape, tray_solid, lid_parts, spots, tiles):
+def preview_parts(folder, board, shape, tray_parts, lid_parts, spots, tiles):
     """Meshes for models/render.py: the tray with every piece in place and the lid beside it."""
     t, floor = FIT['tile_thickness'], FIT['floor']
     castles = board['castleCells']
@@ -454,9 +519,11 @@ def preview_parts(folder, board, shape, tray_solid, lid_parts, spots, tiles):
         put(piece(shape, tile['mask'], tile['crowns']), free[n], n % 2 == 1)
     shift = FIT['box_side'] + 14
     placed.append(move(lid_parts, lambda s: s.rotate((180, 0, 0)).translate((shift, 0, lid_height()))))
-    placed.append(move(lid_parts, lambda s: s.translate((2 * shift, 0, 0))))  # inside up, showing the reminder
+    placed.append(move(lid_parts, lambda s: s.translate((0, -shift, 0))))  # inside up, showing the reminder
+    placed.append(tray_parts)
+    tray_height = FIT['floor'] + FIT['pocket_depth']
+    placed.append(move(tray_parts, lambda s: s.rotate((0, 180, 0)).translate((shift, -shift, tray_height))))  # underside
     scene = merge(placed)
-    scene['box'] = scene['box'] + tray_solid
     for name, solid in scene.items():
         write_stl(folder / f'{name}.stl', solid)
 
@@ -480,7 +547,12 @@ def main():
         for old in folder.glob('*.stl'):
             old.unlink()
 
-        write_stl(folder / 'tray.stl', tray_solid)
+        # The underside is printed on the bed and read from below, so its artwork is mirrored.
+        underside = extrude(mirror_x(bottom_art(len(tiles))), FIT['memo_inlay'], 0)
+        tray_parts = {'box': tray_solid - underside, 'light': underside}
+        write_3mf(folder / 'tray.3mf', tray_parts)
+        for name, solid in tray_parts.items():
+            write_stl(folder / f'tray-{name}.stl', solid)
         write_3mf(folder / 'pieces.3mf', pieces)
         write_3mf(folder / 'lid.3mf', lid_parts)
         write_3mf(folder / 'lid-uk.3mf', lid(variant, 'uk'))
@@ -502,7 +574,7 @@ def main():
                              'status': str(s.status()).split('.')[-1]} for name, s in solids.items()},
             'colour_volumes_cm3': {name: round(s.volume() / 1000, 2) for name, s in pieces.items()},
         }
-        preview_parts(OUT / '_preview' / variant, board, shape, tray_solid, lid_parts, spots, tiles)
+        preview_parts(OUT / '_preview' / variant, board, shape, tray_parts, lid_parts, spots, tiles)
     (OUT / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))
 

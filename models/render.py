@@ -36,6 +36,7 @@ for folder in sorted((OUT / '_preview').iterdir()):
             high = Vector(map(max, high, point))
     centre = (low + high) / 2
     span = max(high.x - low.x, high.y - low.y)
+    centre.z = 0
 
     bpy.ops.mesh.primitive_plane_add(size=span * 20, location=(centre.x, centre.y, -0.05))
     ground = bpy.data.materials.new('ground')
@@ -53,7 +54,7 @@ for folder in sorted((OUT / '_preview').iterdir()):
 
     bpy.ops.object.camera_add()
     camera = bpy.context.object
-    camera.location = centre + Vector((0, -span * 0.6, span * 1.3))
+    camera.location = centre + Vector((0, -span * 0.45, span * 1.75))
     camera.rotation_euler = (Vector((centre.x, centre.y, 0)) - camera.location).to_track_quat('-Z', 'Y').to_euler()
     camera.data.lens = 50
     camera.data.clip_end = 5000
@@ -61,6 +62,6 @@ for folder in sorted((OUT / '_preview').iterdir()):
 
     scene.render.engine = 'CYCLES'
     scene.cycles.samples = 48
-    scene.render.resolution_x, scene.render.resolution_y = 2000, 760
+    scene.render.resolution_x, scene.render.resolution_y = 1700, 1560
     scene.render.filepath = str(OUT / folder.name / 'preview.png')
     bpy.ops.render.render(write_still=True)
