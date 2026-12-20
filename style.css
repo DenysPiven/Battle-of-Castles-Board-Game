@@ -614,4 +614,4 @@ body[data-shape='rhomb'] .hand-tile:empty { border: 0; background: var(--slate);
 @media (prefers-reduced-motion: reduce) { .turning .tile .spin, .cell .tile .mark.shield, .cell.flipped .tile *, .result { animation: none !important; } }
 
 /* The board seen from the second player's side. Their castle is drawn turned, so here it stands upright. */
-.far-side .board, .far-side .edge, .far-side .hand-tile svg { rotate: 180deg; }
+.far-side .board, .far-side .edge, .far-side .hand-tile svg, .far-side .pyramid svg, .far-side .picker svg { rotate: 180deg; }
