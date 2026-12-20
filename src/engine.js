@@ -260,6 +260,8 @@ function shuffle(items, rng) {
  *   komi: points added to the second player before comparing; tie: 'first' gives level games to the first player
  *   colours: 'random' | 'alt' | 'halves': half of the pyramid lies each colour up and a player takes only their own;
  *     with none of their own open they pass, or with `stuck: 'any'` take any open tile
+ *   blocked: what a player with no cell beside their own colour may do instead of discarding:
+ *     'any' places on any empty cell, 'corner' on a cell corner to corner with their own colour (else discards)
  *   shield: a tile that shares a side with its own castle cannot be flipped
  *   noFlipBack: a tile flipped by the previous move cannot be flipped straight back
  *   noAnswer: an arrow pointing back does not protect a tile
@@ -301,6 +303,13 @@ export function legalCells(state, player = state.turn) {
     if (state.board[cell]) continue;
     const sides = state.rules?.diagonal ? v.neighbours[cell].keys() : v.placeDirs;
     if ([...sides].some((d) => state.board[v.neighbours[cell][d]]?.owner === player)) cells.push(cell);
+  }
+  const escape = state.rules?.blocked;
+  if (!cells.length && escape) {
+    for (let cell = 0; cell < v.cellCount; cell++) {
+      if (state.board[cell]) continue;
+      if (escape === 'any' || v.neighbours[cell].some((n) => state.board[n]?.owner === player)) cells.push(cell);
+    }
   }
   return cells;
 }

@@ -30,6 +30,8 @@ export const RULES = {
   'siege: +3 for a surrounded castle': { siege: 3 },
   'siege +3 and castles one step in': { siege: 3, castles: [17, 7] },
   'shield and second +1': { shield: true, komi: 1 },
+  'blocked: place anywhere': { blocked: 'any' },
+  'blocked: place corner to corner': { blocked: 'corner' },
   'own colour, random, pass': { colours: 'random' },
   'own colour, random, else any': { colours: 'random', stuck: 'any' },
   'own colour, alternating, pass': { colours: 'alt' },
