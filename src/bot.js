@@ -73,7 +73,7 @@ const EXPERT = { safety: 0.5, room: 0.25, width: 8, exact: 7 };
 const WON = 1000;
 
 /** Points at risk: own tiles beside an empty cell the opponent can reach, with no arrow guarding that side. */
-function exposure(state, player) {
+export function exposure(state, player) {
   const { v, board } = state;
   const reach = new Set(legalCells(state, 1 - player));
   let risk = 0;
@@ -91,16 +91,21 @@ function exposure(state, player) {
   return risk;
 }
 
-function judge(state, player) {
+/** The hand-written view of a position that is not over yet: points, tiles left open to a flip, room to place. */
+export function judge(state, player) {
   const totals = score(state);
   const diff = totals[player].total - totals[1 - player].total;
-  if (isOver(state)) return diff + (winner(state) === player ? WON : -WON);
   return diff - EXPERT.safety * (exposure(state, player) - exposure(state, 1 - player))
     + EXPERT.room * (legalCells(state, player).length - legalCells(state, 1 - player).length);
 }
 
+function settled(state, player) {
+  const totals = score(state);
+  return totals[player].total - totals[1 - player].total + (winner(state) === player ? WON : -WON);
+}
+
 /** Moves with the most points right now first: the tile, its diamonds, and every flipped tile twice. */
-function promising(state) {
+export function promising(state) {
   const { v } = state;
   const moves = legalMoves(state).map((move) => {
     if (move.cell < 0) return { move, points: 0 };
@@ -116,13 +121,14 @@ function promising(state) {
 
 const OUT_OF_TIME = Symbol('out of time');
 
-function look(state, depth, alpha, beta, width, deadline) {
-  if (depth === 0 || isOver(state)) return judge(state, state.turn);
-  if (performance.now() > deadline) throw OUT_OF_TIME;
+function look(state, depth, alpha, beta, width, limit) {
+  if (isOver(state)) return settled(state, state.turn);
+  if (depth === 0) { limit.count += 1; return limit.judge(state, state.turn); }
+  if (limit.count > limit.nodes || (limit.deadline && performance.now() > limit.deadline)) throw OUT_OF_TIME;
   let best = -Infinity;
   const moves = promising(state);
   for (const move of width ? moves.slice(0, width) : moves) {
-    const value = -look(applyMove(state, move), depth - 1, -beta, -alpha, width, deadline);
+    const value = -look(applyMove(state, move), depth - 1, -beta, -alpha, width, limit);
     if (value > best) best = value;
     if (best > alpha) alpha = best;
     if (alpha >= beta) break;
@@ -130,22 +136,30 @@ function look(state, depth, alpha, beta, width, deadline) {
   return best;
 }
 
-export function expertMove(state, ms = EXPERT_MS, rng = Math.random) {
-  const deadline = performance.now() + ms;
+export const expertMove = (state, ms = EXPERT_MS, rng = Math.random) => searchMove(state, { ms }, rng);
+
+/**
+ * Looks deeper round after round until the time (`ms`) or the count of judged positions (`nodes`) runs out.
+ * `judge(state, player)` values a position that is not over; the hand-written one is the default.
+ */
+export function searchMove(state, { ms, nodes = Infinity, judge: view = judge, step = 2, width: wide = EXPERT.width } = {}, rng = Math.random) {
+  const limit = { deadline: ms ? performance.now() + ms : 0, nodes, count: 0, judge: view };
   const left = state.pyramid.reduce((n, t) => n + (t !== null), 0);
   let order = promising(state);
   let choice = order[0];
   // Deeper each round, best move of the last round first; the round that runs out of time is thrown away.
-  for (let depth = 2; depth <= left; depth++) {
-    const exact = left <= EXPERT.exact;
-    const plies = exact ? left : depth;
+  // Rounds go two moves deeper at a time, so each one stops after the opponent's reply: stopping after one's own
+  // move makes every attack look free.
+  for (let depth = 2; depth <= left; depth = Math.min(left, depth + step) + (depth === left ? 1 : 0)) {
+    // Near the end every move is followed, so the last rounds play the game out exactly.
+    const width = left <= EXPERT.exact ? 0 : wide;
     const values = new Map();
     let best = [];
     let bestValue = -Infinity;
     try {
       for (const move of order) {
         // A window just below the best so far: equal moves are still found, worse ones are cut early.
-        const value = -look(applyMove(state, move), plies - 1, -Infinity, -(bestValue - 0.001), exact ? 0 : EXPERT.width, deadline);
+        const value = -look(applyMove(state, move), depth - 1, -Infinity, -(bestValue - 0.001), width, limit);
         values.set(move, value);
         if (value > bestValue) { bestValue = value; best = [move]; } else if (value === bestValue) best.push(move);
       }
@@ -155,7 +169,7 @@ export function expertMove(state, ms = EXPERT_MS, rng = Math.random) {
     }
     choice = best[Math.floor(rng() * best.length)];
     order = [...order].sort((a, b) => values.get(b) - values.get(a));
-    if (exact || Math.abs(bestValue) >= WON / 2) break;
+    if (Math.abs(bestValue) >= WON / 2 && depth >= left) break;
   }
   return choice;
 }
