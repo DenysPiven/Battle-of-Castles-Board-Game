@@ -28,9 +28,12 @@ function reach(state, player) {
   return { best, second, cells: cells.length };
 }
 
-export const INPUTS = 18;
+const SUMMARY = 18;
+// The summary, then every cell as its owner, diamond and arrows, then every tile still in the pyramid (SQUARE: 288).
+export const inputsOf = (v) => SUMMARY + v.cellCount * (2 + v.dirCount) + v.tiles.length;
 
-export function features(state, player) {
+/** What the network sees, from `player`'s side of the board. `wide` adds the cells and the pyramid to the summary. */
+export function features(state, player, wide = true) {
   const { v } = state;
   const totals = score(state);
   const me = totals[player];
@@ -48,20 +51,38 @@ export function features(state, player) {
   }
   const empty = state.board.reduce((n, t) => n + (t === null), 0);
   const toMove = state.turn === player ? 1 : -1;
-  return [
+  const x = [
     (me.tiles - them.tiles) / 6, (me.crowns - them.crowns) / 4, (me.total - them.total) / 8,
     exposure(state, player) / 6, exposure(state, 1 - player) / 6,
     mine.cells / 8, theirs.cells / 8, mine.cells === 0 ? 1 : 0, theirs.cells === 0 ? 1 : 0,
     mine.best / 8, mine.second / 8, theirs.best / 8, theirs.second / 8,
     left / v.tiles.length, toMove * (left % 2 ? 1 : -1), open.length / 6, diamondsOpen / 4 - arrowsOpen / 12, (empty - left) / 6,
   ];
+  if (!wide) return x;
+  // The second player sees the board turned half way round, so their own castle is always at the same end.
+  const per = 2 + v.dirCount;
+  const cells = new Array(v.cellCount * per).fill(0);
+  for (let cell = 0; cell < v.cellCount; cell++) {
+    const tile = state.board[cell];
+    if (!tile) continue;
+    const at = (player === 0 ? cell : v.cellCount - 1 - cell) * per;
+    const side = tile.owner === player ? 1 : -1;
+    cells[at] = side;
+    cells[at + 1] = side * tile.crowns;
+    for (let d = 0; d < v.dirCount; d++) {
+      if (tile.mask & (1 << d)) cells[at + 2 + (player === 0 ? d : (d + v.dirCount / 2) % v.dirCount)] = side;
+    }
+  }
+  const tiles = new Array(v.tiles.length).fill(0);
+  state.pyramid.forEach((id, slot) => { if (id !== null) tiles[id] = open.includes(slot) ? 1 : 0.5; });
+  return [...x, ...cells, ...tiles];
 }
 
-const HIDDEN = [32, 16];
+const HIDDEN = [48, 16];
 export const SCALE = 8; // the network answers in units of this many points
 
-export function freshNet(rng) {
-  const sizes = [INPUTS, ...HIDDEN, 1];
+export function freshNet(rng, inputs) {
+  const sizes = [inputs, ...HIDDEN, 1];
   const layers = [];
   for (let l = 0; l + 1 < sizes.length; l++) {
     const span = Math.sqrt(2 / (sizes[l] + sizes[l + 1]));
@@ -70,8 +91,10 @@ export function freshNet(rng) {
   return { layers };
 }
 
-/** Activations of every layer; the last one is the single answer. */
-export function forward(net, x) {
+const filled = (x) => { const at = []; for (let i = 0; i < x.length; i++) if (x[i] !== 0) at.push(i); return at; };
+
+/** Activations of every layer; the last one is the single answer. Most inputs are zero, so the first layer skips them. */
+export function forward(net, x, nz = filled(x)) {
   const acts = [x];
   net.layers.forEach((layer, l) => {
     const input = acts[l];
@@ -79,7 +102,8 @@ export function forward(net, x) {
     for (let o = 0; o < layer.outs; o++) {
       let sum = layer.b[o];
       const at = o * layer.ins;
-      for (let i = 0; i < layer.ins; i++) sum += layer.w[at + i] * input[i];
+      if (l === 0) for (let k = 0; k < nz.length; k++) sum += layer.w[at + nz[k]] * input[nz[k]];
+      else for (let i = 0; i < layer.ins; i++) sum += layer.w[at + i] * input[i];
       out[o] = l + 1 < net.layers.length ? Math.tanh(sum) : sum;
     }
     acts.push(out);
@@ -87,7 +111,10 @@ export function forward(net, x) {
   return acts;
 }
 
-export const judgeWith = (net) => (state, player) => SCALE * forward(net, features(state, player)).at(-1)[0];
+export const judgeWith = (net) => {
+  const wide = net.layers[0].ins > SUMMARY;
+  return (state, player) => SCALE * forward(net, features(state, player, wide)).at(-1)[0];
+};
 
 /** One pass of Adam over the samples ({x, y}), in small batches; returns the mean squared error seen. */
 export function trainEpoch(net, samples, rng, opt) {
@@ -103,12 +130,22 @@ export function trainEpoch(net, samples, rng, opt) {
     const end = Math.min(order.length, start + BATCH);
     for (let k = start; k < end; k++) {
       const { x, y } = samples[order[k]];
-      const acts = forward(net, x);
+      const nz = filled(x);
+      const acts = forward(net, x, nz);
       let delta = [acts.at(-1)[0] - y];
       loss += delta[0] * delta[0];
       for (let l = net.layers.length - 1; l >= 0; l--) {
         const layer = net.layers[l];
         const input = acts[l];
+        if (l === 0) {
+          for (let o = 0; o < layer.outs; o++) {
+            const d = delta[o];
+            grads[0].b[o] += d;
+            const at = o * layer.ins;
+            for (let k = 0; k < nz.length; k++) grads[0].w[at + nz[k]] += d * input[nz[k]];
+          }
+          break;
+        }
         const back = new Array(layer.ins).fill(0);
         for (let o = 0; o < layer.outs; o++) {
           const d = delta[o];
@@ -116,7 +153,7 @@ export function trainEpoch(net, samples, rng, opt) {
           const at = o * layer.ins;
           for (let i = 0; i < layer.ins; i++) { grads[l].w[at + i] += d * input[i]; back[i] += d * layer.w[at + i]; }
         }
-        if (l > 0) delta = back.map((d, i) => d * (1 - input[i] * input[i]));
+        delta = back.map((d, i) => d * (1 - input[i] * input[i]));
       }
     }
     opt.t += 1;

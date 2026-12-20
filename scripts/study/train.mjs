@@ -3,12 +3,12 @@
 //   node scripts/study/train.mjs run [hours] [processes]
 // It also runs itself in two other roles: `play` (games for learning) and `match` (two bots against each other).
 import { spawn } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { SQUARE, applyMove, isOver, legalMoves, newGame, score, winner } from '../../src/engine.js';
 import { promising, searchMove } from '../../src/bot.js';
 import { seeded } from '../tune/play.mjs';
-import { SCALE, features, freshNet, judgeWith, trainEpoch } from './net.mjs';
+import { SCALE, features, freshNet, inputsOf, judgeWith, trainEpoch } from './net.mjs';
 
 const OUT = fileURLToPath(new URL('../../training/', import.meta.url));
 const SELF = fileURLToPath(import.meta.url);
@@ -75,38 +75,49 @@ async function run(hours, procs) {
   const until = Date.now() + hours * 3600e3;
   const rng = seeded(20261221);
   const bestFile = `${OUT}best.json`;
-  let best = existsSync(bestFile) ? bestFile : 'hand';
-  let net = best === 'hand' ? freshNet(rng) : JSON.parse(readFileSync(bestFile, 'utf8'));
+  const smallFile = `${OUT}best-small.json`; // the best network of an older, narrower shape: the one to beat first
+  let best = existsSync(bestFile) ? bestFile : existsSync(smallFile) ? smallFile : 'hand';
+  let net = null;
+  if (best === bestFile) {
+    net = JSON.parse(readFileSync(bestFile, 'utf8'));
+    if (net.layers[0].ins !== inputsOf(SQUARE)) { renameSync(bestFile, smallFile); best = smallFile; net = null; }
+  }
+  net ??= freshNet(rng, inputsOf(SQUARE));
   const opt = { rate: 0.001, decay: 1e-5 };
-  const KEEP = 8;           // generations of games learned from at once
+  const KEEP = 16;           // generations of games learned from at once
   const GAMES = 160 * procs; // games per generation
+  const EVERY = 4;           // generations between matches: the matches cost more than the games
+  const MATCH = 480;         // games in a match; 54% of them is two standard errors above even
   const pool = [];
-  log(`start: ${hours} h, ${procs} processes, ${GAMES} games per generation, best so far: ${best}`);
+  log(`start: ${hours} h, ${procs} processes, ${GAMES} games per generation, ${net.layers[0].ins} inputs, best so far: ${best}`);
   for (let gen = 1; Date.now() < until; gen++) {
     const files = Array.from({ length: procs }, (_, i) => `${OUT}games-${i}.json`);
-    await Promise.all(files.map((file, i) => child(['play', best, GAMES / procs, gen * 1e6 + i * 1e4, file])));
-    pool.push(files.flatMap((file) => JSON.parse(readFileSync(file, 'utf8'))));
+    await Promise.all(files.map((file, i) => child(['play', best, GAMES / procs, gen * 1e6 + i * 1e4 + (Date.now() % 1e4) * 1e8, file])));
+    pool.push(files.flatMap((file) => JSON.parse(readFileSync(file, 'utf8')).map(({ x, y }) => ({ x: Float32Array.from(x), y }))));
     if (pool.length > KEEP) pool.shift();
     const samples = pool.flat();
     let loss = 0;
-    for (let epoch = 0; epoch < 3; epoch++) loss = trainEpoch(net, samples, rng, opt);
+    for (let epoch = 0; epoch < 2; epoch++) loss = trainEpoch(net, samples, rng, opt);
+    const head = `gen ${gen}: ${samples.length} positions, error ${(loss * SCALE * SCALE).toFixed(2)} points^2`;
+    if (gen % EVERY) { log(head); continue; }
     const candidate = `${OUT}candidate.json`;
     writeFileSync(candidate, JSON.stringify(net));
-    const vsBest = best === 'hand' ? null : await duel(candidate, best, 280, gen * 31, procs);
-    const vsHand = await duel(candidate, 'hand', 280, gen * 37 + 5, procs);
-    const gate = vsBest ?? vsHand;
+    const gate = await duel(candidate, best, MATCH, gen * 31, procs);
     const kept = gate.share >= 0.54;
     if (kept) {
       writeFileSync(bestFile, JSON.stringify(net));
       writeFileSync(`${OUT}best-gen-${gen}.json`, JSON.stringify(net));
       best = bestFile;
     }
-    log(`gen ${gen}: ${samples.length} positions, error ${(loss * SCALE * SCALE).toFixed(2)} points^2, against the hand-written view ${(100 * vsHand.share).toFixed(0)}% of ${vsHand.games}`
-      + `${vsBest ? `, against the best ${(100 * vsBest.share).toFixed(0)}% of ${vsBest.games}` : ''}${kept ? ' -> kept as the best' : ''}`);
+    log(`${head}, against the best (${best === 'hand' ? 'hand-written' : kept ? 'the one before' : best.split('/').pop()}) ${(100 * gate.share).toFixed(0)}% of ${gate.games}${kept ? ' -> kept as the best' : ''}`);
   }
   if (best !== 'hand') {
     const final = await duel(best, 'hand', 1000, 99991, procs);
-    log(`final: best network against the hand-written view ${(100 * final.share).toFixed(1)}% of ${final.games} (${final.asOpener} of its wins moving first)`);
+    log(`final: ${best.split('/').pop()} against the hand-written view ${(100 * final.share).toFixed(1)}% of ${final.games} (${final.asOpener} of its wins moving first)`);
+    if (best === bestFile && existsSync(smallFile)) {
+      const old = await duel(best, smallFile, 1000, 77773, procs);
+      log(`final: against the best narrow network ${(100 * old.share).toFixed(1)}% of ${old.games}`);
+    }
   } else log('final: no network beat the hand-written view');
 }
 
