@@ -327,6 +327,8 @@ function renderInfo() {
 }
 
 function render() {
+  // Whoever plays yellow against the bot or online sees the board from their own side: their castle at the bottom.
+  document.body.classList.toggle('far-side', (net ? net.me : botPlayer() === 0 ? 1 : 0) === 1);
   translateStatic();
   for (const button of document.querySelectorAll('.lang button')) {
     button.setAttribute('aria-pressed', String(button.dataset.lang === language()));
