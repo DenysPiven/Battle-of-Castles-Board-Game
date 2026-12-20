@@ -615,3 +615,9 @@ body[data-shape='rhomb'] .hand-tile:empty { border: 0; background: var(--slate);
 
 /* The board seen from the second player's side. Their castle is drawn turned, so here it stands upright. */
 .far-side .board, .far-side .edge, .far-side .hand-tile svg, .far-side .pyramid svg, .far-side .picker svg { rotate: 180deg; }
+
+/* The expert's suggestion: the tile to take and, faintly, where and how to lay it. */
+.slot.hinted, .pick.hinted { outline: 2px dashed var(--turn); outline-offset: 3px; }
+.cell.tip { outline: 2px dashed var(--turn); outline-offset: -3px; }
+.cell.tip .tile { opacity: 0.45; }
+.cell.tip::before { display: none; }

@@ -15,6 +15,7 @@ const EDGE_STEP = 5;
 const RULES_KEY = 'crests-rules';
 const VARIANT_KEY = 'crests-variant';
 const CHAIN_KEY = 'crests-chain';
+const HINT_KEY = 'crests-hint';
 const RELAY_KEY = 'crests-relay';
 const ONLINE_KEY = 'crests-online';
 const REJOIN_TRIES = 8;
@@ -53,6 +54,12 @@ let botTimer = 0;
 let botWorker = null;
 let botBusy = false;
 let botJob = 0;
+// The best move for the player to act, as the expert sees it; shown when the hint switch is on.
+let hintOn = readStored(HINT_KEY, 'off') === 'on';
+let hint = { game: null, move: null };
+let hintWorker = null;
+let hintBusy = false;
+let hintJob = 0;
 let rulesOpen = readStored(RULES_KEY, 'open') !== 'closed';
 // A click pins the tile to a cell to try it there; clicking the pinned cell again turns the tile.
 const phone = window.matchMedia('(max-width: 600px)');
@@ -141,6 +148,8 @@ function renderBoard() {
     }
   }
   const spinning = performance.now() < turning.until;
+  const tip = hint.game === game && hint.move?.cell >= 0 ? hint.move : null;
+  const tipTile = tip ? variant.tiles[game.pyramid[tip.slot]] : null;
 
   [...boardEl.children].forEach((el, cell) => {
     const placedTile = game.board[cell];
@@ -149,6 +158,7 @@ function renderBoard() {
     const down = lie(cell);
     if (placedTile) html = draw(placedTile.mask, placedTile.crowns, placedTile.owner, placedTile.castle, down);
     else if (preview) html = draw(previewMask, tile.crowns, game.turn, false, down);
+    else if (tip?.cell === cell) html = draw(maskOn(variant, rotate(tipTile.mask, tip.rot, variant), cell), tipTile.crowns, game.turn, false, down);
 
     // Rewrite only on change so running animations are not restarted by hover updates.
     if (el.dataset.key !== html) {
@@ -163,6 +173,7 @@ function renderBoard() {
     el.classList.toggle('filled', Boolean(placedTile));
     el.classList.toggle('legal', legal.includes(cell));
     el.classList.toggle('preview', preview);
+    el.classList.toggle('tip', !placedTile && !preview && tip?.cell === cell);
     el.classList.toggle('threat', threatened.includes(cell));
     // A tile about to be flipped shows that, even when it is also the tile placed last.
     el.classList.toggle('last', game.last?.cell === cell && !threatened.includes(cell));
@@ -200,6 +211,7 @@ function renderPyramid() {
         const isOpen = open.includes(index);
         el.classList.add(isOpen ? 'open' : 'covered');
         el.classList.toggle('selected', selected === index);
+        el.classList.toggle('hinted', hint.game === game && hint.move?.slot === index);
         el.disabled = !isOpen || !humanTurn;
         el.setAttribute('aria-label', t(isOpen ? 'slotLabel' : 'slotCovered', { crowns: tile.crowns }));
         el.addEventListener('click', () => select(index));
@@ -221,6 +233,7 @@ function renderPicker() {
     el.className = 'pick';
     el.innerHTML = draw(tile.mask, tile.crowns, faceUp());
     el.classList.toggle('selected', selected === index);
+    el.classList.toggle('hinted', hint.game === game && hint.move?.slot === index);
     el.disabled = !humanTurn;
     el.setAttribute('aria-label', t('slotLabel', { crowns: tile.crowns }));
     el.addEventListener('click', () => select(index));
@@ -322,6 +335,7 @@ function renderInfo() {
   $('rules-list').hidden = !rulesOpen;
   for (const id of ['chain', 'relay']) $(id).closest('label').hidden = !flags.has(REACTIONS);
   $('chain').checked = chain;
+  $('best').checked = hintOn;
   $('relay').checked = relay;
   $('rule-flip').textContent = t(chain ? 'rule3Chain' : 'rule3') + (relay ? ` ${t('ruleRelay')}` : '');
   $('rule-place').textContent = t(RULE2[variant.shape]);
@@ -340,6 +354,7 @@ function render() {
     tab.setAttribute('aria-selected', String(tab.dataset.variant === variant.id));
     tab.hidden = !playable(tab.dataset.variant) && tab.dataset.variant !== variant.id;
   }
+  askHint();
   renderPyramid();
   renderPicker();
   renderBoard();
@@ -393,6 +408,36 @@ function commit(move) {
   render();
   sync();
   scheduleBot();
+}
+
+function dropHint() {
+  hintJob += 1;
+  if (hintBusy) { hintWorker.terminate(); hintWorker = null; hintBusy = false; }
+  hint = { game: null, move: null };
+}
+
+/** Asks the expert, in a worker of its own, for the best move in the position on the board; it appears when found. */
+function askHint() {
+  if (!hintOn || isOver(game) || locked() || typeof Worker === 'undefined' || VARIANTS[variant.id] !== variant) { dropHint(); return; }
+  if (hint.game === game) return;
+  dropHint();
+  hint = { game, move: null };
+  const job = hintJob;
+  try {
+    hintWorker ??= new Worker(new URL(`./bot-worker.js${new URL(import.meta.url).search}`, import.meta.url), { type: 'module' });
+  } catch { return; }
+  hintBusy = true;
+  hintWorker.onmessage = ({ data }) => {
+    if (data.job !== job) return;
+    hintBusy = false;
+    hint.move = data.move;
+    renderPyramid();
+    renderPicker();
+    renderBoard();
+  };
+  hintWorker.onerror = () => { hintWorker = null; hintBusy = false; };
+  const { v, ...state } = game;
+  hintWorker.postMessage({ job, state, variant: v.id, level: 'expert' });
 }
 
 /** Stops a bot move that is on its way: a waiting one and one the worker is still thinking about. */
@@ -587,6 +632,11 @@ $('relay').addEventListener('change', () => {
   relay = $('relay').checked;
   store(RELAY_KEY, relay ? 'on' : 'off');
   restart();
+});
+$('best').addEventListener('change', () => {
+  hintOn = $('best').checked;
+  store(HINT_KEY, hintOn ? 'on' : 'off');
+  render();
 });
 $('chain').addEventListener('change', () => {
   chain = $('chain').checked;
