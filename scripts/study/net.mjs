@@ -1,32 +1,6 @@
 // A small network that values a position for the player to move, and what it looks at.
-import { availableSlots, captures, legalCells, maskOn, rotate, score } from '../../src/engine.js';
-import { exposure } from '../../src/bot.js';
-
-/** Most points `player` could gain with one move now, and how many different placements they have. */
-function reach(state, player) {
-  const { v } = state;
-  const as = state.turn === player ? state : { ...state, turn: player };
-  const cells = legalCells(as, player);
-  let best = 0;
-  let second = 0;
-  if (cells.length) {
-    for (const slot of availableSlots(as)) {
-      const tile = v.tiles[state.pyramid[slot]];
-      const seen = new Set();
-      for (let rot = 0; rot < v.rotations; rot++) {
-        const turned = rotate(tile.mask, rot, v);
-        if (seen.has(turned)) continue;
-        seen.add(turned);
-        for (const cell of cells) {
-          let gain = 1 + tile.crowns;
-          for (const hit of captures(state.board, cell, maskOn(v, turned, cell), player, v, state.chain, state.relay)) gain += 2 * (1 + state.board[hit].crowns);
-          if (gain > best) { second = best; best = gain; } else if (gain > second) second = gain;
-        }
-      }
-    }
-  }
-  return { best, second, cells: cells.length };
-}
+import { availableSlots } from '../../src/engine.js';
+import { glance, learnedView } from '../../src/bot.js';
 
 const SUMMARY = 18;
 // The summary, then every cell as its owner, diamond and arrows, then every tile still in the pyramid (SQUARE: 288).
@@ -35,29 +9,7 @@ export const inputsOf = (v) => SUMMARY + v.cellCount * (2 + v.dirCount) + v.tile
 /** What the network sees, from `player`'s side of the board. `wide` adds the cells and the pyramid to the summary. */
 export function features(state, player, wide = true) {
   const { v } = state;
-  const totals = score(state);
-  const me = totals[player];
-  const them = totals[1 - player];
-  const left = state.pyramid.reduce((n, t) => n + (t !== null), 0);
-  const mine = reach(state, player);
-  const theirs = reach(state, 1 - player);
-  const open = availableSlots(state);
-  let diamondsOpen = 0;
-  let arrowsOpen = 0;
-  for (const slot of open) {
-    const tile = v.tiles[state.pyramid[slot]];
-    diamondsOpen += tile.crowns;
-    arrowsOpen += tile.mask.toString(2).replaceAll('0', '').length;
-  }
-  const empty = state.board.reduce((n, t) => n + (t === null), 0);
-  const toMove = state.turn === player ? 1 : -1;
-  const x = [
-    (me.tiles - them.tiles) / 6, (me.crowns - them.crowns) / 4, (me.total - them.total) / 8,
-    exposure(state, player) / 6, exposure(state, 1 - player) / 6,
-    mine.cells / 8, theirs.cells / 8, mine.cells === 0 ? 1 : 0, theirs.cells === 0 ? 1 : 0,
-    mine.best / 8, mine.second / 8, theirs.best / 8, theirs.second / 8,
-    left / v.tiles.length, toMove * (left % 2 ? 1 : -1), open.length / 6, diamondsOpen / 4 - arrowsOpen / 12, (empty - left) / 6,
-  ];
+  const x = glance(state, player);
   if (!wide) return x;
   // The second player sees the board turned half way round, so their own castle is always at the same end.
   const per = 2 + v.dirCount;
@@ -73,6 +25,7 @@ export function features(state, player, wide = true) {
       if (tile.mask & (1 << d)) cells[at + 2 + (player === 0 ? d : (d + v.dirCount / 2) % v.dirCount)] = side;
     }
   }
+  const open = availableSlots(state);
   const tiles = new Array(v.tiles.length).fill(0);
   state.pyramid.forEach((id, slot) => { if (id !== null) tiles[id] = open.includes(slot) ? 1 : 0.5; });
   return [...x, ...cells, ...tiles];
@@ -112,8 +65,8 @@ export function forward(net, x, nz = filled(x)) {
 }
 
 export const judgeWith = (net) => {
-  const wide = net.layers[0].ins > SUMMARY;
-  return (state, player) => SCALE * forward(net, features(state, player, wide)).at(-1)[0];
+  if (net.layers[0].ins === SUMMARY) return learnedView(net);
+  return (state, player) => SCALE * forward(net, features(state, player)).at(-1)[0];
 };
 
 /** One pass of Adam over the samples ({x, y}), in small batches; returns the mean squared error seen. */

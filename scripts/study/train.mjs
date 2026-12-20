@@ -1,9 +1,10 @@
 // Teaches a network to value positions from games the search bot plays against itself, and keeps a new network
 // only when it beats the best one so far in a match. Everything it writes goes to training/ (not in git).
-//   node scripts/study/train.mjs run [hours] [processes]
+//   node scripts/study/train.mjs run [hours] [processes] [small|wide]
+//   node scripts/study/train.mjs ship    puts the best small network into src/weights.js, for the site's expert
 // It also runs itself in two other roles: `play` (games for learning) and `match` (two bots against each other).
 import { spawn } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { SQUARE, applyMove, isOver, legalMoves, newGame, score, winner } from '../../src/engine.js';
 import { promising, searchMove } from '../../src/bot.js';
@@ -12,8 +13,8 @@ import { SCALE, features, freshNet, inputsOf, judgeWith, trainEpoch } from './ne
 
 const OUT = fileURLToPath(new URL('../../training/', import.meta.url));
 const SELF = fileURLToPath(import.meta.url);
-const PLAY_NODES = 1500;   // positions judged per move while making games to learn from
-const MATCH_NODES = 5000;  // and per move in the matches that decide
+const PLAY_NODES = 25000;  // positions judged per move while making games to learn from
+const MATCH_NODES = 60000; // and per move in the matches that decide
 const viewOf = (file) => (file === 'hand' ? undefined : judgeWith(JSON.parse(readFileSync(file, 'utf8'))));
 
 /** Games for learning: both sides search with `file`'s view (sometimes the hand-written one) and now and then stray. */
@@ -69,21 +70,27 @@ async function duel(first, second, games, seed, procs) {
   return { ...sum, share: sum.wins / sum.games };
 }
 
-async function run(hours, procs) {
+const SMALL = `${OUT}best-small.json`;
+
+/** Writes the best small network where the site's expert reads it. */
+function ship() {
+  const net = JSON.parse(readFileSync(SMALL, 'utf8'));
+  for (const layer of net.layers) for (const key of ['w', 'b']) layer[key] = layer[key].map((n) => +n.toFixed(5));
+  const target = fileURLToPath(new URL('../../src/weights.js', import.meta.url));
+  writeFileSync(target, `// Weights of the expert's learned view of a position: written by scripts/study/train.mjs, not by hand.\nexport const WEIGHTS = ${JSON.stringify(net)};\n`);
+}
+
+/** `shape` is 'small' (the eighteen numbers of a glance, what the site uses) or 'wide' (those and every cell). */
+async function run(hours, procs, shape) {
   mkdirSync(OUT, { recursive: true });
   const log = (line) => { const text = `${new Date().toISOString().slice(0, 19)} ${line}`; console.log(text); appendFileSync(`${OUT}log.txt`, `${text}\n`); };
   const until = Date.now() + hours * 3600e3;
-  const rng = seeded(20261221);
-  const bestFile = `${OUT}best.json`;
-  const smallFile = `${OUT}best-small.json`; // the best network of an older, narrower shape: the one to beat first
-  let best = existsSync(bestFile) ? bestFile : existsSync(smallFile) ? smallFile : 'hand';
-  let net = null;
-  if (best === bestFile) {
-    net = JSON.parse(readFileSync(bestFile, 'utf8'));
-    if (net.layers[0].ins !== inputsOf(SQUARE)) { renameSync(bestFile, smallFile); best = smallFile; net = null; }
-  }
-  net ??= freshNet(rng, inputsOf(SQUARE));
-  const opt = { rate: 0.001, decay: 1e-5 };
+  const rng = seeded(Date.now());
+  const inputs = shape === 'wide' ? inputsOf(SQUARE) : 18;
+  const bestFile = `${OUT}best-${shape}.json`;
+  let best = existsSync(bestFile) ? bestFile : existsSync(SMALL) ? SMALL : 'hand';
+  const net = best === bestFile ? JSON.parse(readFileSync(bestFile, 'utf8')) : freshNet(rng, inputs);
+  const opt = { rate: 0.0005, decay: 1e-5 };
   const KEEP = 16;           // generations of games learned from at once
   const GAMES = 160 * procs; // games per generation
   const EVERY = 4;           // generations between matches: the matches cost more than the games
@@ -93,7 +100,7 @@ async function run(hours, procs) {
   for (let gen = 1; Date.now() < until; gen++) {
     const files = Array.from({ length: procs }, (_, i) => `${OUT}games-${i}.json`);
     await Promise.all(files.map((file, i) => child(['play', best, GAMES / procs, gen * 1e6 + i * 1e4 + (Date.now() % 1e4) * 1e8, file])));
-    pool.push(files.flatMap((file) => JSON.parse(readFileSync(file, 'utf8')).map(({ x, y }) => ({ x: Float32Array.from(x), y }))));
+    pool.push(files.flatMap((file) => JSON.parse(readFileSync(file, 'utf8')).map(({ x, y }) => ({ x: Float32Array.from(x.slice(0, inputs)), y }))));
     if (pool.length > KEEP) pool.shift();
     const samples = pool.flat();
     let loss = 0;
@@ -106,7 +113,7 @@ async function run(hours, procs) {
     const kept = gate.share >= 0.54;
     if (kept) {
       writeFileSync(bestFile, JSON.stringify(net));
-      writeFileSync(`${OUT}best-gen-${gen}.json`, JSON.stringify(net));
+      writeFileSync(`${OUT}best-${shape}-${new Date().toISOString().slice(0, 16)}.json`, JSON.stringify(net));
       best = bestFile;
     }
     log(`${head}, against the best (${best === 'hand' ? 'hand-written' : kept ? 'the one before' : best.split('/').pop()}) ${(100 * gate.share).toFixed(0)}% of ${gate.games}${kept ? ' -> kept as the best' : ''}`);
@@ -114,14 +121,11 @@ async function run(hours, procs) {
   if (best !== 'hand') {
     const final = await duel(best, 'hand', 1000, 99991, procs);
     log(`final: ${best.split('/').pop()} against the hand-written view ${(100 * final.share).toFixed(1)}% of ${final.games} (${final.asOpener} of its wins moving first)`);
-    if (best === bestFile && existsSync(smallFile)) {
-      const old = await duel(best, smallFile, 1000, 77773, procs);
-      log(`final: against the best narrow network ${(100 * old.share).toFixed(1)}% of ${old.games}`);
-    }
   } else log('final: no network beat the hand-written view');
 }
 
 const [role, ...rest] = process.argv.slice(2);
 if (role === 'play') play(rest[0], +rest[1], +rest[2], rest[3]);
 else if (role === 'match') match(rest[0], rest[1], +rest[2], +rest[3]);
-else await run(Number(rest[0] ?? 8), Number(rest[1] ?? 10));
+else if (role === 'ship') ship();
+else await run(Number(rest[0] ?? 8), Number(rest[1] ?? 8), rest[2] ?? 'small');

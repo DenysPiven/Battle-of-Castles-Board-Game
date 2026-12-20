@@ -50,6 +50,9 @@ let turning = { until: 0, step: 1 }; // the turn being animated
 const TURN_MS = 200;
 let hover = -1;
 let botTimer = 0;
+let botWorker = null;
+let botBusy = false;
+let botJob = 0;
 let rulesOpen = readStored(RULES_KEY, 'open') !== 'closed';
 // A click pins the tile to a cell to try it there; clicking the pinned cell again turns the tile.
 const phone = window.matchMedia('(max-width: 600px)');
@@ -392,19 +395,47 @@ function commit(move) {
   scheduleBot();
 }
 
-function scheduleBot() {
+/** Stops a bot move that is on its way: a waiting one and one the worker is still thinking about. */
+function stopBot() {
   clearTimeout(botTimer);
+  botJob += 1;
+  if (botBusy) { botWorker.terminate(); botWorker = null; botBusy = false; }
+}
+
+function scheduleBot() {
+  stopBot();
   if (!botToMove()) return;
-  botTimer = setTimeout(() => {
-    const move = levelMove(game, $('level').value);
+  const job = botJob;
+  const level = $('level').value;
+  const play = (move) => {
+    if (job !== botJob) return;
     game = applyMove(game, move);
     render();
     scheduleBot();
-  }, BOT_DELAY_MS);
+  };
+  const here = () => { botTimer = setTimeout(() => play(levelMove(game, level)), BOT_DELAY_MS); };
+  // The expert thinks for seconds, so it does that in a worker; without one it thinks here and the page waits.
+  if (level !== 'expert' || typeof Worker === 'undefined' || VARIANTS[variant.id] !== variant) { here(); return; }
+  try {
+    botWorker ??= new Worker(new URL(`./bot-worker.js${new URL(import.meta.url).search}`, import.meta.url), { type: 'module' });
+  } catch { here(); return; }
+  const worker = botWorker;
+  botBusy = true;
+  worker.onmessage = ({ data }) => {
+    if (data.job !== job) return;
+    botBusy = false;
+    play(data.move);
+  };
+  worker.onerror = () => {
+    if (botWorker === worker) { botWorker = null; botBusy = false; }
+    if (job === botJob) here();
+  };
+  const { v, ...state } = game;
+  worker.postMessage({ job, state, variant: v.id, level });
 }
 
 function restart() {
-  clearTimeout(botTimer);
+  stopBot();
   resultSeen = false;
   game = newGame(Math.random, variant, chain, relay);
   undoStack = [];
@@ -457,7 +488,7 @@ function rejoin() {
 
 function adopt(data) {
   if (!VARIANTS[data.variant] || !data.game) return;
-  clearTimeout(botTimer);
+  stopBot();
   if (VARIANTS[data.variant] !== variant) {
     variant = VARIANTS[data.variant];
     window.history.replaceState(null, '', `#${variant.id}`);
@@ -483,7 +514,7 @@ const onlineHandlers = {
 };
 
 async function startOnline(role, id, tries = 0) {
-  clearTimeout(botTimer);
+  stopBot();
   net = { role, me: role === 'host' ? 0 : 1, id, room: null, error: tries > 0, tries };
   const flag = keptFlags().map((name) => `&${name}`).join('');
   const query = `${role === 'host' ? `?host=${id}` : `?room=${id}`}${flag}`;
@@ -534,7 +565,7 @@ async function copyInvite() {
 
 function undo() {
   if (!undoStack.length) return;
-  clearTimeout(botTimer);
+  stopBot();
   resultSeen = false;
   game = undoStack.pop();
   selected = null;
