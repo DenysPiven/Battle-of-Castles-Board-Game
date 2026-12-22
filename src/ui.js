@@ -1,7 +1,8 @@
 import {
-  VARIANTS, applyMove, availableSlots, captures, isOver, legalCells, maskOn, newGame, rotate, score, winner,
+  VARIANTS, applyMove, availableSlots, captures, isOver, legalCells, legalMoves, maskOn, newGame, rotate, score, winner,
 } from './engine.js';
-import { levelMove, playout } from './bot.js';
+import { judge, levelMove, playout } from './bot.js';
+import { ahead, recall, think, unthink } from './ponder.js';
 import { hostRoom, joinRoom, newRoomId } from './online.js';
 import { language, setLanguage, t, translateStatic } from './i18n.js';
 import { tileSvg } from './tile.js';
@@ -78,15 +79,10 @@ let turning = { until: 0, step: 1 }; // the turn being animated
 const TURN_MS = 200;
 let hover = -1;
 let botTimer = 0;
-let botWorker = null;
-let botBusy = false;
 let botJob = 0;
 // The best move for the player to act, as the expert sees it; shown when the hint switch is on.
 let hintOn = dev && readStored(HINT_KEY, 'off') === 'on';
 let hint = { game: null, move: null };
-let hintWorker = null;
-let hintBusy = false;
-let hintJob = 0;
 let rulesOpen = readStored(RULES_KEY, 'open') !== 'closed';
 // A click pins the tile to a cell to try it there; clicking the pinned cell again turns the tile.
 const phone = window.matchMedia('(max-width: 600px)');
@@ -392,6 +388,7 @@ function render() {
     tab.hidden = !playable(tab.dataset.variant) && tab.dataset.variant !== variant.id;
   }
   askHint();
+  thinkAhead();
   renderPyramid();
   renderPicker();
   renderBoard();
@@ -448,40 +445,68 @@ function commit(move) {
 }
 
 function dropHint() {
-  hintJob += 1;
-  if (hintBusy) { hintWorker.terminate(); hintWorker = null; hintBusy = false; }
+  unthink('hint');
   hint = { game: null, move: null };
 }
 
-/** Asks the expert, in a worker of its own, for the best move in the position on the board; it appears when found. */
+/** Asks the expert for the best move in the position on the board; it appears when found, at once if remembered. */
 function askHint() {
-  if (!hintOn || isOver(game) || locked() || typeof Worker === 'undefined' || VARIANTS[variant.id] !== variant) { dropHint(); return; }
+  if (!hintOn || isOver(game) || locked() || VARIANTS[variant.id] !== variant) { dropHint(); return; }
   if (hint.game === game) return;
   dropHint();
-  hint = { game, move: null };
-  const job = hintJob;
-  try {
-    hintWorker ??= new Worker(new URL(`./bot-worker.js${new URL(import.meta.url).search}`, import.meta.url), { type: 'module' });
-  } catch { return; }
-  hintBusy = true;
-  hintWorker.onmessage = ({ data }) => {
-    if (data.job !== job) return;
-    hintBusy = false;
-    hint.move = data.move;
+  const asked = game;
+  hint = { game, move: recall(game) };
+  if (hint.move) return;
+  think(game, 'hint', (move) => {
+    if (hint.game !== asked || !move) return;
+    hint.move = move;
     renderPyramid();
     renderPicker();
     renderBoard();
-  };
-  hintWorker.onerror = () => { hintWorker = null; hintBusy = false; };
-  const { v, ...state } = game;
-  hintWorker.postMessage({ job, state, variant: v.id, level: 'expert' });
+  });
 }
 
-/** Stops a bot move that is on its way: a waiting one and one the worker is still thinking about. */
+// While the player thinks, the expert thinks too: about its reply to each move the player is likely to make and,
+// with the hint on, about the hint that will follow. The answers are remembered, so they come at once.
+const AHEAD_MOVES = 8;
+let likely = { game: null, moves: [] };
+function likelyMoves() {
+  if (likely.game !== game) {
+    const player = game.turn;
+    const ranked = legalMoves(game).map((move) => ({ move, value: judge(applyMove(game, move), player) }));
+    ranked.sort((a, b) => b.value - a.value);
+    likely = { game, moves: ranked.slice(0, AHEAD_MOVES).map((entry) => entry.move) };
+  }
+  const best = recall(game);
+  if (!best) return likely.moves;
+  const same = JSON.stringify(best);
+  return [best, ...likely.moves.filter((move) => JSON.stringify(move) !== same)];
+}
+
+function thinkAhead() {
+  const expertBot = botPlayer() >= 0 && $('level').value === 'expert';
+  if (net || isOver(game) || (!expertBot && !hintOn) || VARIANTS[variant.id] !== variant) { ahead([]); return; }
+  const states = [game]; // what is being thought about now is kept, not started over
+  if (!botToMove()) {
+    for (const move of likelyMoves()) {
+      const next = applyMove(game, move);
+      if (isOver(next)) continue;
+      if (botPlayer() < 0) { states.push(next); continue; } // two at one screen: the other player's hint
+      if (!expertBot) continue;
+      states.push(next);
+      const reply = hintOn ? recall(next) : null;
+      const after = reply && applyMove(next, reply);
+      if (after && !isOver(after)) states.push(after);
+    }
+  }
+  ahead(states, thinkAhead);
+}
+
+/** Stops a bot move that is on its way: a waiting one and one the expert is still thinking about. */
 function stopBot() {
   clearTimeout(botTimer);
   botJob += 1;
-  if (botBusy) { botWorker.terminate(); botWorker = null; botBusy = false; }
+  unthink('bot');
 }
 
 function scheduleBot() {
@@ -496,24 +521,12 @@ function scheduleBot() {
     scheduleBot();
   };
   const here = () => { botTimer = setTimeout(() => play(levelMove(game, level)), BOT_DELAY_MS); };
-  // The expert thinks for seconds, so it does that in a worker; without one it thinks here and the page waits.
-  if (level !== 'expert' || typeof Worker === 'undefined' || VARIANTS[variant.id] !== variant) { here(); return; }
-  try {
-    botWorker ??= new Worker(new URL(`./bot-worker.js${new URL(import.meta.url).search}`, import.meta.url), { type: 'module' });
-  } catch { here(); return; }
-  const worker = botWorker;
-  botBusy = true;
-  worker.onmessage = ({ data }) => {
-    if (data.job !== job) return;
-    botBusy = false;
-    play(data.move);
-  };
-  worker.onerror = () => {
-    if (botWorker === worker) { botWorker = null; botBusy = false; }
-    if (job === botJob) here();
-  };
-  const { v, ...state } = game;
-  worker.postMessage({ job, state, variant: v.id, level });
+  if (level !== 'expert' || VARIANTS[variant.id] !== variant) { here(); return; }
+  // The expert thinks for seconds, in a worker; a position it thought through ahead of time it answers at once.
+  const known = recall(game);
+  if (known) { botTimer = setTimeout(() => play(known), BOT_DELAY_MS); return; }
+  // Without a worker it thinks here and the page waits.
+  if (!think(game, 'bot', (move) => { if (job !== botJob) return; if (move) play(move); else here(); })) here();
 }
 
 function restart() {
@@ -673,7 +686,7 @@ $('turn').addEventListener('click', () => turnTile(1));
 $('result-new').addEventListener('click', restart);
 $('result-close').addEventListener('click', () => { resultSeen = true; renderInfo(); });
 $('side').addEventListener('change', restart);
-$('level').addEventListener('change', saveGame);
+$('level').addEventListener('change', () => { render(); scheduleBot(); });
 $('relay').addEventListener('change', () => {
   relay = $('relay').checked;
   store(RELAY_KEY, relay ? 'on' : 'off');
