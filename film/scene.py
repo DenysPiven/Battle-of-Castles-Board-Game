@@ -137,7 +137,7 @@ ground = bpy.context.object
 ground.data.materials.append(material('table', (0.60, 0.55, 0.48), rough=0.8))
 
 tray = load(PARTS / 'tray-box.stl', 'box')
-lid = group('lid', 'lid')
+lid = group('lid-uk', 'lid')   # the narration is Ukrainian, so the box in the film is the Ukrainian one
 LID_ON = (Vector((0, 0, layout['lid_height'])), (PI, 0, 0))
 # Opened like the cover of a book: turned over its left edge, it lies to the left of the box, rules up.
 LID_OFF = (Vector((-172, 0, 0)), (PI, PI, 0))
@@ -513,7 +513,7 @@ shot('box2', f1 - 1)
 
 # The site: a picture of it, far from the table, and its address.
 f0, f1 = T['site']
-picture = HERE.parent / 'docs' / 'img' / 'game.png'
+picture = HERE / 'site-uk.png'
 bpy.ops.mesh.primitive_plane_add(size=1, location=(3000 * S, 0, 0.02))
 screen = bpy.context.object
 screen.scale = (215 * S, 144.5 * S, 1)
@@ -589,11 +589,11 @@ elif ARGS[:1] == ['photo']:
 
     ROW = (3600, 930)
     language = ARGS[1] if len(ARGS) > 1 else 'en'
-    if language != 'en':
+    if language != 'uk':
         for child in list(lid.children):
             bpy.data.objects.remove(child)
         for colour in COLOURS:
-            load(PARTS / f'lid-{language}-{colour}.stl', colour, lid)
+            load(PARTS / f'lid-{colour}.stl', colour, lid)
     # Lower row, taken first while everything is still packed: the lid inside up, the tray's underside, the full box.
     scene.frame_set(1)
     lid.animation_data_clear()

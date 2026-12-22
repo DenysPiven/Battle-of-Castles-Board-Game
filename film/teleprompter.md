@@ -68,4 +68,4 @@ Read each line inside its time window. The film has no sound.
 
 **2:36 – 2:42** (6 s) `end`
 
-«Битва замків». Дякую за увагу.
+Гра є також англійською. «Битва замків». Дякую за увагу.

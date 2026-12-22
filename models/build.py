@@ -708,9 +708,10 @@ def snap_test(tray_solid, lid_parts):
 
 def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests, spots, tiles, position):
     """Meshes for models/render.py: everything as it comes off the printer, each part lying the way it is printed."""
+    # In these pictures the lid lies rules up and upright: turned over like a page, it shows its title upright too.
     shift = FIT['box_side'] + 16
     x0, y0, x1, y1 = (lambda low, high: (low[0], low[1], high[0], high[1]))(*[b[:2] for b in (lambda s: (s.bounding_box()[:3], s.bounding_box()[3:]))(join(list(pieces.values())))])
-    laid = [tray_parts, move(lid_parts, lambda s: s.translate((shift, 0, 0))),
+    laid = [tray_parts, move(lid_parts, lambda s: s.rotate((0, 0, 180)).translate((shift, 0, 0))),
             move(pieces, lambda s: s.translate((-(x0 + x1) / 2, -shift - (y0 + y1) / 2, 0))),
             {'box': tests.translate((shift, -shift, 0))}]
     for name, solid in merge(laid).items():
@@ -722,7 +723,7 @@ def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests, sp
     glance = [tray_parts,
               move(lid_parts, lambda s: s.rotate((180, 0, 0)).translate((shift, 0, lid_height()))),
               move(tray_parts, lambda s: s.rotate((0, 180, 0)).translate((0, -shift, tray_height))),
-              move(lid_parts, lambda s: s.translate((shift, -shift, 0)))]
+              move(lid_parts, lambda s: s.rotate((0, 0, 180)).translate((shift, -shift, 0)))]
     for (x, y, turn, _), tile in zip(spots, position):
         if not tile:
             continue
@@ -734,7 +735,7 @@ def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests, sp
         write_stl(folder.parent / f'{variant}-all' / f'{name}.stl', solid)
     # For whoever prints the set: the three prints as they lie on the bed, and the same three turned over.
     plate_at = lambda s: s.translate((-(x0 + x1) / 2, -(y0 + y1) / 2, 0))
-    sides = {'sidea': [tray_parts, move(lid_parts, lambda s: s.translate((shift, 0, 0))),
+    sides = {'sidea': [tray_parts, move(lid_parts, lambda s: s.rotate((0, 0, 180)).translate((shift, 0, 0))),
                        move(pieces, lambda s: plate_at(s).translate((0, -shift, 0)))],
              'sideb': [move(tray_parts, lambda s: s.rotate((0, 180, 0)).translate((0, 0, tray_height))),
                        move(lid_parts, lambda s: s.rotate((180, 0, 0)).translate((shift, 0, lid_height()))),
