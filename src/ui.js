@@ -14,6 +14,7 @@ const EDGE_PLAYOUTS = 400;
 const EDGE_EXACT = 7; // tiles left in the pyramid when the end is played out exactly
 const EDGE_BATCH = 20;
 const EDGE_STEP = 5;
+const EDGE_FULL = 0.5; // share of the pyramid played from which the bar shows the playouts in full
 const RULES_KEY = 'crests-rules';
 const VARIANT_KEY = 'crests-variant';
 const CHAIN_KEY = 'crests-chain';
@@ -272,10 +273,10 @@ let edgeWorker = null;
 let edgeJob = 0;
 
 function paintEdge() {
-  // Early in the game the playouts say little, so the bar leans less; from the middle on it shows them as they are.
+  // Even at the start, where the playouts say little; it leans more with every tile, and from mid-game shows them as they are.
   const raw = edge.played ? (100 * edge.wins) / edge.played : 50;
   const progress = game.pyramid.filter((tile) => tile === null).length / game.pyramid.length;
-  const trust = Math.min(1, 0.3 + 1.4 * progress);
+  const trust = Math.min(1, progress / EDGE_FULL);
   const azure = edge.sure !== null ? (edge.sure === 0 ? 100 : 0) : EDGE_STEP * Math.round((50 + (raw - 50) * trust) / EDGE_STEP);
   $('edge').style.setProperty('--azure-share', `${azure}%`);
   $('edge').setAttribute('aria-label', t('edge', { yellow: 100 - azure, blue: azure }));
