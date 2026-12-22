@@ -18,6 +18,7 @@ const CHAIN_KEY = 'crests-chain';
 const HINT_KEY = 'crests-hint';
 const RELAY_KEY = 'crests-relay';
 const ONLINE_KEY = 'crests-online';
+const SAVE_KEY = 'crests-game';
 const REJOIN_TRIES = 8;
 const REJOIN_DELAY_MS = 3000;
 const SQRT3 = Math.sqrt(3);
@@ -45,6 +46,29 @@ let chain = dev && readStored(CHAIN_KEY, 'off') === 'on';
 let relay = dev && readStored(RELAY_KEY, 'off') === 'on';
 let game = newGame(Math.random, variant, chain, relay);
 let undoStack = [];
+
+// The position is kept through a page reload: only New game, or a change of opponent, board or rules, starts over.
+const position = (state) => ({ board: state.board, pyramid: state.pyramid, turn: state.turn, last: state.last });
+function saveGame() {
+  if (net) return;
+  store(SAVE_KEY, JSON.stringify({
+    variant: variant.id, chain, relay, mode: $('mode').value, level: $('level').value,
+    game: position(game), undo: undoStack.map(position),
+  }));
+}
+function loadGame() {
+  let saved;
+  try { saved = JSON.parse(readStored(SAVE_KEY, 'null')); } catch { return; }
+  const fits = (state) => Array.isArray(state?.board) && state.board.length === game.board.length
+    && Array.isArray(state.pyramid) && state.pyramid.length === game.pyramid.length && (state.turn === 0 || state.turn === 1);
+  if (saved?.variant !== variant.id || Boolean(saved.chain) !== chain || Boolean(saved.relay) !== relay) return;
+  if (!fits(saved.game) || !Array.isArray(saved.undo) || !saved.undo.every(fits)) return;
+  const revive = (state) => ({ ...position(state), v: variant, chain, relay });
+  if ([...$('mode').options].some((option) => option.value === saved.mode)) $('mode').value = saved.mode;
+  if ([...$('level').options].some((option) => option.value === saved.level)) $('level').value = saved.level;
+  game = revive(saved.game);
+  undoStack = saved.undo.map(revive);
+}
 let selected = null; // pyramid slot index
 let rot = 0;
 let turning = { until: 0, step: 1 }; // the turn being animated
@@ -354,6 +378,7 @@ function render() {
   const duel = !net && botPlayer() < 0;
   document.body.classList.toggle('duel', duel);
   document.body.classList.toggle('opposite', duel && game.turn === 1 && !isOver(game));
+  saveGame();
   translateStatic();
   for (const button of document.querySelectorAll('.lang button')) {
     button.setAttribute('aria-pressed', String(button.dataset.lang === language()));
@@ -635,6 +660,7 @@ $('turn').addEventListener('click', () => turnTile(1));
 $('result-new').addEventListener('click', restart);
 $('result-close').addEventListener('click', () => { resultSeen = true; renderInfo(); });
 $('mode').addEventListener('change', restart);
+$('level').addEventListener('change', saveGame);
 $('relay').addEventListener('change', () => {
   relay = $('relay').checked;
   store(RELAY_KEY, relay ? 'on' : 'off');
@@ -699,6 +725,7 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && selected !== null) { selected = null; pinned = -1; render(); }
 });
 
+loadGame();
 buildBoard();
 render();
 scheduleBot();

@@ -546,7 +546,7 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
 }
 
 /* Phones, two players at one screen: on the far player's turn the pick row moves to their edge and runs from their
-   left, and the pyramid and the hint turn to face them. The tiles keep the way they will lie on the board. */
+   left, and the hint turns to face them. The pyramid stays as it is, and the tiles keep the way they will lie on the board. */
 @media (max-width: 600px) {
   body.opposite .picker {
     top: 0;
@@ -557,7 +557,7 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
     border-bottom: 1px solid var(--line);
   }
   body.opposite .pick.selected { transform: translateY(5px); }
-  body.opposite .pyramid, body.opposite .pyramid svg, body.opposite .hint { rotate: 180deg; }
+  body.opposite .hint { rotate: 180deg; }
 }
 .field[hidden] { display: none; }
 
