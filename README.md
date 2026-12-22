@@ -52,6 +52,10 @@ Diamonds make up about 43% of all points. A player gets locked out (no free squa
 
 Printable A5 rulebook, 8 pages: [English](rulebook/Battle-of-Castles-Rulebook-en.pdf), [Ukrainian](rulebook/Battle-of-Castles-Rulebook-uk.pdf). Source is `rulebook/`; diagrams are drawn by the game's own tile renderer from a real bot game. Rebuild with `scripts/build-rulebook.sh` while the local server is running.
 
+One-page sell sheet for publishers: [English](sellsheet/Battle-of-Castles-Sell-Sheet-en.pdf), [Ukrainian](sellsheet/Battle-of-Castles-Sell-Sheet-uk.pdf). Source is `sellsheet/`; its pictures are rendered from the 3D model by `film/scene.py`. Rebuild with `scripts/build-sellsheet.sh` while the local server is running.
+
+`film/` holds the gameplay film: a recorded bot game, the narration with timings and the Blender scene that animates them.
+
 ## Documents
 
 - [docs/concepts.md](docs/concepts.md) — duel variants, comparison, parked ideas
