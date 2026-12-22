@@ -24,7 +24,7 @@ After changing anything in `src/` or `style.css`, run `node scripts/stamp.mjs` b
 
 On the square board every level is one search, written in C (`scripts/fast/castles.c`) and compiled to WebAssembly (`src/castles-wasm.js`, built by `scripts/fast/build-wasm.sh`, needs Emscripten). A level is how many moves ahead it looks: Easy 2, Medium 4, Hard 6, Expert 8 within 5 seconds a move. (A Super expert, 8 deep within 15 seconds, is in the code but not on the level list for now.) While the player thinks, the bot thinks about its replies to the likely moves and remembers them. The other boards, and a browser without WebAssembly, use a plain JavaScript bot (`src/bot.js`).
 
-`scripts/fast/build.sh` builds the same engine for the command line; `scripts/fast/check.mjs` checks it against the JavaScript rules, `scripts/fast/matrix.mjs` plays every level against every level (`docs/bots/`), `scripts/fast/tune.mjs` searches for a fairer tile set.
+`scripts/fast/build.sh` builds the same engine for the command line; `scripts/fast/check.mjs` checks it against the JavaScript rules, `scripts/fast/matrix.mjs` plays the search at every depth against every depth (`docs/bots/`), `scripts/fast/tune.mjs` searches for a fairer tile set.
 
 ## Balance check
 
