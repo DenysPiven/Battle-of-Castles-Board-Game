@@ -67,10 +67,8 @@ Gameplay film, two minutes, narrated in Ukrainian: [watch or download](https://g
 
 "Play online with a friend" opens a room and shows a link; the game starts when the friend opens it. The host plays Blue. The two browsers talk directly (WebRTC through the PeerJS library and its public pairing server, loaded only when a room is opened); nothing is stored on a server. See `src/online.js`.
 
-## Archived boards and rules
+## Archived rules
 
-The rhombus board is hidden. Its code stays; add `?rhombi` to the address to show a tab.
-
-The chain reaction and relay rules are hidden as well: they flip too many tiles per game. Add `?reactions` to the address to show their switches.
+The chain reaction and relay rules are hidden: they flip too many tiles per game. Add `?reactions` to the address to show their switches. The switch that shows the best move is hidden too; `?best` shows it.
 
 `docs/bots/` keeps how the bots do against each other on squares, as the share of games won by the one moving first (a level score is a win for the second player). `Bot-Matrix-Site.png` is the four bots of the site on 100 games a pair; `Bot-Matrix-All.png` adds the bots with a style of play, on 500 games a pair and 100 where Expert plays. `scripts/study/matrix.mjs` plays one pair and `scripts/study/draw-matrix.py` draws both pictures from the counts kept beside them.

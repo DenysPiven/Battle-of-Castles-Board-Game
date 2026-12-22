@@ -33,13 +33,13 @@ function store(key, value) {
   try { localStorage.setItem(key, value); } catch { /* storage unavailable */ }
 }
 
-// Archived boards stay in the code but are hidden unless their flag is in the address: ?rhombi
-const ARCHIVED = { rhomb: 'rhombi' };
 const flags = new URLSearchParams(location.search);
-// The chain reaction and relay rules are archived too: their switches show only with ?reactions in the address.
+// Archived switches are hidden in the page itself and shown only with their flag in the address:
+// ?reactions for the chain reaction and relay rules, ?best for the best-move hint.
 const REACTIONS = 'reactions';
-const keptFlags = () => [...Object.values(ARCHIVED), REACTIONS].filter((name) => flags.has(name));
-const playable = (id) => (VARIANTS[id] && (!ARCHIVED[id] || flags.has(ARCHIVED[id])) ? VARIANTS[id] : undefined);
+const BEST = 'best';
+const keptFlags = () => [REACTIONS, BEST].filter((name) => flags.has(name));
+const playable = (id) => VARIANTS[id];
 let variant = playable(location.hash.slice(1)) ?? playable(readStored(VARIANT_KEY, 'square')) ?? VARIANTS.square;
 let chain = flags.has(REACTIONS) && readStored(CHAIN_KEY, 'off') === 'on';
 let relay = flags.has(REACTIONS) && readStored(RELAY_KEY, 'off') === 'on';
@@ -55,7 +55,7 @@ let botWorker = null;
 let botBusy = false;
 let botJob = 0;
 // The best move for the player to act, as the expert sees it; shown when the hint switch is on.
-let hintOn = readStored(HINT_KEY, 'off') === 'on';
+let hintOn = flags.has(BEST) && readStored(HINT_KEY, 'off') === 'on';
 let hint = { game: null, move: null };
 let hintWorker = null;
 let hintBusy = false;
@@ -74,10 +74,8 @@ const botPlayer = () => (net || $('mode').value === 'hotseat' ? -1 : Number($('m
 const botToMove = () => !isOver(game) && game.turn === botPlayer();
 /** The local player may not move: the bot is thinking, or it is the friend's turn online. */
 const locked = () => botToMove() || (net !== null && (!connected() || game.turn !== net.me));
-const draw = (mask, crowns, owner, castle = false, down = false) => tileSvg(mask, crowns, owner, castle, variant.shape, down);
-const RULE2 = { square: 'rule2', hex: 'rule2Hex', rhomb: 'rule2Rhomb' };
-// How a tile lies on a board cell: turned by thirds on the rhombus board.
-const lie = (cell) => variant.layout[cell].turn ?? false;
+const draw = (mask, crowns, owner, castle = false) => tileSvg(mask, crowns, owner, castle, variant.shape);
+const RULE2 = { square: 'rule2', hex: 'rule2Hex', };
 
 function buildBoard() {
   boardEl.replaceChildren();
@@ -86,10 +84,6 @@ function buildBoard() {
   if (variant.shape === 'hex') {
     boardEl.style.setProperty('--board-w', String(3 * variant.radius + 2));
     boardEl.style.setProperty('--board-h', String(SQRT3 * (2 * variant.radius + 1)));
-  } else if (variant.shape === 'rhomb') {
-    const reach = (axis) => Math.max(...variant.layout.map((c) => Math.abs(c[axis])));
-    boardEl.style.setProperty('--board-w', String(2 * reach('x') + SQRT3));
-    boardEl.style.setProperty('--board-h', String(2 * reach('y') + 2));
   }
   for (let cell = 0; cell < variant.cellCount; cell++) {
     const el = document.createElement('button');
@@ -99,12 +93,6 @@ function buildBoard() {
       const { q, r } = variant.layout[cell];
       el.style.setProperty('--x', String(1.5 * (q + variant.radius)));
       el.style.setProperty('--y', String(SQRT3 * (r + q / 2 + variant.radius)));
-    } else if (variant.shape === 'rhomb') {
-      // Offsets from the middle of the board to the middle of the cell, in sides.
-      const { x, y, turn } = variant.layout[cell];
-      el.style.setProperty('--x', String(x));
-      el.style.setProperty('--y', String(y));
-      el.dataset.turn = String(turn);
     }
     el.addEventListener('mouseenter', () => { hover = cell; renderBoard(); });
     el.addEventListener('mouseleave', () => { if (hover === cell) { hover = -1; renderBoard(); } });
@@ -147,10 +135,9 @@ function renderBoard() {
     const placedTile = game.board[cell];
     const preview = showPreview && target === cell;
     let html = '';
-    const down = lie(cell);
-    if (placedTile) html = draw(placedTile.mask, placedTile.crowns, placedTile.owner, placedTile.castle, down);
-    else if (preview) html = draw(previewMask, tile.crowns, game.turn, false, down);
-    else if (tip?.cell === cell) html = draw(maskOn(variant, rotate(tipTile.mask, tip.rot, variant), cell), tipTile.crowns, game.turn, false, down);
+    if (placedTile) html = draw(placedTile.mask, placedTile.crowns, placedTile.owner, placedTile.castle);
+    else if (preview) html = draw(previewMask, tile.crowns, game.turn, false);
+    else if (tip?.cell === cell) html = draw(maskOn(variant, rotate(tipTile.mask, tip.rot, variant), cell), tipTile.crowns, game.turn, false);
 
     // Rewrite only on change so running animations are not restarted by hover updates.
     if (el.dataset.key !== html) {
@@ -327,6 +314,7 @@ function renderInfo() {
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
   for (const id of ['chain', 'relay']) $(id).closest('label').hidden = !flags.has(REACTIONS);
+  $('best').closest('label').hidden = !flags.has(BEST);
   $('chain').checked = chain;
   $('best').checked = hintOn;
   $('relay').checked = relay;
@@ -345,7 +333,6 @@ function render() {
   }
   for (const tab of document.querySelectorAll('.tabs button')) {
     tab.setAttribute('aria-selected', String(tab.dataset.variant === variant.id));
-    tab.hidden = !playable(tab.dataset.variant) && tab.dataset.variant !== variant.id;
   }
   askHint();
   renderPyramid();

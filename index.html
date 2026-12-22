@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Forum&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=b7dcd25f">
-  <script type="importmap">{"imports":{"./src/bot-worker.js":"./src/bot-worker.js?v=b7dcd25f","./src/bot.js":"./src/bot.js?v=b7dcd25f","./src/engine.js":"./src/engine.js?v=b7dcd25f","./src/i18n.js":"./src/i18n.js?v=b7dcd25f","./src/online.js":"./src/online.js?v=b7dcd25f","./src/tile.js":"./src/tile.js?v=b7dcd25f","./src/ui.js":"./src/ui.js?v=b7dcd25f","./src/weights.js":"./src/weights.js?v=b7dcd25f"}}</script>
+  <link rel="stylesheet" href="style.css?v=b23ac8c7">
+  <script type="importmap">{"imports":{"./src/bot-worker.js":"./src/bot-worker.js?v=b23ac8c7","./src/bot.js":"./src/bot.js?v=b23ac8c7","./src/engine.js":"./src/engine.js?v=b23ac8c7","./src/i18n.js":"./src/i18n.js?v=b23ac8c7","./src/online.js":"./src/online.js?v=b23ac8c7","./src/tile.js":"./src/tile.js?v=b23ac8c7","./src/ui.js":"./src/ui.js?v=b23ac8c7","./src/weights.js":"./src/weights.js?v=b23ac8c7"}}</script>
 </head>
 <body>
   <div class="lang" role="group" data-i18n-label="language">
@@ -19,7 +19,6 @@
   <nav class="tabs" role="tablist" data-i18n-label="variant">
     <button type="button" role="tab" data-variant="square" data-i18n="tabSquare">Squares</button>
     <button type="button" role="tab" data-variant="hex" data-i18n="tabHex">Hexes</button>
-    <button type="button" role="tab" data-variant="rhomb" data-i18n="tabRhomb">Rhombi</button>
   </nav>
   <main class="table">
     <section class="side side-pyramid" aria-label="Pyramid">
@@ -80,17 +79,17 @@
             <option value="expert" data-i18n="levelExpert">Expert</option>
           </select>
         </label>
-        <label class="switch">
+        <label class="switch" hidden>
           <input id="best" type="checkbox" role="switch">
           <span class="switch-track" aria-hidden="true"></span>
           <span data-i18n="bestMove">Show the best move</span>
         </label>
-        <label class="switch">
+        <label class="switch" hidden>
           <input id="chain" type="checkbox" role="switch">
           <span class="switch-track" aria-hidden="true"></span>
           <span data-i18n="chain">Chain reaction</span>
         </label>
-        <label class="switch">
+        <label class="switch" hidden>
           <input id="relay" type="checkbox" role="switch">
           <span class="switch-track" aria-hidden="true"></span>
           <span data-i18n="relay">Relay through own tiles</span>
@@ -121,6 +120,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="src/ui.js?v=b7dcd25f"></script>
+  <script type="module" src="src/ui.js?v=b23ac8c7"></script>
 </body>
 </html>

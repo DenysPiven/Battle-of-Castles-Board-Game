@@ -508,51 +508,6 @@ button, select, a { touch-action: manipulation; }
 .online-link[hidden], .online .btn[hidden] { display: none; }
 .tabs button[hidden] { display: none; }
 
-/* Rhombus variant: every cell is a box of one common size centred on its rhombus */
-.board.rhomb {
-  --s: calc(var(--cell) * 0.95);
-  display: block;
-  position: relative;
-  width: calc(var(--s) * var(--board-w));
-  height: calc(var(--s) * var(--board-h));
-  padding: 0;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.45));
-}
-.board.rhomb .cell {
-  position: absolute;
-  left: calc(50% + var(--s) * (var(--x) - 0.866));
-  top: calc(50% + var(--s) * (var(--y) - 1));
-  width: calc(var(--s) * 1.732);
-  height: calc(var(--s) * 2);
-  border: 0;
-  border-radius: 0;
-  background: #22303b;
-  clip-path: polygon(0 50%, 50% 25%, 100% 50%, 50% 75%);
-  transform: scale(0.94);
-}
-.board.rhomb .cell[data-turn='1'] { clip-path: polygon(75% 12.5%, 75% 62.5%, 25% 87.5%, 25% 37.5%); }
-.board.rhomb .cell[data-turn='2'] { clip-path: polygon(75% 87.5%, 25% 62.5%, 25% 12.5%, 75% 37.5%); }
-.board.rhomb .cell.filled { background: none; transform: none; }
-.board.rhomb .cell.legal { background: color-mix(in srgb, var(--turn) 24%, var(--slate)); }
-.board.rhomb .cell.legal::before { inset: auto; left: 46%; top: 46.5%; width: 8%; aspect-ratio: 1; }
-.board.rhomb .cell.threat::after, .board.rhomb .cell.last::after { display: none; }
-.board.rhomb .cell.threat .tile .face { stroke: #fff; stroke-width: 5; }
-.board.rhomb .cell.last .tile .rim { stroke: rgba(255, 255, 255, 0.75); }
-
-body[data-shape='rhomb'] .slot { width: calc(var(--mini) * 1.5); height: calc(var(--mini) * 0.9); border-radius: 0; }
-body[data-shape='rhomb'] .pyramid-row { gap: 0; margin-top: calc(var(--mini) * -0.36); }
-body[data-shape='rhomb'] .pyramid-row:first-child { margin-top: 0; }
-body[data-shape='rhomb'] .slot.selected::after { display: none; }
-body[data-shape='rhomb'] .slot.selected .tile .face { stroke: var(--turn); stroke-width: 7; }
-body[data-shape='rhomb'] .hand-tile { width: 96px; height: 58px; }
-body[data-shape='rhomb'] .hand-tile:empty { border: 0; background: var(--slate); clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%); }
-@media (max-width: 600px) {
-  .board.rhomb { --s: calc((100vw - 24px) / var(--board-w)); }
-}
-
 /* Wide screens: the side column can be taller than the window, so the board and pyramid stay at the top in view. */
 @media (min-width: 981px) {
   .board-wrap, .side-pyramid { align-self: start; position: sticky; top: 72px; }
