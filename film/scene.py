@@ -259,6 +259,51 @@ SHOTS = {
 }
 
 
+def fit(name, points, margin=0.05):
+    """Moves a shot along its own line of sight until the given points just fill the frame."""
+    from bpy_extras.object_utils import world_to_camera_view
+    loc, look = (Vector(v) for v in SHOTS[name])
+    ray = (loc - look).normalized()
+    points = [Vector(q) for q in points]
+    centre = sum(points, Vector()) / len(points)
+    scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
+
+    def spill(distance, target):
+        camera.location = (target + ray * distance) * S
+        aim.location = target * S
+        bpy.context.view_layer.update()
+        seen = [world_to_camera_view(scene, camera, q * S) for q in points]
+        xs, ys = [v.x for v in seen], [v.y for v in seen]
+        return min(xs), max(xs), min(ys), max(ys)
+
+    target = centre
+    for _ in range(6):   # re-centre on what is seen, then close in
+        low, high = 50.0, 3000.0
+        for _ in range(30):
+            mid = (low + high) / 2
+            x0, x1, y0, y1 = spill(mid, target)
+            if x1 - x0 > 1 - 2 * margin or y1 - y0 > 1 - 2 * margin:
+                low = mid
+            else:
+                high = mid
+        x0, x1, y0, y1 = spill(high, target)
+        right = Vector((-ray.y, ray.x, 0)).normalized()
+        up = ray.cross(right)
+        span = 2 * high * math.tan(camera.data.angle / 2)
+        target = target + right * ((x0 + x1) / 2 - 0.5) * span + up * ((y0 + y1) / 2 - 0.5) * span * 1080 / 1920
+    SHOTS[name] = (tuple(target + ray * high), tuple(target))
+
+
+box_points = [(x, y, z) for x in (-79.5, 79.5) for y in (-79.5, 79.5) for z in (0, 10)]
+lid_points = [(x - 172, y, z) for x, y, z in box_points]
+fit('box', box_points)
+fit('box2', box_points)
+SHOTS['open2'] = SHOTS['open']
+fit('open', box_points + [(x, y, 176) for x in (-90, -80) for y in (-78, 78)])   # the lid standing on its edge
+fit('open2', box_points + lid_points)
+fit('rules', lid_points, margin=0.04)
+
+
 def shot(name, at):
     loc, look = SHOTS[name]
     camera.location = Vector(loc) * S
@@ -291,7 +336,9 @@ f0, f1 = T['open']
 to(lid, f0 + sec(0.6), f0 + sec(1.4), loc=(0, 0, 22))
 to(lid, f0 + sec(1.4), f0 + sec(3.4), loc=LID_OFF[0], rot=LID_OFF[1], arc=75)
 shot('open', f0 + sec(1.2))
-shot('open', f0 + sec(3.5))
+shot('open', f0 + sec(2.5))
+shot('open2', f0 + sec(3.5))
+shot('open2', f0 + sec(4.2))
 shot('rules', f0 + sec(5.0))
 shot('rules', f0 + sec(7.6))
 shot('wide', f1 - sec(1.0))
