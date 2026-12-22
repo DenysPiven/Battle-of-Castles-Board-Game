@@ -525,7 +525,7 @@ function askHint() {
 // While the player thinks, the expert thinks too: about its reply to each move the player is likely to make and,
 // with the hint on, about the hint that will follow. The answers are remembered, so they come at once.
 const AHEAD_MOVES = 8;
-const HINT_LEVEL = 'super'; // the best move is the strongest player's; on boards it does not know, the expert's
+const HINT_LEVEL = 'expert'; // the best move is the strongest level's
 const THINKERS = new Set(['easy', 'medium', 'hard', 'expert', 'super']); // every level thinks in a worker
 let likely = { game: null, moves: [] };
 function likelyMoves() {

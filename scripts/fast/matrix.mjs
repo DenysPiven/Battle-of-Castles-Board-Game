@@ -7,7 +7,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { VARIANTS } from '../../src/engine.js';
 import { setArgs } from './check.mjs';
 
-const LEVELS = { easy: 'd2', medium: 'd4', hard: 'd6', expert: 'd8t5000', super: 'd8t15000' };
+const LEVELS = { easy: 'd2', medium: 'd4', hard: 'd6', expert: 'd8t5000' };
 const CHUNK = 10;
 const games = Number(process.argv[2] ?? 100);
 const processes = Number(process.argv[3] ?? 10);
@@ -19,7 +19,8 @@ writeFileSync(out, '');
 const jobs = [];
 for (const a of Object.keys(LEVELS)) for (const b of Object.keys(LEVELS)) for (let from = 0; from < games; from += CHUNK) jobs.push({ a, b, from });
 // The slow cells first, so the processes stay evenly busy to the end.
-const weight = (job) => ['easy', 'medium', 'hard', 'expert', 'super'].indexOf(job.a) + ['easy', 'medium', 'hard', 'expert', 'super'].indexOf(job.b);
+const order = Object.keys(LEVELS);
+const weight = (job) => order.indexOf(job.a) + order.indexOf(job.b);
 jobs.sort((x, y) => weight(y) - weight(x));
 let left = jobs.length;
 function next() {

@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 DATA = Path(__file__).resolve().parent.parent.parent / 'docs' / 'bots'
-LEVELS = ['easy', 'medium', 'hard', 'expert', 'super']
+LEVELS = ['easy', 'medium', 'hard', 'expert']
 NAMES = {'easy': 'Easy\n2 deep', 'medium': 'Medium\n4 deep', 'hard': 'Hard\n6 deep', 'expert': 'Expert\n8 deep, 5 s', 'super': 'Super expert\n8 deep, 15 s'}
 
 won, played = {}, {}
@@ -23,15 +23,16 @@ for line in open(DATA / 'levels.jsonl'):
 grid = np.array([[100 * won[(a, b)] / played[(a, b)] if (a, b) in played else np.nan for b in LEVELS] for a in LEVELS])
 per_cell = max(played.values()) if played else 0
 
-fig, ax = plt.subplots(figsize=(8.6, 8.2))
+fig, ax = plt.subplots(figsize=(7.8, 7.6))
 ax.imshow(np.ma.masked_invalid(grid), cmap='RdBu', vmin=0, vmax=100)
-ax.set_title(f'Who wins, %: first player / second player\nSquares, the five levels of the site, {per_cell} games per cell.\nA level score is a win for the second player', fontsize=10.5)
-ax.set_xticks(range(5)); ax.set_yticks(range(5))
+ax.set_title(f'Who wins, %: first player / second player\nSquares, the levels of the site, {per_cell} games per cell.\nA level score is a win for the second player', fontsize=10.5)
+n = len(LEVELS)
+ax.set_xticks(range(n)); ax.set_yticks(range(n))
 ax.set_xticklabels([NAMES[b] for b in LEVELS], fontsize=10.5)
 ax.set_yticklabels([NAMES[b] for b in LEVELS], fontsize=10.5)
 ax.set_xlabel('moves second', fontsize=11); ax.set_ylabel('moves first', fontsize=11)
-for i in range(5):
-    for j in range(5):
+for i in range(n):
+    for j in range(n):
         v = grid[i, j]
         if np.isnan(v):
             continue
