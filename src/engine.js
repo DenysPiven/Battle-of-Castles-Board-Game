@@ -101,45 +101,6 @@ function hexVariant(radius) {
   };
 }
 
-function triangleVariant() {
-  // A hexagon of 24 triangles in four rows. Directions are the six edge normals, clockwise from north:
-  // a point-up triangle has sides facing NE, S and NW (1, 3, 5), a point-down one N, SE and SW (0, 2, 4).
-  const rowSizes = [5, 7, 7, 5];
-  const layout = [];
-  rowSizes.forEach((size, row) => {
-    for (let k = 0; k < size; k++) {
-      // x counts half sides from the left edge of the board.
-      layout.push({ row, x: k + (size === 5 ? 1 : 0), down: (k % 2 === 1) !== (row >= 2) });
-    }
-  });
-  const index = new Map(layout.map(({ row, x }, i) => [`${row},${x}`, i]));
-  const at = (row, x) => index.get(`${row},${x}`) ?? -1;
-  const neighbours = layout.map(({ row, x, down }) =>
-    down
-      ? [at(row - 1, x), -1, at(row, x + 1), -1, at(row, x - 1), -1]
-      : [-1, at(row, x + 1), -1, at(row + 1, x), -1, at(row, x - 1)],
-  );
-  const pyramidRows = [2, 3, 4, 5, 6];
-  const repeat = (m, n) => Array(n).fill(m);
-  return {
-    id: 'tri',
-    shape: 'tri',
-    dirCount: 6,
-    rotations: 3,
-    rotStep: 2,
-    placeDirs: [0, 1, 2, 3, 4, 5],
-    cellCount: layout.length,
-    neighbours,
-    layout,
-    castleCells: [at(3, 3), at(0, 3)],
-    pyramidRows,
-    slots: makeSlots(pyramidRows),
-    // Masks are drawn for a point-up tile; a tile laid on a point-down cell is turned half way round.
-    orient: (m, cell) => (layout[cell].down ? ((m << 3) | (m >> 3)) & 63 : m),
-    tiles: makeTiles([...repeat(mask(3), 7), ...repeat(mask(1, 5), 8), ...repeat(mask(1, 3, 5), 5)], ARCHIVED_CROWNS),
-  };
-}
-
 function rhombVariant() {
   // "Tumbling blocks": hexagons cut into three rhombi each. The board is the 24 rhombi around a point where
   // six of them meet, so it looks the same from both seats. Coordinates are in sides, x right and y down.
@@ -216,10 +177,9 @@ function rhombVariant() {
 }
 
 export const SQUARE = squareVariant(5);
-export const TRI = triangleVariant();
 export const HEX = hexVariant(2);
 export const RHOMB = rhombVariant();
-export const VARIANTS = { square: SQUARE, hex: HEX, rhomb: RHOMB, tri: TRI };
+export const VARIANTS = { square: SQUARE, hex: HEX, rhomb: RHOMB };
 
 // Square-board aliases kept for code that only deals with the classic variant.
 export const SIZE = SQUARE.size;

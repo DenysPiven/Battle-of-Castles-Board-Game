@@ -67,7 +67,7 @@ One-page sell sheet for publishers: [English](sellsheet/Battle-of-Castles-Sell-S
 
 ## Archived boards and rules
 
-The triangle and rhombus boards are hidden. Their code stays; add `?triangles` or `?rhombi` to the address to show a tab.
+The rhombus board is hidden. Its code stays; add `?rhombi` to the address to show a tab.
 
 The chain reaction and relay rules are hidden as well: they flip too many tiles per game. Add `?reactions` to the address to show their switches.
 

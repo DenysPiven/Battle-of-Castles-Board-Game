@@ -397,51 +397,7 @@ button, select, a { touch-action: manipulation; }
 .switch input:checked + .switch-track::after { transform: translateX(20px); background: #fff; }
 .switch input:focus-visible + .switch-track { outline: 2px solid var(--bone); outline-offset: 2px; }
 
-/* Triangle variant */
-.board.tri {
-  --s: calc(var(--cell) * 1.3);
-  display: block;
-  position: relative;
-  width: calc(var(--s) * var(--board-w));
-  height: calc(var(--s) * var(--board-h));
-  padding: 0;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.45));
-}
-.board.tri .cell {
-  position: absolute;
-  left: calc(var(--s) * var(--x));
-  top: calc(var(--s) * var(--y));
-  width: var(--s);
-  height: calc(var(--s) * 0.866);
-  border: 0;
-  border-radius: 0;
-  background: #22303b;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  transform-origin: 50% 66.7%;
-  transform: scale(0.94);
-}
-.board.tri .cell[data-down='true'] { clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: 50% 33.3%; }
-.board.tri .cell.filled { background: none; transform: none; }
-.board.tri .cell.legal { background: color-mix(in srgb, var(--turn) 24%, var(--slate)); }
-.board.tri .cell.legal::before { inset: auto; left: 44%; top: 58%; width: 12%; aspect-ratio: 1; }
-.board.tri .cell[data-down='true'].legal::before { top: 24%; }
-.board.tri .cell.threat::after, .board.tri .cell.last::after { display: none; }
-.board.tri .cell.threat .tile .face { stroke: #fff; stroke-width: 5; }
-.board.tri .cell.last .tile .rim { stroke: rgba(255, 255, 255, 0.75); }
-
-body[data-shape='tri'] .slot { width: calc(var(--mini) * 1.2); height: calc(var(--mini) * 1.04); border-radius: 0; }
-body[data-shape='tri'] .pyramid-row { gap: 0; margin-top: calc(var(--mini) * -0.3); }
-body[data-shape='tri'] .pyramid-row:first-child { margin-top: 0; }
-body[data-shape='tri'] .slot.selected::after { display: none; }
-body[data-shape='tri'] .slot.selected .tile .face { stroke: var(--turn); stroke-width: 7; }
-body[data-shape='tri'] .hand-tile { width: 76px; height: 66px; }
-body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 @media (max-width: 600px) {
-  .board.tri { --s: calc((100vw - 24px) / var(--board-w)); }
-  body[data-shape='tri'] .hand-tile { width: 62px; height: 54px; }
   .tabs button { padding: 0 10px; font-size: 13px; }
 }
 

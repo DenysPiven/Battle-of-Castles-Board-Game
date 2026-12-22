@@ -26,11 +26,11 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(__file__).resolve().parent / 'out'
 SQRT3 = math.sqrt(3)
 
-# Tile size per variant: square side, hex flat-to-flat distance, triangle side.
-SIZES = {'square': 25.0, 'hex': 25.0, 'tri': 30.0}
-# Finger gap between neighbouring tiles. Triangles get less, or their tiles become too small to read.
-GAPS = {'square': 4.4, 'hex': 4.4, 'tri': 3.6}
-VARIANT_NAMES = {'square': 'Squares', 'hex': 'Hexes', 'tri': 'Triangles'}
+# Tile size per variant: square side, hex flat-to-flat distance.
+SIZES = {'square': 25.0, 'hex': 25.0}
+# Finger gap between neighbouring tiles.
+GAPS = {'square': 4.4, 'hex': 4.4}
+VARIANT_NAMES = {'square': 'Squares', 'hex': 'Hexes'}
 
 LID_TEXT = {
     'overline': 'BATTLE OF',
@@ -299,12 +299,6 @@ class Shape:
             r = size / SQRT3
             self.outline = Polygon([(r * math.cos(math.radians(60 * k)), r * math.sin(math.radians(60 * k))) for k in range(6)])
             self.cell = (2 * r, size)
-        else:
-            self.unit, self.centre = size / 100, (50, 57.735)
-            self.inradius = size / (2 * SQRT3)
-            raw = Polygon([(0, 2 * self.inradius), (size / 2, -self.inradius), (-size / 2, -self.inradius)])
-            self.outline = raw.buffer(-1.5).buffer(1.5, 12)  # soften the three points
-            self.cell = (size, size * SQRT3 / 2)
 
     def to_mm(self, points):
         cx, cy = self.centre
@@ -316,16 +310,14 @@ class Shape:
         shapes = []
         if self.variant == 'square':
             arrow, step, dirs, small = [(50, 7), (62, 24), (38, 24)], 45, 8, 1.0
-        elif self.variant == 'hex':
-            arrow, step, dirs, small = [(50, 7), (60, 21), (40, 21)], 60, 6, 1.0
         else:
-            arrow, step, dirs, small = [(cx, cy - 25), (cx + 9, cy - 13), (cx - 9, cy - 13)], 60, 6, 0.62
+            arrow, step, dirs, small = [(50, 7), (60, 21), (40, 21)], 60, 6, 1.0
         for d in range(dirs):
             if mask & (1 << d):
                 shapes.append(rot_screen(arrow, d * step, cx, cy))
         shapes += diamonds(crowns, cx, cy, small)
         if castle:
-            k = {'square': 1.0, 'hex': 0.8, 'tri': 0.62}[self.variant]
+            k = {'square': 1.0, 'hex': 0.8}[self.variant]
             k = -k if turned else k
             shapes.append([(cx + (x - 50) * k, cy + (y - 53) * k) for x, y in CASTLE])
         return unary_union([self.to_mm(s) for s in shapes])
@@ -400,10 +392,8 @@ def diagrams(shape, rows, language):
     k = 13 / shape.cell[1]
     if shape.variant == 'square':
         aim, back, idle, turn, angle, reach = 2, 6, 0, 0, 0, size * 1.1
-    elif shape.variant == 'hex':
-        aim, back, idle, turn, angle, reach = 1, 4, 0, 0, 30, size * 1.1
     else:
-        aim, back, idle, turn, angle, reach = 1, 4, 0, 180, 30, 2 * shape.inradius * 1.2
+        aim, back, idle, turn, angle, reach = 1, 4, 0, 0, 30, size * 1.1
     dx, dy = reach * k * math.cos(math.radians(angle)), reach * k * math.sin(math.radians(angle))
 
     def pair(target_mask, target_colour):
@@ -584,17 +574,10 @@ def cells(variant, board):
         pitch = size + gap
         for c in board['layout']:
             out.append(((c['col'] - 2) * pitch, (2 - c['row']) * pitch, 0, -90))
-    elif variant == 'hex':
+    else:
         s = (size + gap) / SQRT3
         for c in board['layout']:
             out.append((1.5 * c['q'] * s, -SQRT3 * (c['r'] + c['q'] / 2) * s, 0, -90))
-    else:
-        side = size + gap * SQRT3
-        h = side * SQRT3 / 2
-        for c in board['layout']:
-            x = (c['x'] / 2 + 0.5) * side - 2 * side
-            y_screen = c['row'] * h + (h / 3 if c['down'] else 2 * h / 3) - 2 * h
-            out.append((x, -y_screen, 180 if c['down'] else 0, 90 if c['down'] else -90))
     return out
 
 
@@ -827,16 +810,14 @@ def plate(variant, shape, tiles, flipped=False):
     gap = FIT['plate_gap']
     pieces = [piece(shape, 0, 0, castle=True), piece(shape, 0, 0, castle=True)]
     pieces += [piece(shape, t['mask'], t['crowns']) for t in tiles]
-    per_row = {'square': 5, 'hex': 4, 'tri': 7}[variant]
-    dx = (shape.cell[0] / 2 if variant == 'tri' else shape.cell[0]) + gap
+    per_row = {'square': 5, 'hex': 4}[variant]
+    dx = shape.cell[0] + gap
     dy = shape.cell[1] + gap
     placed = []
     for i, parts in enumerate(pieces):
         col, row = i % per_row, i // per_row
         if flipped:
             parts = move(parts, lambda s: s.rotate((0, 180, 0)).translate((0, 0, FIT['tile_thickness'])))
-        if variant == 'tri' and col % 2:
-            parts = move(parts, lambda s: s.rotate((0, 0, 180)).translate((0, shape.inradius, 0)))
         placed.append(move(parts, lambda s, col=col, row=row: s.translate((col * dx, -row * dy, 0))))
     return merge(placed)
 

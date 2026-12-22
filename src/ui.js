@@ -33,8 +33,8 @@ function store(key, value) {
   try { localStorage.setItem(key, value); } catch { /* storage unavailable */ }
 }
 
-// Archived boards stay in the code but are hidden unless their flag is in the address: ?triangles, ?rhombi
-const ARCHIVED = { tri: 'triangles', rhomb: 'rhombi' };
+// Archived boards stay in the code but are hidden unless their flag is in the address: ?rhombi
+const ARCHIVED = { rhomb: 'rhombi' };
 const flags = new URLSearchParams(location.search);
 // The chain reaction and relay rules are archived too: their switches show only with ?reactions in the address.
 const REACTIONS = 'reactions';
@@ -75,9 +75,9 @@ const botToMove = () => !isOver(game) && game.turn === botPlayer();
 /** The local player may not move: the bot is thinking, or it is the friend's turn online. */
 const locked = () => botToMove() || (net !== null && (!connected() || game.turn !== net.me));
 const draw = (mask, crowns, owner, castle = false, down = false) => tileSvg(mask, crowns, owner, castle, variant.shape, down);
-const RULE2 = { square: 'rule2', hex: 'rule2Hex', tri: 'rule2Tri', rhomb: 'rule2Rhomb' };
-// How a tile lies on a board cell: point-down on triangle boards, turned by thirds on the rhombus board.
-const lie = (cell) => variant.layout[cell].turn ?? Boolean(variant.layout[cell].down);
+const RULE2 = { square: 'rule2', hex: 'rule2Hex', rhomb: 'rule2Rhomb' };
+// How a tile lies on a board cell: turned by thirds on the rhombus board.
+const lie = (cell) => variant.layout[cell].turn ?? false;
 
 function buildBoard() {
   boardEl.replaceChildren();
@@ -86,9 +86,6 @@ function buildBoard() {
   if (variant.shape === 'hex') {
     boardEl.style.setProperty('--board-w', String(3 * variant.radius + 2));
     boardEl.style.setProperty('--board-h', String(SQRT3 * (2 * variant.radius + 1)));
-  } else if (variant.shape === 'tri') {
-    boardEl.style.setProperty('--board-w', '4');
-    boardEl.style.setProperty('--board-h', String(2 * SQRT3));
   } else if (variant.shape === 'rhomb') {
     const reach = (axis) => Math.max(...variant.layout.map((c) => Math.abs(c[axis])));
     boardEl.style.setProperty('--board-w', String(2 * reach('x') + SQRT3));
@@ -102,11 +99,6 @@ function buildBoard() {
       const { q, r } = variant.layout[cell];
       el.style.setProperty('--x', String(1.5 * (q + variant.radius)));
       el.style.setProperty('--y', String(SQRT3 * (r + q / 2 + variant.radius)));
-    } else if (variant.shape === 'tri') {
-      const { row, x, down } = variant.layout[cell];
-      el.style.setProperty('--x', String(x / 2));
-      el.style.setProperty('--y', String((row * SQRT3) / 2));
-      el.dataset.down = String(down);
     } else if (variant.shape === 'rhomb') {
       // Offsets from the middle of the board to the middle of the cell, in sides.
       const { x, y, turn } = variant.layout[cell];

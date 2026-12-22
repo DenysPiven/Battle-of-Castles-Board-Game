@@ -1,4 +1,4 @@
-// Bot-vs-bot balance check: node scripts/simulate.mjs [games] [depthFirst] [depthSecond] [square|hex|tri] [chain|relay|chain+relay]
+// Bot-vs-bot balance check: node scripts/simulate.mjs [games] [depthFirst] [depthSecond] [square|hex] [chain|relay|chain+relay]
 import { VARIANTS, applyMove, isOver, newGame, score, winner } from '../src/engine.js';
 import { chooseMove } from '../src/bot.js';
 

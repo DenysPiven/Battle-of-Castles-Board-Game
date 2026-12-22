@@ -33,23 +33,6 @@ function hexSvg(mask, crowns, castle, turned) {
     <g class="spin">${arrows}</g>${crownMarks(crowns, 43.3)}${keep}</svg>`;
 }
 
-// Triangle with side 100: arrows sit on its three sides. `down` draws it point-down.
-function triSvg(mask, crowns, castle, down, turned) {
-  const cy = down ? 28.87 : 57.73;
-  const points = down ? '0,0 100,0 50,86.6' : '50,0 100,86.6 0,86.6';
-  let arrows = '';
-  for (let d = 0; d < 6; d++) {
-    if (mask & (1 << d)) arrows += `<path class="mark" d="M0 -25 L9 -13 L-9 -13 Z" transform="translate(50 ${cy}) rotate(${d * 60})"/>`;
-  }
-  const inner = (scale) => `transform="translate(50 ${cy}) scale(${scale}) translate(-50 ${-cy})"`;
-  const keep = castle ? `<path class="mark" d="${CASTLE_PATH}" transform="translate(50 ${cy}) scale(${turned ? -0.62 : 0.62}) translate(-50 -53)"/>` : '';
-  const marks = `<g transform="translate(50 ${cy}) scale(0.62) translate(-50 0)">${crownMarks(crowns, 0)}</g>`;
-  return `viewBox="0 0 100 86.6" aria-hidden="true">
-    <polygon class="face" points="${points}" ${inner(0.93)}/>
-    <polygon class="rim" points="${points}" ${inner(0.8)}/>
-    ${arrows}${marks}${keep}</svg>`;
-}
-
 // Rhombus with side 100, centred on the origin; arrows sit on its four sides. `turn` is how the tile lies on the
 // board (0 flat, 1 or 2 turned by a third); off the board (`turn` false) the tile is drawn flat in a tight frame.
 function rhombSvg(mask, crowns, castle, turn, turned) {
@@ -77,7 +60,6 @@ export function tileSvg(mask, crowns, owner, castle = false, shape = 'square', d
   const turned = castle && owner === 1;
   let body;
   if (shape === 'hex') body = hexSvg(mask, crowns, castle, turned);
-  else if (shape === 'tri') body = triSvg(mask, crowns, castle, down, turned);
   else if (shape === 'rhomb') body = rhombSvg(mask, crowns, castle, down, turned);
   else body = squareSvg(mask, crowns, castle, turned);
   return `<svg class="tile"${ownerAttr} ${body}`;

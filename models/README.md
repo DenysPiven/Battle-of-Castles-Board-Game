@@ -1,6 +1,6 @@
 # 3D-printable set
 
-One square box per board (squares, hexes, triangles) in `out/<board>/`. The tray is the board; the lid carries the title, the author and the logo.
+One square box per board (squares, hexes) in `out/<board>/`. The tray is the board; the lid carries the title, the author and the logo.
 
 | File | What |
 |---|---|
@@ -44,7 +44,6 @@ Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-co
 |---|---|---|---|
 | Squares | 25 mm side | 4.0 mm | 22 / 25 |
 | Hexes | 25 mm flat to flat | 4.0 mm | 16 / 19 |
-| Triangles | 30 mm side | 3.2 mm | 22 / 24 |
 
 Not test-printed yet. Print one tile and one corner of the tray first: the 0.2 mm pocket clearance and 0.15 mm lid clearance depend on the printer.
 
