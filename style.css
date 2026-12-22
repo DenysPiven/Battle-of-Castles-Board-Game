@@ -621,3 +621,19 @@ body[data-shape='rhomb'] .hand-tile:empty { border: 0; background: var(--slate);
 .cell.tip { outline: 2px dashed var(--turn); outline-offset: -3px; }
 .cell.tip .tile { opacity: 0.45; }
 .cell.tip::before { display: none; }
+
+/* A small ring turns beside the name of the bot while it thinks. */
+.score.thinking .score-name::after {
+  content: '';
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-left: 0.6em;
+  vertical-align: -0.08em;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: thinking 0.9s linear infinite;
+}
+@keyframes thinking { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .score.thinking .score-name::after { animation-duration: 2.4s; } }

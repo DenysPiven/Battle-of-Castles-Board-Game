@@ -279,6 +279,7 @@ function renderInfo() {
     $(`total-${player}`).textContent = total.total;
     $(`detail-${player}`).textContent = t('detail', { tiles: total.tiles, crowns: total.crowns });
     document.querySelector(`.score[data-player="${player}"]`).classList.toggle('active', over ? winner(game) === player : game.turn === player);
+    document.querySelector(`.score[data-player="${player}"]`).classList.toggle('thinking', botToMove() && game.turn === player);
   });
 
   let status;
