@@ -286,6 +286,23 @@ kbd { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); border-
 .tabs button[aria-selected='true'] { background: var(--bone); color: var(--ink); }
 .rulebook-link[hidden] { display: none; }
 
+/* Game mode: one of three, as a single switch */
+.modes { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.modes button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--slate);
+  color: var(--muted);
+  font: 600 15px 'Onest', sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.modes button + button { border-left: 1px solid var(--line); }
+.modes button[aria-selected='true'] { background: var(--bone); color: var(--ink); }
+
 /* Hex variant */
 .tile .rim { stroke-linejoin: round; }
 .board.hex {

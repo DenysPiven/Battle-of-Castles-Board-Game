@@ -44,6 +44,8 @@ const playable = (id) => (VARIANTS[id] && (dev || !ARCHIVED.has(id)) ? VARIANTS[
 let variant = playable(location.hash.slice(1)) ?? playable(readStored(VARIANT_KEY, 'square')) ?? VARIANTS.square;
 let chain = dev && readStored(CHAIN_KEY, 'off') === 'on';
 let relay = dev && readStored(RELAY_KEY, 'off') === 'on';
+// Who the other side is: 'hotseat' (two players at one screen) or 'bot'. An online game is `net`, set further down.
+let mode = 'hotseat';
 let game = newGame(Math.random, variant, chain, relay);
 let undoStack = [];
 
@@ -52,7 +54,7 @@ const position = (state) => ({ board: state.board, pyramid: state.pyramid, turn:
 function saveGame() {
   if (net) return;
   store(SAVE_KEY, JSON.stringify({
-    variant: variant.id, chain, relay, mode: $('mode').value, level: $('level').value,
+    variant: variant.id, chain, relay, mode, side: $('side').value, level: $('level').value,
     game: position(game), undo: undoStack.map(position),
   }));
 }
@@ -64,7 +66,8 @@ function loadGame() {
   if (saved?.variant !== variant.id || Boolean(saved.chain) !== chain || Boolean(saved.relay) !== relay) return;
   if (!fits(saved.game) || !Array.isArray(saved.undo) || !saved.undo.every(fits)) return;
   const revive = (state) => ({ ...position(state), v: variant, chain, relay });
-  if ([...$('mode').options].some((option) => option.value === saved.mode)) $('mode').value = saved.mode;
+  if (saved.mode === 'hotseat' || saved.mode === 'bot') mode = saved.mode;
+  if (saved.side === '0' || saved.side === '1') $('side').value = saved.side;
   if ([...$('level').options].some((option) => option.value === saved.level)) $('level').value = saved.level;
   game = revive(saved.game);
   undoStack = saved.undo.map(revive);
@@ -94,7 +97,7 @@ const aim = () => (pinned >= 0 ? pinned : hover);
 // Online game: { role: 'host' | 'guest', me: 0 | 1, id, room, error }. The host plays Blue.
 let net = null;
 const connected = () => Boolean(net?.room?.open);
-const botPlayer = () => (net || $('mode').value === 'hotseat' ? -1 : Number($('mode').value.split('-')[1]));
+const botPlayer = () => (net || mode !== 'bot' ? -1 : Number($('side').value));
 const botToMove = () => !isOver(game) && game.turn === botPlayer();
 /** The local player may not move: the bot is thinking, or it is the friend's turn online. */
 const locked = () => botToMove() || (net !== null && (!connected() || game.turn !== net.me));
@@ -344,9 +347,10 @@ function renderInfo() {
   $('place').hidden = selected === null || !legalCells(game).length || locked() || over;
   $('place').disabled = pinned < 0;
   $('undo').disabled = !undoStack.length || net !== null;
-  $('level').closest('label').hidden = botPlayer() < 0;
-  $('mode').disabled = net !== null;
-  $('invite').hidden = net !== null;
+  for (const id of ['level', 'side']) $(id).closest('label').hidden = botPlayer() < 0;
+  for (const button of document.querySelectorAll('.modes button')) {
+    button.setAttribute('aria-selected', String(button.dataset.mode === (net ? 'online' : mode)));
+  }
   $('online-panel').hidden = net === null;
   if (net) {
     const hosting = net.role === 'host';
@@ -651,7 +655,16 @@ function undo() {
 }
 
 $('new').addEventListener('click', restart);
-$('invite').addEventListener('click', () => { restart(); startOnline('host', newRoomId()); });
+/** One of three: two players at this screen, against the bot, or online with a friend by a link. */
+function setMode(next) {
+  if (next === (net ? 'online' : mode)) return;
+  if (next === 'online') { restart(); startOnline('host', newRoomId()); return; }
+  mode = next;
+  if (net) leaveOnline(); else restart();
+}
+for (const button of document.querySelectorAll('.modes button')) {
+  button.addEventListener('click', () => setMode(button.dataset.mode));
+}
 $('online-copy').addEventListener('click', copyInvite);
 $('online-leave').addEventListener('click', leaveOnline);
 $('undo').addEventListener('click', undo);
@@ -659,7 +672,7 @@ $('place').addEventListener('click', place);
 $('turn').addEventListener('click', () => turnTile(1));
 $('result-new').addEventListener('click', restart);
 $('result-close').addEventListener('click', () => { resultSeen = true; renderInfo(); });
-$('mode').addEventListener('change', restart);
+$('side').addEventListener('change', restart);
 $('level').addEventListener('change', saveGame);
 $('relay').addEventListener('change', () => {
   relay = $('relay').checked;
