@@ -70,3 +70,5 @@ One-page sell sheet for publishers: [English](sellsheet/Battle-of-Castles-Sell-S
 The triangle and rhombus boards are hidden. Their code stays; add `?triangles` or `?rhombi` to the address to show a tab.
 
 The chain reaction and relay rules are hidden as well: they flip too many tiles per game. Add `?reactions` to the address to show their switches.
+
+`docs/bots/` keeps how the bots do against each other on squares: for every pair, the share of games won by the one moving first (`cells.jsonl`, 500 games a pair) and the same as pictures. `scripts/study/matrix.mjs` plays one pair.
