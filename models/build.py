@@ -810,10 +810,11 @@ def lid(shape, rows, language='en'):
     ])
     art = scaled({'azure': left, 'or': right, 'light': letters})
     parts = {name: extrude(mirror_y(geom), f['inlay'], 0) for name, geom in art.items()}
-    # The reminder is on the inner face, which is printed facing up, so it is not mirrored.
+    # The reminder is on the inner face, which is printed facing up, so it is not mirrored. It is turned half a
+    # turn against the outer face: the lid is opened like the cover of a book, and then the rules read upright.
     inside, _ = lid_inside(shape, rows, language)
     for name, geom in inside.items():
-        parts[name] += extrude(geom, f['memo_inlay'], f['lid_top'] - f['memo_inlay'])
+        parts[name] += extrude(affinity.rotate(geom, 180, origin=(0, 0)), f['memo_inlay'], f['lid_top'] - f['memo_inlay'])
     parts['box'] = shell - join(list(parts.values()))
     return parts
 
@@ -910,6 +911,10 @@ def main():
         hints = storage_hints(shape, board, tiles, spots, tray_solid)
         tray_parts['box'] = tray_solid - hints - join(list(tray_parts.values()))
         write_3mf(folder / 'tray.3mf', tray_parts)
+        art_uk = bottom_art(shape, board, positions[variant], 'uk')
+        tray_uk = {name: extrude(mirror_x(geom), FIT['memo_inlay'], 0) for name, geom in art_uk.items()}
+        tray_uk['box'] = tray_solid - hints - join(list(tray_uk.values()))
+        write_3mf(folder / 'tray-uk.3mf', tray_uk)
         for name, solid in tray_parts.items():
             write_stl(folder / f'tray-{name}.stl', solid)
         strip = fit_test(variant, shape)

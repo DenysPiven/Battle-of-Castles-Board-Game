@@ -139,7 +139,8 @@ ground.data.materials.append(material('table', (0.60, 0.55, 0.48), rough=0.8))
 tray = load(PARTS / 'tray-box.stl', 'box')
 lid = group('lid', 'lid')
 LID_ON = (Vector((0, 0, layout['lid_height'])), (PI, 0, 0))
-LID_OFF = (Vector((0, 172, 0)), (0, 0, 0))
+# Opened like the cover of a book: turned over its left edge, it lies to the left of the box, rules up.
+LID_OFF = (Vector((-172, 0, 0)), (PI, PI, 0))
 put(lid, *LID_ON)
 key(lid, 1)
 
@@ -246,12 +247,13 @@ track.up_axis = 'UP_Y'
 SHOTS = {
     'box': ((-150, -300, 175), (0, 0, 4)),
     'box2': ((150, -300, 195), (0, 0, 4)),
-    'rules': ((0, 95, 300), (0, 168, 0)),
-    'wide': ((105, -470, 455), (105, 42, 0)),
+    'open': ((-86, -360, 290), (-86, 0, 12)),
+    'rules': ((-172, -70, 290), (-172, 0, 0)),
+    'wide': ((25, -520, 640), (25, 8, 0)),
     'pyramid': ((215, -215, 210), (215, 2, 0)),
     'board': ((0, -235, 265), (0, 4, 0)),
     'top': ((0, -120, 345), (0, 2, 0)),
-    'score': ((95, -400, 400), (95, 10, 0)),
+    'score': ((110, -400, 420), (110, 6, 0)),
     'site': ((3000, -4, 425), (3000, 0, 0)),
     'site2': ((3000, -4, 395), (3000, 0, 0)),
 }
@@ -286,10 +288,12 @@ shot('box2', f1)
 
 # The lid comes off and shows the rules inside; the tray is the board.
 f0, f1 = T['open']
-to(lid, f0 + sec(0.6), f0 + sec(1.6), loc=(0, 0, 60))
-to(lid, f0 + sec(1.6), f0 + sec(3.4), loc=LID_OFF[0], rot=LID_OFF[1], arc=70)
-shot('rules', f0 + sec(4.2))
-shot('rules', f0 + sec(7.0))
+to(lid, f0 + sec(0.6), f0 + sec(1.4), loc=(0, 0, 22))
+to(lid, f0 + sec(1.4), f0 + sec(3.4), loc=LID_OFF[0], rot=LID_OFF[1], arc=75)
+shot('open', f0 + sec(1.2))
+shot('open', f0 + sec(3.5))
+shot('rules', f0 + sec(5.0))
+shot('rules', f0 + sec(7.6))
 shot('wide', f1 - sec(1.0))
 
 # Twenty tiles leave the box for the table; the castles stay.
@@ -456,7 +460,7 @@ shot('wide', f0 + sec(1.0))
 for n, (tid, obj) in enumerate(tiles.items()):
     start = f0 + sec(0.5) + n * 3
     to(obj, start, start + sec(1.3), loc=SPOTS[HOME[tid]], rot=face(blue_up[tid], 0), arc=38 + 4 * (n % 5))
-to(lid, f0 + sec(4.0), f0 + sec(6.0), loc=(0, 0, 60), rot=LID_ON[1], arc=60)
+to(lid, f0 + sec(4.0), f0 + sec(6.0), loc=(0, 0, 22), rot=LID_ON[1], arc=75)
 to(lid, f0 + sec(6.0), f0 + sec(6.8), loc=LID_ON[0])
 shot('box2', f1 - 1)
 
@@ -547,7 +551,7 @@ elif ARGS[:1] == ['photo']:
     scene.frame_set(1)
     lid.animation_data_clear()
     lid.location = Vector((-466, 0, 0)) * S
-    lid.rotation_euler = (0, 0, 0)
+    lid.rotation_euler = LID_OFF[1]
     under = empty('under')
     for colour in COLOURS:
         path = PARTS / f'under-{language}-{colour}.stl'
