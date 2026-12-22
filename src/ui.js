@@ -320,7 +320,7 @@ function renderInfo() {
   $('place').hidden = selected === null || !legalCells(game).length || locked() || over;
   $('place').disabled = pinned < 0;
   $('undo').disabled = !undoStack.length || net !== null;
-  $('level').disabled = botPlayer() < 0;
+  $('level').closest('label').hidden = botPlayer() < 0;
   $('mode').disabled = net !== null;
   $('invite').hidden = net !== null;
   $('online-panel').hidden = net === null;
@@ -350,6 +350,10 @@ function renderInfo() {
 function render() {
   // Whoever plays yellow against the bot or online sees the board from their own side: their castle at the bottom.
   document.body.classList.toggle('far-side', (net ? net.me : botPlayer() === 0 ? 1 : 0) === 1);
+  // Two players at one screen sit across it; on a phone the far one, Yellow, picks at their own edge.
+  const duel = !net && botPlayer() < 0;
+  document.body.classList.toggle('duel', duel);
+  document.body.classList.toggle('opposite', duel && game.turn === 1 && !isOver(game));
   translateStatic();
   for (const button of document.querySelectorAll('.lang button')) {
     button.setAttribute('aria-pressed', String(button.dataset.lang === language()));
