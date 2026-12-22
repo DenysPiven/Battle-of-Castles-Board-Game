@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Forum&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=08f4d29c">
-  <script type="importmap">{"imports":{"./src/bot-worker.js":"./src/bot-worker.js?v=08f4d29c","./src/bot.js":"./src/bot.js?v=08f4d29c","./src/engine.js":"./src/engine.js?v=08f4d29c","./src/i18n.js":"./src/i18n.js?v=08f4d29c","./src/online.js":"./src/online.js?v=08f4d29c","./src/ponder.js":"./src/ponder.js?v=08f4d29c","./src/tile.js":"./src/tile.js?v=08f4d29c","./src/ui.js":"./src/ui.js?v=08f4d29c","./src/weights.js":"./src/weights.js?v=08f4d29c"}}</script>
+  <link rel="stylesheet" href="style.css?v=3d738737">
+  <script type="importmap">{"imports":{"./src/bot-worker.js":"./src/bot-worker.js?v=3d738737","./src/bot.js":"./src/bot.js?v=3d738737","./src/engine.js":"./src/engine.js?v=3d738737","./src/i18n.js":"./src/i18n.js?v=3d738737","./src/online.js":"./src/online.js?v=3d738737","./src/ponder.js":"./src/ponder.js?v=3d738737","./src/tile.js":"./src/tile.js?v=3d738737","./src/ui.js":"./src/ui.js?v=3d738737","./src/weights.js":"./src/weights.js?v=3d738737"}}</script>
 </head>
 <body>
   <div class="lang" role="group" data-i18n-label="language">
@@ -70,6 +70,26 @@
           <button type="button" role="tab" data-mode="bot" data-i18n="modeBot">Bot</button>
           <button type="button" role="tab" data-mode="online" data-i18n="modeOnline">Online</button>
         </div>
+        <div class="switches" hidden>
+          <label class="switch" hidden>
+            <input id="best" type="checkbox" role="switch">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span data-i18n="bestMove">Show the best move</span>
+          </label>
+          <label class="switch" hidden>
+            <input id="chain" type="checkbox" role="switch">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span data-i18n="chain">Chain reaction</span>
+          </label>
+          <label class="switch" hidden>
+            <input id="relay" type="checkbox" role="switch">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span data-i18n="relay">Relay through own tiles</span>
+          </label>
+        </div>
+        <div class="buttons">
+          <button class="btn btn-main" id="new" type="button" data-i18n="newGame">New game</button>
+        </div>
         <label class="field" hidden>
           <span data-i18n="bot">Difficulty</span>
           <select id="level">
@@ -86,21 +106,6 @@
             <option value="0" data-i18n="orderFirst">First, as Blue</option>
           </select>
         </label>
-        <label class="switch" hidden>
-          <input id="best" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-          <span data-i18n="bestMove">Show the best move</span>
-        </label>
-        <label class="switch" hidden>
-          <input id="chain" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-          <span data-i18n="chain">Chain reaction</span>
-        </label>
-        <label class="switch" hidden>
-          <input id="relay" type="checkbox" role="switch">
-          <span class="switch-track" aria-hidden="true"></span>
-          <span data-i18n="relay">Relay through own tiles</span>
-        </label>
         <div class="online" id="online-panel" hidden>
           <p class="online-note" id="online-note" aria-live="polite"></p>
           <input class="online-link" id="online-link" type="text" readonly data-i18n-label="onlineLink">
@@ -108,9 +113,6 @@
             <button class="btn btn-main" id="online-copy" type="button" data-i18n="onlineCopy">Copy link</button>
             <button class="btn" id="online-leave" type="button" data-i18n="onlineLeave">Leave</button>
           </div>
-        </div>
-        <div class="buttons">
-          <button class="btn btn-main" id="new" type="button" data-i18n="newGame">New game</button>
         </div>
       </div>
       <div class="rules">
@@ -126,6 +128,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="src/ui.js?v=08f4d29c"></script>
+  <script type="module" src="src/ui.js?v=3d738737"></script>
 </body>
 </html>

@@ -414,6 +414,7 @@ function renderInfo() {
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
   for (const id of ['best', 'chain', 'relay']) $(id).closest('label').hidden = !dev;
+  document.querySelector('.switches').hidden = !dev;
   // Outside developer mode there is one board, so its lone tab is not shown either.
   document.querySelector('.tabs').hidden = !dev && !ARCHIVED.has(variant.id);
   document.body.classList.toggle('dev', dev);

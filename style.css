@@ -425,6 +425,11 @@ button, select, a { touch-action: manipulation; }
 .switch input:checked + .switch-track::after { transform: translateX(20px); background: #fff; }
 .switch input:focus-visible + .switch-track { outline: 2px solid var(--bone); outline-offset: 2px; }
 
+/* The developer switches share one row: the switch above, what it does in small letters below */
+.switches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.switches[hidden] { display: none; }
+.switches .switch { flex-direction: column; justify-content: flex-start; gap: 6px; min-height: 0; padding: 4px 0; font-size: 12px; line-height: 1.25; text-align: center; color: var(--muted); }
+
 /* Triangle variant */
 .board.tri {
   --s: calc(var(--cell) * 1.3);
