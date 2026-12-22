@@ -6,7 +6,7 @@ An original two-player abstract board game. The online desktop version comes fir
 
 ## Status
 
-Playable browser prototype of variant A, "Battle of Castles", on two boards (squares and hexes, switched by tabs; two more shapes are archived): rules engine, hot-seat play and a bot. No human playtests yet.
+Playable browser prototype of variant A, "Battle of Castles", on the square board (hexes, triangles and rhombi are kept behind developer mode): rules engine, hot-seat play and a bot. No human playtests yet.
 
 ## Run
 
@@ -69,4 +69,4 @@ Gameplay film, two minutes, narrated in Ukrainian: [watch or download](https://g
 
 ## Developer mode
 
-Ten quick taps on the logo switch developer mode on or off; the choice is remembered in the browser. Only in it are the archived boards (triangles, rhombi) and the archived switches shown: chain reaction, relay through own tiles (both flip too many tiles per game) and the best-move hint.
+Ten quick taps on the logo switch developer mode on or off; the choice is remembered in the browser. Only in it are the other boards (hexes, triangles, rhombi) and the archived switches shown: chain reaction, relay through own tiles (both flip too many tiles per game) and the best-move hint.

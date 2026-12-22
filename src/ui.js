@@ -34,10 +34,10 @@ function store(key, value) {
 }
 
 // Developer mode: ten quick taps on the logo turn it on or off, and it is remembered. Only in it are the archived
-// boards (triangles, rhombi) and the archived switches (chain reaction, relay, best move) shown.
+// boards (hexes, triangles, rhombi) and the archived switches (chain reaction, relay, best move) shown.
 const DEV_KEY = 'crests-dev';
 const DEV_TAPS = 10;
-const ARCHIVED = new Set(['tri', 'rhomb']);
+const ARCHIVED = new Set(['hex', 'tri', 'rhomb']);
 let dev = readStored(DEV_KEY, 'off') === 'on';
 const playable = (id) => (VARIANTS[id] && (dev || !ARCHIVED.has(id)) ? VARIANTS[id] : undefined);
 let variant = playable(location.hash.slice(1)) ?? playable(readStored(VARIANT_KEY, 'square')) ?? VARIANTS.square;
@@ -335,6 +335,8 @@ function renderInfo() {
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
   for (const id of ['best', 'chain', 'relay']) $(id).closest('label').hidden = !dev;
+  // Outside developer mode there is one board, so its lone tab is not shown either.
+  document.querySelector('.tabs').hidden = !dev && !ARCHIVED.has(variant.id);
   document.body.classList.toggle('dev', dev);
   $('chain').checked = chain;
   $('best').checked = hintOn;
