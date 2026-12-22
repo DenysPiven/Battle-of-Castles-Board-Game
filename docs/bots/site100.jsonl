@@ -1,9 +1,0 @@
-{"a":"easy","b":"easy","from":0,"to":100,"first":59,"ties":0}
-{"a":"easy","b":"medium","from":0,"to":100,"first":20,"ties":0}
-{"a":"medium","b":"easy","from":0,"to":100,"first":79,"ties":0}
-{"a":"medium","b":"medium","from":0,"to":100,"first":50,"ties":1}
-{"a":"easy","b":"hard","from":0,"to":100,"first":2,"ties":1}
-{"a":"medium","b":"hard","from":0,"to":100,"first":8,"ties":1}
-{"a":"hard","b":"easy","from":0,"to":100,"first":99,"ties":0}
-{"a":"hard","b":"medium","from":0,"to":100,"first":86,"ties":0}
-{"a":"hard","b":"hard","from":0,"to":100,"first":44,"ties":0}

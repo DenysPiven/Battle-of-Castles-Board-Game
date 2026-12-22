@@ -3,9 +3,11 @@
 const version = new URL(import.meta.url).search;
 const CELLS = 25;
 /** Moves looked ahead at each level. */
-export const DEPTHS = { easy: 1, medium: 2, hard: 4, expert: 6, super: 8 };
-// The deepest levels may not finish on a slow device: then the best move of the last finished round is played.
-const MOVE_MS = 5000;
+export const DEPTHS = { easy: 2, medium: 4, hard: 6, expert: 8, super: 8 };
+// The deepest look may not finish in time: then the best move of the last finished round is played. The Super
+// expert differs from the Expert in this alone: it is given three times as long, so it finishes far more often.
+const MOVE_MS = { super: 15000 };
+const USUAL_MS = 5000;
 let loading = null;
 let laid = '';
 
@@ -35,6 +37,6 @@ export async function fastMove(state, level, rng = Math.random) {
     heap[wire + 3 + cell * 3] = tile ? tile.crowns : 0;
   });
   state.pyramid.forEach((id, slot) => { heap[wire + 1 + CELLS * 3 + slot] = id ?? -1; });
-  const packed = engine.ccall('fast_move', 'number', ['number', 'number', 'number'], [DEPTHS[level] ?? DEPTHS.hard, MOVE_MS, Math.floor(rng() * 1e9)]);
+  const packed = engine.ccall('fast_move', 'number', ['number', 'number', 'number'], [DEPTHS[level] ?? DEPTHS.hard, MOVE_MS[level] ?? USUAL_MS, Math.floor(rng() * 1e9)]);
   return { slot: Math.floor(packed / 10000) - 1, cell: (Math.floor(packed / 100) % 100) - 1, rot: packed % 100 };
 }

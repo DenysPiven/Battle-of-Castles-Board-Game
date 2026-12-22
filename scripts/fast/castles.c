@@ -3,7 +3,7 @@
 // src/bot.js with the hand-written view of a position. Built by scripts/fast/build.sh.
 //
 //   castles selfplay <tiles> <diamonds> <nodes> <ms> <games> <seed>   two searchers play each other
-//   castles duel <tiles> <diamonds> <a> <b> <games> <seed>           a (moving first) against b: easy, medium, hard, a node count, or d4 = four moves deep
+//   castles duel <tiles> <diamonds> <a> <b> <games> <seed>           a (moving first) against b: easy, medium, hard, a node count, d4 = four moves deep, d8t5000 = eight deep in at most 5 s
 //   castles move <tiles> <diamonds> <nodes> <ms> <seed>               best move for a position read from stdin
 //   castles replay <tiles> <diamonds>                                 plays scripted games from stdin, for checking
 //
@@ -415,7 +415,10 @@ static Move player_move(const char *who, const State *s) {
   if (!strcmp(who, "easy")) return choose_move(s, (double)(rnd() >> 11) / 9007199254740992.0 < 0.4 ? 0 : 1);
   if (!strcmp(who, "medium")) return choose_move(s, 1);
   if (!strcmp(who, "hard")) return choose_move(s, 2);
-  if (who[0] == 'd') return search_deep(s, 0, 0, atoi(who + 1), NULL); // d4: the search, four moves deep
+  if (who[0] == 'd') { // d4: the search, four moves deep; d8t5000: eight deep, in at most 5000 ms a move
+    const char *t = strchr(who, 't');
+    return search_deep(s, 0, t ? atof(t + 1) : 0, atoi(who + 1), NULL);
+  }
   return search_move(s, atol(who), 0, NULL);
 }
 

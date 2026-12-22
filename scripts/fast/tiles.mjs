@@ -1,4 +1,5 @@
-// Catalogue of every possible tile picture on a board, and helpers to build custom tile sets.
+// Catalogue of every possible tile picture on a board, and helpers for the tile-set search: a seeded random
+// source, and a step from one tile set to a neighbouring one.
 import { VARIANTS } from '../../src/engine.js';
 
 export const arrowCount = (m) => m.toString(2).replaceAll('0', '').length;
@@ -49,6 +50,46 @@ export const describe = (v, masks) => {
   return [...masks].sort((a, b) => arrowCount(a) - arrowCount(b) || a - b)
     .map((m) => names.filter((_, d) => m & (1 << d)).join('+')).join('  ');
 };
+
+export const MAX_ARROWS = { square: 5, hex: 4 };
+const MAX_DIAMONDS = 3;
+
+/** A random source that repeats for the same seed. */
+export function seeded(seed) {
+  let a = seed | 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A tile set one small change away: an arrow added, removed or moved, another picture, or a diamond more or less. */
+export function neighbour(base, set, pool, rng) {
+  const pick = (list) => list[Math.floor(rng() * list.length)];
+  const masks = [...set.masks];
+  const crowns = { ...set.crowns };
+  if (rng() < 0.12) {
+    const k = 1 + Math.floor(rng() * MAX_ARROWS[base.id]);
+    crowns[k] = Math.max(0, Math.min(MAX_DIAMONDS, crowns[k] + (rng() < 0.5 ? 1 : -1)));
+    return { masks, crowns };
+  }
+  const i = Math.floor(rng() * masks.length);
+  const m = masks[i];
+  const on = [...Array(base.dirCount).keys()].filter((d) => m & (1 << d));
+  const off = [...Array(base.dirCount).keys()].filter((d) => !(m & (1 << d)));
+  const kind = rng();
+  let next = m;
+  if (kind < 0.3 && on.length < MAX_ARROWS[base.id]) next = m | (1 << pick(off));
+  else if (kind < 0.6 && on.length > 1) next = m & ~(1 << pick(on));
+  else if (kind < 0.85) next = (m & ~(1 << pick(on))) | (1 << pick(off));
+  else next = pick(pool);
+  masks[i] = canonical(next, base);
+  return { masks, crowns };
+}
+
+export const key = (set) => `${[...set.masks].sort((a, b) => a - b).join(',')}|${Object.values(set.crowns).join('')}`;
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   for (const v of Object.values(VARIANTS)) console.log(v.id, JSON.stringify(census(v)));

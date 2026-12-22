@@ -6,9 +6,7 @@
 // Build the engine first: scripts/fast/build.sh
 import { execFile } from 'node:child_process';
 import { VARIANTS } from '../../src/engine.js';
-import { seeded } from '../tune/play.mjs';
-import { arrowCount, canonical, catalogue, describe } from '../tune/tiles.mjs';
-import { MAX_ARROWS, key, neighbour } from '../tune/tune.mjs';
+import { MAX_ARROWS, arrowCount, canonical, catalogue, describe, key, neighbour, seeded } from './tiles.mjs';
 
 const ENGINE = new URL('./castles', import.meta.url).pathname;
 const base = VARIANTS.square;

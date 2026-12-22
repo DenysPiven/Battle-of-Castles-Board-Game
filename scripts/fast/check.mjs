@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { VARIANTS, applyMove, isOver, legalMoves, newGame, score } from '../../src/engine.js';
 import { judge } from '../../src/bot.js';
-import { seeded } from '../tune/play.mjs';
+import { seeded } from './tiles.mjs';
 
 const v = VARIANTS.square;
 export const setArgs = (variant) => [

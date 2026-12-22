@@ -108,7 +108,7 @@ Browser prototype of the chosen variant for desktop: rules engine, hot-seat play
 
 ## Tile-set search (December 2026)
 
-`scripts/tune/tune.mjs` hill-climbs over tile sets: replace, remove or add one tile, play a few hundred fast games of the sharp bot against itself, keep the best neighbour. The score rewards an even first/second split, flips, lead changes and variety, and punishes ties and discards. Thirteen chains of 25 steps were run; each final set was confirmed on 20,000 games.
+A script (since replaced by `scripts/fast/tune.mjs`) hill-climbed over tile sets: replace, remove or add one tile, play a few hundred fast games of the sharp bot against itself, keep the best neighbour. The score rewards an even first/second split, flips, lead changes and variety, and punishes ties and discards. Thirteen chains of 25 steps were run; each final set was confirmed on 20,000 games.
 
 | Set | First player wins | Ties | Flips per game |
 |---|---|---|---|

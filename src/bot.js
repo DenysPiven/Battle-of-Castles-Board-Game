@@ -1,5 +1,4 @@
 import { applyMove, availableSlots, captures, isOver, legalCells, legalMoves, maskOn, rotate, score, winner } from './engine.js';
-import { WEIGHTS } from './weights.js';
 
 const WIN_BONUS = 100;
 
@@ -43,21 +42,10 @@ export function chooseMove(state, depth = 2, rng = Math.random) {
 }
 
 /**
- * Levels of the bot in the game. `slip` is the share of moves played at random.
- * Easy takes the most points right now but slips often; medium never slips; hard also weighs the best reply.
+ * The bot where the C search of src/fast.js cannot be had (the other boards, a browser without WebAssembly):
+ * the most points after the opponent's best reply, whatever the level.
  */
-export const LEVELS = {
-  easy: { depth: 1, slip: 0.4 },
-  medium: { depth: 1, slip: 0 },
-  hard: { depth: 2, slip: 0 },
-};
-
-export function levelMove(state, level, rng = Math.random) {
-  // The levels proper are src/fast.js, run by the worker; this is what plays where that cannot be had.
-  if (level === 'expert' || level === 'super') return expertMove(state, EXPERT_MS, rng);
-  const { depth, slip } = LEVELS[level] ?? LEVELS.hard;
-  return chooseMove(state, rng() < slip ? 0 : depth, rng);
-}
+export const plainMove = (state, rng = Math.random) => chooseMove(state, 2, rng);
 
 const PLAYOUT_SLIP = 0.15;
 
@@ -68,10 +56,10 @@ export function playout(state, rng = Math.random) {
   return winner(s);
 }
 
-// The expert looks as far ahead as it can in a fixed time. On every turn it tries all the moves and judges where
-// each one leads, follows only the best of them deeper, and plays the end of the game out exactly.
-const EXPERT_MS = 5000;
-const EXPERT = { safety: 0.5, room: 0.25, width: 8, exact: 7 };
+// The hand-written view of a position, and an exact search of the end of the game. The page uses them for the
+// advantage bar and to guess the player's likely moves; the bot itself is the C search (scripts/fast/castles.c),
+// which has the same view and the same search.
+const EXPERT = { safety: 0.5, room: 0.25 };
 const WON = 1000;
 
 /** Points at risk: own tiles beside an empty cell the opponent can reach, with no arrow guarding that side. */
@@ -101,99 +89,9 @@ export function judge(state, player) {
     + EXPERT.room * (legalCells(state, player).length - legalCells(state, 1 - player).length);
 }
 
-/** Most points `player` could gain with one move now, and how many different placements they have. */
-function reach(state, player) {
-  const { v } = state;
-  const as = state.turn === player ? state : { ...state, turn: player };
-  const cells = legalCells(as, player);
-  let best = 0;
-  let second = 0;
-  if (cells.length) {
-    for (const slot of availableSlots(as)) {
-      const tile = v.tiles[state.pyramid[slot]];
-      const seen = new Set();
-      for (let rot = 0; rot < v.rotations; rot++) {
-        const turned = rotate(tile.mask, rot, v);
-        if (seen.has(turned)) continue;
-        seen.add(turned);
-        for (const cell of cells) {
-          let gain = 1 + tile.crowns;
-          for (const hit of captures(state.board, cell, maskOn(v, turned, cell), player, v, state.chain, state.relay)) gain += 2 * (1 + state.board[hit].crowns);
-          if (gain > best) { second = best; best = gain; } else if (gain > second) second = gain;
-        }
-      }
-    }
-  }
-  return { best, second, cells: cells.length };
-}
-
-/** A position in eighteen numbers, from `player`'s side: the points, what is at risk, the room, what is left. */
-export function glance(state, player) {
-  const { v } = state;
-  const totals = score(state);
-  const me = totals[player];
-  const them = totals[1 - player];
-  const left = state.pyramid.reduce((n, t) => n + (t !== null), 0);
-  const mine = reach(state, player);
-  const theirs = reach(state, 1 - player);
-  const open = availableSlots(state);
-  let diamondsOpen = 0;
-  let arrowsOpen = 0;
-  for (const slot of open) {
-    const tile = v.tiles[state.pyramid[slot]];
-    diamondsOpen += tile.crowns;
-    arrowsOpen += tile.mask.toString(2).replaceAll('0', '').length;
-  }
-  const empty = state.board.reduce((n, t) => n + (t === null), 0);
-  const toMove = state.turn === player ? 1 : -1;
-  return [
-    (me.tiles - them.tiles) / 6, (me.crowns - them.crowns) / 4, (me.total - them.total) / 8,
-    exposure(state, player) / 6, exposure(state, 1 - player) / 6,
-    mine.cells / 8, theirs.cells / 8, mine.cells === 0 ? 1 : 0, theirs.cells === 0 ? 1 : 0,
-    mine.best / 8, mine.second / 8, theirs.best / 8, theirs.second / 8,
-    left / v.tiles.length, toMove * (left % 2 ? 1 : -1), open.length / 6, diamondsOpen / 4 - arrowsOpen / 12, (empty - left) / 6,
-  ];
-}
-
-/**
- * A view of a position learned from games the search played against itself (scripts/study/train.mjs): a small
- * network turns the eighteen numbers into the lead `player` can expect at the end, in points.
- */
-export function learnedView(net) {
-  return (state, player) => {
-    let values = glance(state, player);
-    net.layers.forEach((layer, l) => {
-      const out = new Array(layer.outs);
-      for (let o = 0; o < layer.outs; o++) {
-        let sum = layer.b[o];
-        for (let i = 0; i < layer.ins; i++) sum += layer.w[o * layer.ins + i] * values[i];
-        out[o] = l + 1 < net.layers.length ? Math.tanh(sum) : sum;
-      }
-      values = out;
-    });
-    return 8 * values[0];
-  };
-}
-const learned = learnedView(WEIGHTS);
-
 function settled(state, player) {
   const totals = score(state);
   return totals[player].total - totals[1 - player].total + (winner(state) === player ? WON : -WON);
-}
-
-/** Moves with the most points right now first: the tile, its diamonds, and every flipped tile twice. */
-export function promising(state) {
-  const { v } = state;
-  const moves = legalMoves(state).map((move) => {
-    if (move.cell < 0) return { move, points: 0 };
-    const tile = v.tiles[state.pyramid[move.slot]];
-    const lies = maskOn(v, rotate(tile.mask, move.rot, v), move.cell);
-    let points = 1 + tile.crowns;
-    for (const hit of captures(state.board, move.cell, lies, state.turn, v, state.chain, state.relay)) points += 2 * (1 + state.board[hit].crowns);
-    return { move, points };
-  });
-  moves.sort((a, b) => b.points - a.points);
-  return moves.map((m) => m.move);
 }
 
 const OUT_OF_TIME = Symbol('out of time');
@@ -302,44 +200,4 @@ export function solve(state, ms = 4000) {
     if (error !== OUT_OF_TIME) throw error;
     return null;
   }
-}
-
-// The learned view was trained on the square board only; the other boards keep the hand-written one.
-export const expertMove = (state, ms = EXPERT_MS, rng = Math.random) => searchMove(state, { ms, judge: state.v.id === 'square' ? learned : judge }, rng);
-
-/**
- * Looks deeper round after round until the time (`ms`) or the count of judged positions (`nodes`) runs out.
- * `judge(state, player)` values a position that is not over; the hand-written one is the default.
- */
-export function searchMove(state, { ms, nodes = Infinity, judge: view = judge, step = 2, width: wide = EXPERT.width, exact = EXPERT.exact, table = true, report = null } = {}, rng = Math.random) {
-  const limit = { deadline: ms ? performance.now() + ms : 0, nodes, count: 0, judge: view, table: table ? new Map() : null };
-  const left = state.pyramid.reduce((n, t) => n + (t !== null), 0);
-  let order = promising(state);
-  let choice = order[0];
-  // Deeper each round, best move of the last round first; the round that runs out of time is thrown away.
-  // Rounds go two moves deeper at a time, so each one stops after the opponent's reply: stopping after one's own
-  // move makes every attack look free.
-  for (let depth = 2; depth <= left; depth = Math.min(left, depth + step) + (depth === left ? 1 : 0)) {
-    // Near the end every move is followed, so the last rounds play the game out exactly.
-    const width = left <= exact ? 0 : wide;
-    const values = new Map();
-    let best = [];
-    let bestValue = -Infinity;
-    try {
-      for (const move of order) {
-        // A window just below the best so far: equal moves are still found, worse ones are cut early.
-        const value = -look(applyMove(state, move), depth - 1, -Infinity, -(bestValue - 0.001), width, limit);
-        values.set(move, value);
-        if (value > bestValue) { bestValue = value; best = [move]; } else if (value === bestValue) best.push(move);
-      }
-    } catch (error) {
-      if (error !== OUT_OF_TIME) throw error;
-      break;
-    }
-    choice = best[Math.floor(rng() * best.length)];
-    if (report) Object.assign(report, { depth, value: bestValue, judged: limit.count });
-    order = [...order].sort((a, b) => values.get(b) - values.get(a));
-    if (Math.abs(bestValue) >= WON / 2 && depth >= left) break;
-  }
-  return choice;
 }

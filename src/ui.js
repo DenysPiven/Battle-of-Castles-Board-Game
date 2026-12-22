@@ -1,7 +1,7 @@
 import {
   VARIANTS, applyMove, availableSlots, captures, isOver, legalCells, legalMoves, maskOn, newGame, rotate, score, winner,
 } from './engine.js';
-import { judge, levelMove, playout } from './bot.js';
+import { judge, plainMove, playout } from './bot.js';
 import { ahead, recall, think, unthink } from './ponder.js';
 import { hostRoom, joinRoom, newRoomId } from './online.js';
 import { language, setLanguage, t, translateStatic } from './i18n.js';
@@ -582,7 +582,7 @@ function scheduleBot() {
     render();
     scheduleBot();
   };
-  const here = () => { botTimer = setTimeout(() => play(levelMove(game, level)), BOT_DELAY_MS); };
+  const here = () => { botTimer = setTimeout(() => play(plainMove(game)), BOT_DELAY_MS); };
   if (!THINKERS.has(level) || VARIANTS[variant.id] !== variant) { here(); return; }
   // The bot thinks in a worker; a position it thought through ahead of time it answers at once. Either way the
   // move comes no sooner than a short pause after the player's.
