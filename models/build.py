@@ -165,7 +165,7 @@ FIT = {
 DESIGN_SIDE = 212.0
 
 # Plastic colours: name -> colour written to the 3MF files.
-COLOURS = {'blue': '#2C6FD8', 'yellow': '#E3B23A', 'light': '#EFE8D6', 'dark': '#15191D', 'box': '#2A3038', 'hint': '#7C8791'}
+COLOURS = {'blue': '#2C6FD8', 'yellow': '#E3B23A', 'light': '#EFE8D6', 'box': '#2A3038'}
 
 CASTLE = [(30, 72), (30, 34), (38, 34), (38, 42), (46, 42), (46, 34), (54, 34), (54, 42), (62, 42), (62, 34), (70, 34), (70, 72)]
 

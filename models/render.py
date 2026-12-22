@@ -7,7 +7,7 @@ import bpy
 from mathutils import Vector
 
 OUT = Path(__file__).resolve().parent / 'out'
-COLOURS = {'box': (0.035, 0.04, 0.05), 'blue': (0.025, 0.16, 0.69), 'yellow': (0.77, 0.45, 0.04), 'light': (0.85, 0.80, 0.66), 'dark': (0.008, 0.01, 0.012), 'hint': (0.16, 0.19, 0.22)}
+COLOURS = {'box': (0.035, 0.04, 0.05), 'blue': (0.025, 0.16, 0.69), 'yellow': (0.77, 0.45, 0.04), 'light': (0.85, 0.80, 0.66)}
 
 
 def load(path):
