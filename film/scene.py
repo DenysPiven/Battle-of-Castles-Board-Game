@@ -360,12 +360,12 @@ f0, f1 = T['pyramid']
 for round_ in range(2):
     spots = [where[tid] for tid in order]
     rng.shuffle(spots)
-    start = f0 + sec(0.3) + round_ * sec(1.6)
+    start = f0 + sec(0.2) + round_ * sec(1.1)
     for n, tid in enumerate(order):
         if rng.random() < 0.5:
             blue_up[tid] = not blue_up[tid]
         where[tid] = spots[n]
-        to(tiles[tid], start + n % 4, start + sec(1.3), loc=where[tid], rot=face(blue_up[tid], rng.uniform(-40, 40)), arc=14 + 5 * (n % 4))
+        to(tiles[tid], start + n % 4, start + sec(1.0), loc=where[tid], rot=face(blue_up[tid], rng.uniform(-40, 40)), arc=14 + 5 * (n % 4))
 
 ROWS = [2, 3, 4, 5, 6]
 TILT = math.asin(4 / 17)
@@ -378,13 +378,13 @@ for r, count in enumerate(ROWS):
         slot_pose.append((Vector((x, y, z)), 0.0 if r == 0 else TILT))
 in_slot = {}
 for slot, tid in enumerate(game['deal']):
-    start = f0 + sec(3.6) + slot * 8
+    start = f0 + sec(2.4) + slot * 6
     loc, tilt = slot_pose[slot]
     blue_up[tid] = rng.random() < 0.5
     turn = 90 * rng.randrange(4)
     to(tiles[tid], start, start + sec(0.9), loc=loc, rot=face(blue_up[tid], turn, tilt), arc=28)
     in_slot[slot] = tid
-shot('wide', f0 + sec(3.0))
+shot('wide', f0 + sec(2.2))
 shot('pyramid', f1 - sec(0.5))
 
 # The game itself.
@@ -479,8 +479,9 @@ play(6, f0 + sec(1.0), f0 + sec(4.6))
 shot('board', f1 - sec(1.5))
 shot('wide', f1)
 
-spread('think', [7, 8, 9], pause=0.2, tail=0.3)
-spread('fast', list(range(10, 20)), pause=0.1, tail=0.6)
+# The rest of the game runs through both lines at one pace.
+T['rest'] = (T['think'][0], T['fast'][1])
+spread('rest', list(range(7, 20)), pause=0.2, tail=0.5)
 
 # Scoring: each colour's tiles hop in turn, then the sums appear where the pyramid was.
 f0, f1 = T['score']
@@ -505,10 +506,10 @@ shot('score', f1)
 f0, f1 = T['pack']
 shot('wide', f0 + sec(1.0))
 for n, (tid, obj) in enumerate(tiles.items()):
-    start = f0 + sec(0.5) + n * 3
+    start = f0 + sec(0.3) + n * 2
     to(obj, start, start + sec(1.3), loc=SPOTS[HOME[tid]], rot=face(blue_up[tid], 0), arc=38 + 4 * (n % 5))
-to(lid, f0 + sec(4.0), f0 + sec(6.0), loc=(0, 0, 22), rot=LID_ON[1], arc=75)
-to(lid, f0 + sec(6.0), f0 + sec(6.8), loc=LID_ON[0])
+to(lid, f0 + sec(2.6), f0 + sec(4.3), loc=(0, 0, 22), rot=LID_ON[1], arc=75)
+to(lid, f0 + sec(4.3), f0 + sec(4.8), loc=LID_ON[0])
 shot('box2', f1 - 1)
 
 # The site: a picture of it, far from the table, and its address.
