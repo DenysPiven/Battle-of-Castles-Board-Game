@@ -336,7 +336,9 @@ button, select, a { touch-action: manipulation; }
     --mini: 44px;
   }
   .tabs, .lang { position: absolute; }
-  .tabs { left: max(12px, env(safe-area-inset-left)); transform: none; }
+  /* The tabs show only in developer mode; there they take a row of their own under the logo. */
+  .tabs { top: calc(max(12px, env(safe-area-inset-top)) + 50px); }
+  body.dev .table { padding-top: calc(max(12px, env(safe-area-inset-top)) + 102px); }
   .tabs button { min-width: 0; padding: 0 14px; min-height: 40px; }
   .lang button { min-height: 40px; }
 
@@ -349,7 +351,10 @@ button, select, a { touch-action: manipulation; }
       max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
   .side { display: contents; }
-  .logo, .brand { display: none; }
+  .brand { display: none; }
+  /* A small logo in the corner: ten taps on it switch developer mode on a phone as well. */
+  .logo { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 10; width: 40px; height: 40px; filter: none; }
+  body.dev .logo { outline-offset: 2px; border-radius: 10px; }
   .scores { order: 1; width: 100%; flex-direction: row; gap: 12px; }
   .score { padding: 2px 0 2px 10px; }
   .score-name { font-size: 15px; }
