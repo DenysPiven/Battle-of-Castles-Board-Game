@@ -160,7 +160,8 @@ function renderBoard() {
   const target = aim();
   const showPreview = tile && legal.includes(target);
   const previewMask = showPreview ? maskOn(variant, rotate(tile.mask, rot, variant), target) : 0;
-  const threatened = showPreview ? captures(game.board, target, previewMask, game.turn, variant, chain, relay) : [];
+  const trail = [];
+  const threatened = showPreview ? captures(game.board, target, previewMask, game.turn, variant, chain, relay, null, null, trail) : [];
   // Enemy arrows that point back at the tile being tried: each one keeps its tile from flipping.
   const shields = new Map();
   if (showPreview) {
@@ -207,6 +208,34 @@ function renderBoard() {
     // Tiles flipped by one move turn over one after another, in the order the arrows reached them.
     el.style.setProperty('--flip-delay', `${Math.max(0, game.last?.flipped.indexOf(cell) ?? 0) * 110 + 160}ms`);
   });
+  drawTrail(chain || relay ? trail : []);
+}
+
+/**
+ * With chain reaction or relay on, one tile can set off a whole tree of attacks. It is drawn over the board as thin
+ * lines through the centres of the tiles: from the tile being tried to what it hits, and on from there.
+ */
+function drawTrail(trail) {
+  const svg = $('trail');
+  const frame = svg.getBoundingClientRect();
+  const centre = (cell) => {
+    const box = boardEl.children[cell].getBoundingClientRect();
+    return [box.left + box.width / 2 - frame.left, box.top + box.height / 2 - frame.top];
+  };
+  const fixed = (n) => n.toFixed(1);
+  let html = '';
+  const ends = new Set();
+  for (const [from, to, kind] of trail) {
+    const [x1, y1] = centre(from);
+    const [x2, y2] = centre(to);
+    html += `<line class="${kind}" x1="${fixed(x1)}" y1="${fixed(y1)}" x2="${fixed(x2)}" y2="${fixed(y2)}"/>`;
+    ends.add(from).add(to);
+  }
+  for (const cell of ends) {
+    const [x, y] = centre(cell);
+    html += `<circle cx="${fixed(x)}" cy="${fixed(y)}" r="${cell === trail[0][0] ? 5 : 3.5}"/>`;
+  }
+  if (svg.dataset.key !== html) { svg.innerHTML = html; svg.dataset.key = html; }
 }
 
 // The pyramid shows the colour of whoever takes from it: one's own side against the bot or online,

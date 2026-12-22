@@ -318,8 +318,9 @@ export function legalCells(state, player = state.turn) {
  * Cells that flip when `player` places a tile with `m` on `cell`, in the order they flip.
  * With `chain`, every flipped tile attacks in turn with its own arrows, as printed.
  * With `relay`, an arrow pointing at a tile of the player's own colour makes that tile attack too.
+ * `trail`, if given, is filled with the way the attack went: [from, to, 'flip' | 'relay'] for every arrow that worked.
  */
-export function captures(board, cell, m, player, v = SQUARE, chain = false, relay = false, rules = null, locked = null) {
+export function captures(board, cell, m, player, v = SQUARE, chain = false, relay = false, rules = null, locked = null, trail = null) {
   const flipped = [];
   const shielded = (at, owner) => v.placeDirs.some((d) => { const t = board[v.neighbours[at][d]]; return t?.castle && t.owner === owner; });
   const relayed = new Set([cell]);
@@ -336,12 +337,14 @@ export function captures(board, cell, m, player, v = SQUARE, chain = false, rela
         if (relay && !relayed.has(target)) {
           relayed.add(target);
           queue.push([target, tile.mask]);
+          trail?.push([from, target, 'relay']);
         }
         continue;
       }
       const answers = tile.mask & (1 << ((d + v.dirCount / 2) % v.dirCount));
       if (answers && !rules?.noAnswer) continue;
       flipped.push(target);
+      trail?.push([from, target, 'flip']);
       if (chain) queue.push([target, tile.mask]);
     }
   }

@@ -486,6 +486,12 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
 @media (max-width: 600px) { .hint { min-height: 4.3em; } }
 @media (max-width: 600px) { .hand { display: none; } }
 
+/* The tree of attacks set off by the tile being tried, when chain reaction or relay is on */
+.trail { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.trail line { stroke: #ff3b30; stroke-width: 2.5; stroke-linecap: round; }
+.trail line.relay { stroke-dasharray: 2 6; }
+.trail circle { fill: #ff3b30; stroke: #fff; stroke-width: 1.5; }
+
 /* End-of-game banner over the board */
 .board-wrap { position: relative; }
 .result {
