@@ -54,6 +54,8 @@ Printable A5 rulebook, 8 pages: [English](rulebook/Battle-of-Castles-Rulebook-en
 
 One-page sell sheet for publishers: [English](sellsheet/Battle-of-Castles-Sell-Sheet-en.pdf), [Ukrainian](sellsheet/Battle-of-Castles-Sell-Sheet-uk.pdf). Source is `sellsheet/`; its pictures are rendered from the 3D model by `film/scene.py`. Rebuild with `scripts/build-sellsheet.sh` while the local server is running.
 
+Files to 3D-print the game, in English and in Ukrainian: [print kit](https://github.com/DenysPiven/Battle-of-Castles-Board-Game/releases/tag/print-kit-2026-12-22). The models are built by `models/`.
+
 Gameplay film, two minutes, narrated in Ukrainian: [watch or download](https://github.com/DenysPiven/Battle-of-Castles-Board-Game/releases/tag/film-2026-12-22). `film/` holds its source: a recorded bot game, the narration with timings and the Blender scene that animates them.
 
 ## Documents
