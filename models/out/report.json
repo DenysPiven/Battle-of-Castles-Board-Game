@@ -44,10 +44,10 @@
       }
     },
     "colour_volumes_cm3": {
-      "azure": 26.86,
+      "blue": 26.86,
       "box": 0.52,
       "light": 0.52,
-      "or": 26.86
+      "yellow": 26.86
     }
   },
   "hex": {
@@ -95,10 +95,10 @@
       }
     },
     "colour_volumes_cm3": {
-      "azure": 16.97,
+      "blue": 16.97,
       "box": 0.35,
       "light": 0.35,
-      "or": 16.97
+      "yellow": 16.97
     }
   },
   "tri": {
@@ -146,10 +146,10 @@
       }
     },
     "colour_volumes_cm3": {
-      "azure": 16.62,
+      "blue": 16.62,
       "box": 0.32,
       "light": 0.32,
-      "or": 16.62
+      "yellow": 16.62
     }
   }
 }

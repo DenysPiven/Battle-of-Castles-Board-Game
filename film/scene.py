@@ -45,7 +45,7 @@ edit = bpy.context.preferences.edit
 edit.keyframe_new_interpolation_type = 'BEZIER'
 edit.keyframe_new_handle_type = 'AUTO_CLAMPED'
 
-COLOURS = {'box': (0.035, 0.04, 0.05), 'azure': (0.025, 0.16, 0.69), 'or': (0.77, 0.45, 0.04), 'light': (0.85, 0.80, 0.66)}
+COLOURS = {'box': (0.035, 0.04, 0.05), 'blue': (0.025, 0.16, 0.69), 'yellow': (0.77, 0.45, 0.04), 'light': (0.85, 0.80, 0.66)}
 materials = {}
 
 
@@ -461,7 +461,7 @@ g0, g1 = T['place']
 shot('wide', g0 + sec(1.5))
 home = SPOTS[game['castles'][0]]
 for cell in (17, 21, 23):
-    ring(SPOTS[cell] - Vector((0, 0, 2)), (0, 0, 0), g0 + sec(2.5), g0 + sec(7.2), material('azure glow', (0.2, 0.5, 1.0), glow=5), lift=2.2)
+    ring(SPOTS[cell] - Vector((0, 0, 2)), (0, 0, 0), g0 + sec(2.5), g0 + sec(7.2), material('blue glow', (0.2, 0.5, 1.0), glow=5), lift=2.2)
 play(0, f1 - sec(1.4), g1 - sec(2.2), hover=g0 + sec(2.4))
 shot('wide', g1)
 

@@ -131,7 +131,7 @@ CAPTIONS = {
 FIT = {
     'box_side': 150.0,       # square tray for every variant
     'box_corner': 3.0,
-    'tile_thickness': 4.0,   # lower half azure, upper half or
+    'tile_thickness': 4.0,   # lower half blue, upper half yellow
     'inlay': 0.6,            # depth of the coloured arrows, diamonds and lettering
     'pocket_clearance': 0.2, # gap around a tile in its pocket, per side
     'pocket_depth': 1.6,     # tiles stand proud of the tray by thickness - depth
@@ -165,7 +165,7 @@ FIT = {
 DESIGN_SIDE = 212.0
 
 # Plastic colours: name -> colour written to the 3MF files.
-COLOURS = {'azure': '#2C6FD8', 'or': '#E3B23A', 'light': '#EFE8D6', 'dark': '#15191D', 'box': '#2A3038', 'hint': '#7C8791'}
+COLOURS = {'blue': '#2C6FD8', 'yellow': '#E3B23A', 'light': '#EFE8D6', 'dark': '#15191D', 'box': '#2A3038', 'hint': '#7C8791'}
 
 CASTLE = [(30, 72), (30, 34), (38, 34), (38, 42), (46, 42), (46, 34), (54, 34), (54, 42), (62, 42), (62, 34), (70, 34), (70, 72)]
 
@@ -365,12 +365,12 @@ def row(arts, gap):
 
 
 def mini(shape, k, mask, colour, turn=0, castle=False):
-    """A small tile for a diagram. Marks are light on azure; on or they are left in the lid's own colour."""
+    """A small tile for a diagram. Marks are light on blue; on yellow they are left in the lid's own colour."""
     outline = affinity.scale(affinity.rotate(shape.outline, turn, origin=(0, 0)), k, k, origin=(0, 0))
     drawn = mask or castle
-    marks = affinity.scale(shape.marks(mask, 0, castle, turned=colour == 'or'), k, k, origin=(0, 0)) if drawn else Polygon()
+    marks = affinity.scale(shape.marks(mask, 0, castle, turned=colour == 'yellow'), k, k, origin=(0, 0)) if drawn else Polygon()
     art = {colour: outline.difference(marks)}
-    if colour == 'azure' and drawn:
+    if colour == 'blue' and drawn:
         art['light'] = marks
     return art
 
@@ -407,15 +407,15 @@ def diagrams(shape, rows, language):
     dx, dy = reach * k * math.cos(math.radians(angle)), reach * k * math.sin(math.radians(angle))
 
     def pair(target_mask, target_colour):
-        attacker = mini(shape, k, 1 << aim, 'azure')
+        attacker = mini(shape, k, 1 << aim, 'blue')
         target = shift(mini(shape, k, 1 << target_mask, target_colour, turn), dx, dy)
         return combine([attacker, target])
 
     pointer = {'light': Polygon([(0, 1.2), (6, 1.2), (6, 3.2), (10, 0), (6, -3.2), (6, -1.2), (0, -1.2)])}
-    before, after = pair(idle, 'or'), pair(idle, 'azure')
+    before, after = pair(idle, 'yellow'), pair(idle, 'blue')
     x0, y0, x1, y1 = extent(before)
     flips = combine([before, shift(pointer, x1 + 3, (y0 + y1) / 2), shift(after, x1 - x0 + 16, 0)])
-    return row([pyramid, captioned(flips, words['flips']), captioned(pair(back, 'or'), words['safe'])], 14)
+    return row([pyramid, captioned(flips, words['flips']), captioned(pair(back, 'yellow'), words['safe'])], 14)
 
 
 def position_picture(shape, board, position, width):
@@ -426,7 +426,7 @@ def position_picture(shape, board, position, width):
     arts = []
     for (x, y, turn, _), tile in zip(spots, position):
         if tile:
-            art = mini(shape, k, tile['mask'], 'azure' if tile['owner'] == 0 else 'or', turn, tile['castle'])
+            art = mini(shape, k, tile['mask'], 'blue' if tile['owner'] == 0 else 'yellow', turn, tile['castle'])
         else:
             outline = affinity.scale(affinity.rotate(shape.outline, turn, origin=(0, 0)), k, k, origin=(0, 0))
             art = {'light': outline.difference(outline.buffer(-0.8))}
@@ -493,11 +493,11 @@ def join(solids):
 
 
 def piece(shape, mask, crowns, castle=False):
-    """One piece as plastic colours, lying as printed: azure half down, or half up.
+    """One piece as plastic colours, lying as printed: blue half down, yellow half up.
 
-    Marks are inlaid flush into both faces: light on azure, dark on or. The lower face is
+    Marks are inlaid flush into both faces: light on blue, dark on yellow. The lower face is
     mirrored, so a piece turned over sideways shows the same picture. A castle is two-sided
-    like a tile; on its or face the castle is drawn upside down, because that player sits at
+    like a tile; on its yellow face the castle is drawn upside down, because that player sits at
     the opposite edge.
     """
     t, depth = FIT['tile_thickness'], FIT['inlay']
@@ -505,8 +505,8 @@ def piece(shape, mask, crowns, castle=False):
     lower = extrude(mirror_x(shape.marks(mask, crowns, castle=castle)), depth, 0)
     body = extrude(shape.outline, t) - upper - lower
     above, below = body.split_by_plane((0, 0, 1), t / 2)
-    # Marks on the or face are printed in the box plastic, so the whole set needs four spools: box, light, azure, or.
-    return {'azure': below, 'or': above, 'light': lower, 'box': upper}
+    # Marks on the yellow face are printed in the box plastic, so the whole set needs four spools: box, light, blue, yellow.
+    return {'blue': below, 'yellow': above, 'light': lower, 'box': upper}
 
 
 def move(parts, transform):
@@ -706,7 +706,7 @@ def snap_test(tray_solid, lid_parts):
     return (tray_solid ^ band) + (lid_solid ^ band).translate((0, y1 - y0 + 6, 0))
 
 
-def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests, spots, tiles, position):
+def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, turned, tests, spots, tiles, position):
     """Meshes for models/render.py: everything as it comes off the printer, each part lying the way it is printed."""
     # In these pictures the lid lies rules up and upright: turned over like a page, it shows its title upright too.
     shift = FIT['box_side'] + 16
@@ -728,7 +728,7 @@ def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests, sp
         if not tile:
             continue
         parts = piece(shape, tile['mask'], 0 if tile['castle'] else crowns[bin(tile['mask']).count('1')], castle=tile['castle'])
-        if tile['owner'] == 0:  # azure side up: turned over sideways
+        if tile['owner'] == 0:  # blue side up: turned over sideways
             parts = move(parts, lambda s: s.rotate((0, 180, 0)).translate((0, 0, t)))
         glance.append(move(parts, lambda s, x=x, y=y, turn=turn: s.rotate((0, 0, turn)).translate((x, y, floor))))
     for name, solid in merge(glance).items():
@@ -739,7 +739,7 @@ def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, tests, sp
                        move(pieces, lambda s: plate_at(s).translate((0, -shift, 0)))],
              'sideb': [move(tray_parts, lambda s: s.rotate((0, 180, 0)).translate((0, 0, tray_height))),
                        move(lid_parts, lambda s: s.rotate((180, 0, 0)).translate((shift, 0, lid_height()))),
-                       move(pieces, lambda s: plate_at(s).rotate((0, 180, 0)).translate((0, -shift, t)))]}
+                       move(turned, lambda s: plate_at(s).translate((0, -shift, 0)))]}   # each piece turned over in its own place
     for side, group in sides.items():
         for name, solid in merge(group).items():
             write_stl(folder.parent / f'{variant}-{side}' / f'{name}.stl', solid)
@@ -809,7 +809,7 @@ def lid(shape, rows, language='en'):
         affinity.translate(text(LID_TEXT['author'], 7.5), 0, -38),
         affinity.translate(text(LID_TEXT['details'], 4.6, weight='normal'), 0, -84),
     ])
-    art = scaled({'azure': left, 'or': right, 'light': letters})
+    art = scaled({'blue': left, 'yellow': right, 'light': letters})
     parts = {name: extrude(mirror_y(geom), f['inlay'], 0) for name, geom in art.items()}
     # The reminder is on the inner face, which is printed facing up, so it is not mirrored. It is turned half a
     # turn against the outer face: the lid is opened like the cover of a book, and then the rules read upright.
@@ -820,8 +820,10 @@ def lid(shape, rows, language='en'):
     return parts
 
 
-def plate(variant, shape, tiles):
-    """Every piece of a variant laid out for one print job, as plastic colours."""
+def plate(variant, shape, tiles, flipped=False):
+    """Every piece of a variant laid out for one print job, as plastic colours.
+
+    With flipped, each piece is turned over where it lies, as a hand would turn it, for the picture of the bed side."""
     gap = FIT['plate_gap']
     pieces = [piece(shape, 0, 0, castle=True), piece(shape, 0, 0, castle=True)]
     pieces += [piece(shape, t['mask'], t['crowns']) for t in tiles]
@@ -831,6 +833,8 @@ def plate(variant, shape, tiles):
     placed = []
     for i, parts in enumerate(pieces):
         col, row = i % per_row, i // per_row
+        if flipped:
+            parts = move(parts, lambda s: s.rotate((0, 180, 0)).translate((0, 0, FIT['tile_thickness'])))
         if variant == 'tri' and col % 2:
             parts = move(parts, lambda s: s.rotate((0, 0, 180)).translate((0, shape.inradius, 0)))
         placed.append(move(parts, lambda s, col=col, row=row: s.translate((col * dx, -row * dy, 0))))
@@ -922,7 +926,7 @@ def main():
         write_stl(folder / 'fit-test.stl', strip)
         snap = snap_test(tray_solid, lid_parts)
         write_stl(folder / 'snap-test.stl', snap)
-        print_parts(OUT / '_preview' / f'{variant}-print', shape, variant, tray_parts, lid_parts, pieces, snap + strip.translate((0, -45, 0)), spots, tiles, finished[variant])
+        print_parts(OUT / '_preview' / f'{variant}-print', shape, variant, tray_parts, lid_parts, pieces, plate(variant, shape, tiles, flipped=True), snap + strip.translate((0, -45, 0)), spots, tiles, finished[variant])
         write_3mf(folder / 'pieces.3mf', pieces)
         write_3mf(folder / 'lid.3mf', lid_parts)
         write_3mf(folder / 'lid-uk.3mf', lid(shape, board['pyramidRows'], 'uk'))

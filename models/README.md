@@ -20,13 +20,13 @@ One square box per board (squares, hexes, triangles) in `out/<board>/`. The tray
 
 | Part name | Used for |
 |---|---|
-| `azure`, `or` | The two halves of every tile and castle (split at 2.0 mm), the two halves of the lid logo |
-| `light` | Arrows, diamonds and castle on azure faces; lid lettering, the rules inside the lid, the text under the tray |
-| `box` | Lid shell and tray; arrows, diamonds and castle on or faces |
+| `blue`, `yellow` | The two halves of every tile and castle (split at 2.0 mm), the two halves of the lid logo |
+| `light` | Arrows, diamonds and castle on blue faces; lid lettering, the rules inside the lid, the text under the tray |
+| `box` | Lid shell and tray; arrows, diamonds and castle on yellow faces |
 
 The whole set prints from four spools: every `.3mf` has the same four parts, so a four-slot multi-colour unit is loaded once for all three prints.
 
-Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-colour printer. On a single-nozzle printer print `pieces-azure.stl` and `pieces-or.stl` loaded together as one job with a filament change at 2.0 mm: the marks stay as 0.6 mm recesses to fill with paint.
+Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-colour printer. On a single-nozzle printer print `pieces-blue.stl` and `pieces-yellow.stl` loaded together as one job with a filament change at 2.0 mm: the marks stay as 0.6 mm recesses to fill with paint.
 
 ## Design
 
