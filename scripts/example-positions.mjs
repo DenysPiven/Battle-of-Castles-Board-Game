@@ -25,7 +25,7 @@ for (const [id, variant] of Object.entries(VARIANTS)) {
     for (let i = 0; i < turns && !isOver(state); i++) state = applyMove(state, chooseMove(state, 1, rng));
     const count = (owner) => state.board.filter((tile) => tile?.owner === owner).length;
     if (Math.abs(count(0) - count(1)) > 2 || count(0) + count(1) < turns + 2) continue;
-    out[id] = state.board.map((tile) => tile && { owner: tile.owner, mask: tile.mask, castle: tile.castle });
+    out[id] = state.board.map((tile) => tile && { owner: tile.owner, mask: tile.mask, crowns: tile.crowns, castle: tile.castle });
   }
 }
 console.log(JSON.stringify(out));

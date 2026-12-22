@@ -356,11 +356,11 @@ def row(arts, gap):
     return shift(whole, -(x0 + x1) / 2, -y1)
 
 
-def mini(shape, k, mask, colour, turn=0, castle=False):
+def mini(shape, k, mask, colour, turn=0, castle=False, crowns=0):
     """A small tile for a diagram. Marks are light on blue; on yellow they are left in the lid's own colour."""
     outline = affinity.scale(affinity.rotate(shape.outline, turn, origin=(0, 0)), k, k, origin=(0, 0))
-    drawn = mask or castle
-    marks = affinity.scale(shape.marks(mask, 0, castle, turned=colour == 'yellow'), k, k, origin=(0, 0)) if drawn else Polygon()
+    drawn = mask or castle or crowns
+    marks = affinity.scale(shape.marks(mask, crowns, castle, turned=colour == 'yellow'), k, k, origin=(0, 0)) if drawn else Polygon()
     art = {colour: outline.difference(marks)}
     if colour == 'blue' and drawn:
         art['light'] = marks
@@ -416,7 +416,7 @@ def position_picture(shape, board, position, width):
     arts = []
     for (x, y, turn, _), tile in zip(spots, position):
         if tile:
-            art = mini(shape, k, tile['mask'], 'blue' if tile['owner'] == 0 else 'yellow', turn, tile['castle'])
+            art = mini(shape, k, tile['mask'], 'blue' if tile['owner'] == 0 else 'yellow', turn, tile['castle'], tile['crowns'])
         else:
             outline = affinity.scale(affinity.rotate(shape.outline, turn, origin=(0, 0)), k, k, origin=(0, 0))
             art = {'light': outline.difference(outline.buffer(-0.8))}
