@@ -71,4 +71,4 @@ The triangle and rhombus boards are hidden. Their code stays; add `?triangles` o
 
 The chain reaction and relay rules are hidden as well: they flip too many tiles per game. Add `?reactions` to the address to show their switches.
 
-`docs/bots/` keeps how the bots do against each other on squares: for every pair, the share of games won by the one moving first (`cells.jsonl`, 500 games a pair) and the same as pictures. `scripts/study/matrix.mjs` plays one pair.
+`docs/bots/` keeps how the bots do against each other on squares, as the share of games won by the one moving first (a level score is a win for the second player). `Bot-Matrix-Site.png` is the four bots of the site on 100 games a pair; `Bot-Matrix-All.png` adds the bots with a style of play, on 500 games a pair and 100 where Expert plays. `scripts/study/matrix.mjs` plays one pair and `scripts/study/draw-matrix.py` draws both pictures from the counts kept beside them.
