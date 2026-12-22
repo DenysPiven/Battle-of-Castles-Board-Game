@@ -349,36 +349,45 @@ def play(ply, lift, land, hover=None):
     blue = move['player'] == 0
     turn = -90 * move['rot']
     above = state[obj.name]['loc'] + Vector((0, 0, 34))
-    to(obj, lift, lift + 16, loc=above, rot=face(blue_up[tid], math.degrees(state[obj.name]['rot'][2])))
-    rest = lift + 16
-    if hover:
-        key(obj, hover - 24)
-        rest = hover
-        to(obj, hover - 24, hover, rot=face(blue, turn))   # turned over to one's own colour, in the air
-    else:
-        to(obj, rest, rest + 14, rot=face(blue, turn))
-        rest += 14
-    blue_up[tid] = blue
     target = SPOTS[move['cell']]
-    to(obj, rest, land - 10, loc=target + Vector((0, 0, 30)), arc=12)
-    to(obj, land - 10, land, loc=target)
+    quick = land - lift < 40   # too short for separate steps: rise, then turn over on the way, then set down
+    if quick:
+        up, down = lift + round((land - lift) * 0.25), land - round((land - lift) * 0.25)
+        to(obj, lift, up, loc=above)
+        to(obj, up, down, loc=target + Vector((0, 0, 30)), rot=face(blue, turn))
+        to(obj, down, land, loc=target)
+    else:
+        to(obj, lift, lift + 16, loc=above, rot=face(blue_up[tid], math.degrees(state[obj.name]['rot'][2])))
+        rest = lift + 16
+        if hover:
+            key(obj, hover - 24)
+            rest = hover
+            to(obj, hover - 24, hover, rot=face(blue, turn))   # turned over to one's own colour, in the air
+        else:
+            to(obj, rest, rest + 14, rot=face(blue, turn))
+            rest += 14
+        to(obj, rest, land - 10, loc=target + Vector((0, 0, 30)), arc=12)
+        to(obj, land - 10, land, loc=target)
+    blue_up[tid] = blue
     on_cell[move['cell']] = obj
     owner_of[move['cell']] = move['player']
+    glow = 17 if quick else 40
     for hit in move['flipped'] + move['answered']:
-        beam(target, SPOTS[hit], land + 2, land + 40, RED if hit in move['flipped'] else WHITE)
+        beam(target, SPOTS[hit], land + 2, land + glow, RED if hit in move['flipped'] else WHITE)
     for hit in move['answered']:
-        ring(SPOTS[hit], (0, 0, 0), land + 10, land + 60, WHITE)
+        ring(SPOTS[hit], (0, 0, 0), land + 3, land + (18 if quick else 60), WHITE)
     for n, hit in enumerate(move['flipped']):
         victim = on_cell[hit]
-        start = land + 24 + n * 10
+        start = land + (2 if quick else 24 + n * 10)
+        rise, over, fall = (4, 7, 4) if quick else (9, 12, 8)
         owner_of[hit] = move['player']
         turn_now = math.degrees(state[victim.name]['rot'][2])
-        to(victim, start, start + 9, loc=SPOTS[hit] + Vector((0, 0, 15)))
-        to(victim, start + 9, start + 21, rot=face(blue, turn_now))
-        to(victim, start + 21, start + 29, loc=SPOTS[hit])
+        to(victim, start, start + rise, loc=SPOTS[hit] + Vector((0, 0, 15)))
+        to(victim, start + rise, start + rise + over, rot=face(blue, turn_now))
+        to(victim, start + rise + over, start + rise + over + fall, loc=SPOTS[hit])
     for slot in move['opened']:
         loc, tilt = slot_pose[slot]
-        ring(loc, (tilt, 0, 0), land + 14, land + 75, GOLD)
+        ring(loc, (tilt, 0, 0), land + (3 if quick else 14), land + (19 if quick else 75), GOLD)
     return land
 
 
@@ -387,7 +396,7 @@ def spread(seg, plies, pause=0.0, tail=1.0):
     window = (f1 - f0 - sec(pause) - sec(tail)) / len(plies)
     for n, ply in enumerate(plies):
         lift = round(f0 + sec(pause) + n * window)
-        play(ply, lift, lift + round(min(window * 0.62, 78)))
+        play(ply, lift, lift + round(window * 0.8 if window < 40 else min(window * 0.62, 78)))
 
 
 # "Take any open tile": the open row lights up, the first tile rises.
