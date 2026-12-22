@@ -65,7 +65,7 @@ Gameplay film, two minutes, narrated in Ukrainian: [watch or download](https://g
 
 ## Online play
 
-"Play online with a friend" opens a room and shows a link; the game starts when the friend opens it. The host plays Blue. The two browsers talk directly (WebRTC through the PeerJS library and its public pairing server, loaded only when a room is opened); nothing is stored on a server. See `src/online.js`.
+The game mode is one switch with three choices: Two players (the default, on one device), Bot (then pick its level and whether it moves first or second) and Online. Online opens a room and shows a link; the game starts when the friend opens it. The host plays Blue. The two browsers talk directly (WebRTC through the PeerJS library and its public pairing server, loaded only when a room is opened); nothing is stored on a server. See `src/online.js`.
 
 ## Developer mode
 
