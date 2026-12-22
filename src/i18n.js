@@ -9,7 +9,7 @@ const STRINGS = {
     place: 'Place',
     turn: 'Turn',
     opponent: 'Opponent',
-    modeTwo: 'Two players',
+    modeTwo: '2 players',
     modeBot: 'Bot',
     modeOnline: 'Online',
     botOrder: 'Bot moves',

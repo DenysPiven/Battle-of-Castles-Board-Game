@@ -292,12 +292,12 @@ kbd { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); border-
   flex: 1 1 0;
   min-width: 0;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 4px;
   border: 0;
   background: var(--slate);
   color: var(--muted);
   font: 600 15px 'Onest', sans-serif;
-  letter-spacing: 0.02em;
+  white-space: nowrap;
   cursor: pointer;
 }
 .modes button + button { border-left: 1px solid var(--line); }
@@ -646,6 +646,8 @@ body[data-shape='rhomb'] .hand-tile:empty { border: 0; background: var(--slate);
 @media (min-width: 981px) {
   .board-wrap, .side-pyramid { align-self: start; position: sticky; top: 72px; }
   .board-wrap { min-height: calc(100dvh - 110px); }
+  /* The scores stay at the top too: changing the mode adds or removes rows only below them. */
+  .side-info { align-self: start; }
 }
 
 /* Turning the tile in hand: its arrows swing round from where they were */
