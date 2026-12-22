@@ -287,6 +287,22 @@ function look(state, depth, alpha, beta, width, limit) {
   return best;
 }
 
+/**
+ * Who wins from here if both sides play their best, found by playing every line out to the end.
+ * Null when that takes longer than `ms`: far from the end there are too many lines.
+ */
+export function solve(state, ms = 4000) {
+  if (isOver(state)) return winner(state);
+  const left = state.pyramid.reduce((n, t) => n + (t !== null), 0);
+  const limit = { deadline: performance.now() + ms, nodes: Infinity, count: 0, judge, table: new Map() };
+  try {
+    return look(state, left, -Infinity, Infinity, 0, limit) > 0 ? state.turn : 1 - state.turn;
+  } catch (error) {
+    if (error !== OUT_OF_TIME) throw error;
+    return null;
+  }
+}
+
 // The learned view was trained on the square board only; the other boards keep the hand-written one.
 export const expertMove = (state, ms = EXPERT_MS, rng = Math.random) => searchMove(state, { ms, judge: state.v.id === 'square' ? learned : judge }, rng);
 

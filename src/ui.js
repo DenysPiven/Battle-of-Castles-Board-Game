@@ -10,7 +10,8 @@ import { tileSvg } from './tile.js';
 const playerName = (player) => t(`player${player}`);
 const COLORS = ['var(--azure)', 'var(--or)'];
 const BOT_DELAY_MS = 650;
-const EDGE_PLAYOUTS = 200;
+const EDGE_PLAYOUTS = 400;
+const EDGE_EXACT = 7; // tiles left in the pyramid when the end is played out exactly
 const EDGE_BATCH = 20;
 const EDGE_STEP = 5;
 const RULES_KEY = 'crests-rules';
@@ -265,13 +266,17 @@ function renderPicker() {
 }
 
 // Advantage bar: the share of playouts from this position that Blue wins, refined in small batches.
-let edge = { game: null, wins: 0, played: 0, timer: 0 };
+// Near the end of the game a worker plays every line out, and the bar then shows who wins with best play.
+let edge = { game: null, wins: 0, played: 0, timer: 0, sure: null };
+let edgeWorker = null;
+let edgeJob = 0;
 
 function paintEdge() {
-  // Shown on purpose as a rough hint: even at the start, sharper as the pyramid empties, in steps of five.
+  // Early in the game the playouts say little, so the bar leans less; from the middle on it shows them as they are.
   const raw = edge.played ? (100 * edge.wins) / edge.played : 50;
   const progress = game.pyramid.filter((tile) => tile === null).length / game.pyramid.length;
-  const azure = EDGE_STEP * Math.round((50 + (raw - 50) * progress) / EDGE_STEP);
+  const trust = Math.min(1, 0.3 + 1.4 * progress);
+  const azure = edge.sure !== null ? (edge.sure === 0 ? 100 : 0) : EDGE_STEP * Math.round((50 + (raw - 50) * trust) / EDGE_STEP);
   $('edge').style.setProperty('--azure-share', `${azure}%`);
   $('edge').setAttribute('aria-label', t('edge', { yellow: 100 - azure, blue: azure }));
 }
@@ -284,14 +289,34 @@ function refineEdge() {
   if (edge.played < EDGE_PLAYOUTS) edge.timer = setTimeout(refineEdge, 0);
 }
 
+/** With few tiles left, asks a worker who wins with best play; the bar goes all the way to that side. */
+function solveEdge() {
+  edgeJob += 1;
+  if (edgeWorker) { edgeWorker.terminate(); edgeWorker = null; }
+  const left = game.pyramid.filter((tile) => tile !== null).length;
+  if (left > EDGE_EXACT || typeof Worker === 'undefined' || VARIANTS[variant.id] !== variant) return;
+  const job = edgeJob;
+  const asked = game;
+  try {
+    edgeWorker = new Worker(new URL(`./bot-worker.js${new URL(import.meta.url).search}`, import.meta.url), { type: 'module' });
+  } catch { return; }
+  edgeWorker.onmessage = ({ data }) => {
+    if (data.job !== job || edge.game !== asked || data.winner === null) return;
+    edge.sure = data.winner;
+    paintEdge();
+  };
+  const { v, ...state } = game;
+  edgeWorker.postMessage({ job, solve: true, state, variant: v.id });
+}
+
 function renderEdge() {
   if (edge.game !== game) {
     clearTimeout(edge.timer);
-    edge = { game, wins: 0, played: 0, timer: 0 };
-    if (isOver(game)) edge = { game, wins: winner(game) === 0 ? 1 : 0, played: 1, timer: 0 };
-    else edge.timer = setTimeout(refineEdge, 0);
+    edge = { game, wins: 0, played: 0, timer: 0, sure: isOver(game) ? winner(game) : null };
+    if (!isOver(game)) edge.timer = setTimeout(refineEdge, 0);
+    solveEdge();
   }
-  if (edge.played) paintEdge();
+  if (edge.played || edge.sure !== null) paintEdge();
 }
 
 function renderInfo() {

@@ -4,7 +4,8 @@ const version = self.location.search;
 const loaded = Promise.all([import(`./engine.js${version}`), import(`./bot.js${version}`)]);
 
 self.onmessage = async ({ data }) => {
-  const [{ VARIANTS }, { levelMove }] = await loaded;
+  const [{ VARIANTS }, { levelMove, solve }] = await loaded;
   const state = { ...data.state, v: VARIANTS[data.variant] };
+  if (data.solve) { self.postMessage({ job: data.job, winner: solve(state) }); return; }
   self.postMessage({ job: data.job, move: levelMove(state, data.level) });
 };
