@@ -3,6 +3,7 @@
 // src/bot.js with the hand-written view of a position. Built by scripts/fast/build.sh.
 //
 //   castles selfplay <tiles> <diamonds> <nodes> <ms> <games> <seed>   two searchers play each other
+//   castles duel <tiles> <diamonds> <a> <b> <games> <seed>           a (moving first) against b: easy, medium, hard or a node count
 //   castles move <tiles> <diamonds> <nodes> <ms> <seed>               best move for a position read from stdin
 //   castles replay <tiles> <diamonds>                                 plays scripted games from stdin, for checking
 //
@@ -373,6 +374,44 @@ static Move search_move(const State *s, long nodes, double ms, int *reached) {
   return choice;
 }
 
+// ---------- The simple levels of the site (chooseMove in src/bot.js) ----------
+
+static double plain(const State *s, int player) { return s->left == 0 ? lead(s, player) + (winner(s) == player ? 100 : -100) : lead(s, player); }
+
+/** depth 0 = random, 1 = most points now, 2 = most points after the opponent's best reply. Equal moves at random. */
+static Move choose_move(const State *s, int depth) {
+  static Move moves[MAX_MOVES], best[MAX_MOVES], replies[MAX_MOVES];
+  int n = legal_moves(s, moves), nbest = 0;
+  if (depth == 0) return moves[rnd() % (uint64_t)n];
+  double top = -INFINITY;
+  for (int i = 0; i < n; i++) {
+    State next = *s;
+    apply_move(&next, moves[i]);
+    double value = plain(&next, s->turn);
+    if (depth >= 2 && next.left > 0) {
+      value = INFINITY;
+      int nr = legal_moves(&next, replies);
+      for (int j = 0; j < nr; j++) {
+        State after = next;
+        apply_move(&after, replies[j]);
+        double v = plain(&after, s->turn);
+        if (v < value) value = v;
+      }
+    }
+    if (value > top) { top = value; nbest = 0; best[nbest++] = moves[i]; } else if (value == top) best[nbest++] = moves[i];
+  }
+  return best[rnd() % (uint64_t)nbest];
+}
+
+/** A player by name: easy, medium, hard as on the site, or a number: the search with that many judged positions a move. */
+static Move player_move(const char *who, const State *s) {
+  if (!strcmp(who, "random")) return choose_move(s, 0);
+  if (!strcmp(who, "easy")) return choose_move(s, (double)(rnd() >> 11) / 9007199254740992.0 < 0.4 ? 0 : 1);
+  if (!strcmp(who, "medium")) return choose_move(s, 1);
+  if (!strcmp(who, "hard")) return choose_move(s, 2);
+  return search_move(s, atol(who), 0, NULL);
+}
+
 // ---------- Commands ----------
 
 static void shuffle_deal(int8_t *deal) {
@@ -409,6 +448,27 @@ static int cmd_selfplay(long nodes, double ms, int games, uint64_t seed) {
   }
   printf("{\"games\":%d,\"first\":%ld,\"ties\":%ld,\"diff\":%ld,\"flips\":%ld,\"discards\":%ld,\"leadChanges\":%ld,\"depth\":%.2f,\"sec\":%.2f}\n",
     games, first, ties, diff, flips, discards, lead_changes, moves ? (double)depth_sum / moves : 0, (now_ms() - t0) / 1000);
+  return 0;
+}
+
+/** `a` against `b`, `a` moving first, on deals numbered from `seed`: how often the first player won, and the ties. */
+static int cmd_duel(const char *a, const char *b, int games, uint64_t seed) {
+  long first = 0, ties = 0, diff = 0;
+  double t0 = now_ms();
+  for (int g = 0; g < games; g++) {
+    rng_state = (seed + (uint64_t)g * 7919ULL) * 0x2545F4914F6CDD1DULL + 1442695040888963407ULL;
+    for (int i = 0; i < 8; i++) rnd();
+    int8_t deal[MAX_TILES];
+    shuffle_deal(deal);
+    State s;
+    start_game(&s, deal);
+    while (s.left > 0) apply_move(&s, player_move(s.turn == 0 ? a : b, &s));
+    int d = lead(&s, 0);
+    if (d > 0) first++;
+    if (d == 0) ties++;
+    diff += d;
+  }
+  printf("{\"a\":\"%s\",\"b\":\"%s\",\"from\":%llu,\"games\":%d,\"first\":%ld,\"ties\":%ld,\"diff\":%ld,\"sec\":%.1f}\n", a, b, (unsigned long long)seed, games, first, ties, diff, (now_ms() - t0) / 1000);
   return 0;
 }
 
@@ -535,6 +595,7 @@ int main(int argc, char **argv) {
   arena = malloc(sizeof(Reply[MAX_MOVES]) * MAX_PLY);
   if (!strcmp(argv[1], "replay")) return cmd_replay();
   if (!strcmp(argv[1], "selfplay") && argc >= 8) return cmd_selfplay(atol(argv[4]), atof(argv[5]), atoi(argv[6]), strtoull(argv[7], NULL, 10));
+  if (!strcmp(argv[1], "duel") && argc >= 8) return cmd_duel(argv[4], argv[5], atoi(argv[6]), strtoull(argv[7], NULL, 10));
   if (!strcmp(argv[1], "move") && argc >= 7) return cmd_move(atol(argv[4]), atof(argv[5]), strtoull(argv[6], NULL, 10));
   fprintf(stderr, "bad arguments\n");
   return 2;
