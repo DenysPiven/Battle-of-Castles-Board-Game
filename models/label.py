@@ -1,8 +1,9 @@
-"""Writes the two labelled pictures of the print kit from the plain renders of the printed parts.
+"""Fills the print kit: a complete set of print files per language, and the two labelled pictures of the parts.
 
 Run after models/render.py:  python models/label.py
 The kit is handed to a Ukrainian-speaking printer, so the labels are Ukrainian.
 """
+import shutil
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -19,6 +20,17 @@ LEGEND = [('box', (46, 50, 58), 'темно-сірий', 'корпус підд�
           ('light', (226, 214, 184), 'світлий, кремовий', 'написи, правила, QR-коди, малюнки на синьому'),
           ('blue', (40, 96, 200), 'синій', 'нижня половина фішок, пів логотипа'),
           ('yellow', (214, 160, 48), 'жовтий', 'верхня половина фішок, пів логотипа')]
+
+
+# One folder per language, each with everything to print: the pieces are the same, the tray and the lid differ.
+shutil.rmtree(KIT / 'print-files', ignore_errors=True)
+for folder, suffix in (('english', ''), ('ukrainian', '-uk')):
+    (KIT / 'print-files' / folder).mkdir(parents=True)
+    for part, source in (('tray', f'tray{suffix}'), ('lid', f'lid{suffix}'), ('pieces', 'pieces')):
+        shutil.copy(SOURCE / f'{source}.3mf', KIT / 'print-files' / folder / f'{part}.3mf')
+(KIT / 'optional-tests').mkdir(exist_ok=True)
+for test in ('fit-test.stl', 'snap-test.stl'):
+    shutil.copy(SOURCE / test, KIT / 'optional-tests' / test)
 
 
 def make(source, target, title, sub, captions):
@@ -44,12 +56,12 @@ def make(source, target, title, sub, captions):
 
 
 make('print-side-a.png', '1-as-printed-top-side.png', '1. Як деталі лежать на столі принтера (вид згори)',
-     'Три окремі друки. Цей бік після друку дивиться вгору.',
-     [(230, 122, 'tray.3mf / tray-uk.3mf — піддон', 'комірками вгору; у комірках малюнки-ямки'),
-      (880, 122, 'lid.3mf / lid-uk.3mf — кришка', 'відкритим боком вгору, правила всередині'),
+     'Три окремі друки. Цей бік після друку дивиться вгору. На картинці англійський набір; український такий самий.',
+     [(230, 122, 'tray.3mf — піддон', 'комірками вгору; у комірках малюнки-ямки'),
+      (880, 122, 'lid.3mf — кришка', 'відкритим боком вгору, правила всередині'),
       (230, 800, 'pieces.3mf — 20 тайлів і 2 замки, жовтим боком вгору', '')])
 make('print-side-b.png', '2-flipped-bed-side.png', '2. Ті самі деталі, перевернуті (бік, що лежав на столі)',
      'Цей бік друкується першим шаром.',
-     [(230, 116, 'tray.3mf / tray-uk.3mf — дно піддона', 'текст, малюнок партії, два QR-коди'),
-      (880, 116, 'lid.3mf / lid-uk.3mf — верх кришки', 'логотип і назва'),
+     [(230, 116, 'tray.3mf — дно піддона', 'текст, малюнок партії, два QR-коди'),
+      (880, 116, 'lid.3mf — верх кришки', 'логотип і назва'),
       (230, 800, 'pieces.3mf — ті самі фішки, синім боком', '')])
