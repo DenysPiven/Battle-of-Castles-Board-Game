@@ -33,16 +33,16 @@ function store(key, value) {
   try { localStorage.setItem(key, value); } catch { /* storage unavailable */ }
 }
 
-const flags = new URLSearchParams(location.search);
-// Archived switches are hidden in the page itself and shown only with their flag in the address:
-// ?reactions for the chain reaction and relay rules, ?best for the best-move hint.
-const REACTIONS = 'reactions';
-const BEST = 'best';
-const keptFlags = () => [REACTIONS, BEST].filter((name) => flags.has(name));
-const playable = (id) => VARIANTS[id];
+// Developer mode: ten quick taps on the logo turn it on or off, and it is remembered. Only in it are the archived
+// boards (triangles, rhombi) and the archived switches (chain reaction, relay, best move) shown.
+const DEV_KEY = 'crests-dev';
+const DEV_TAPS = 10;
+const ARCHIVED = new Set(['tri', 'rhomb']);
+let dev = readStored(DEV_KEY, 'off') === 'on';
+const playable = (id) => (VARIANTS[id] && (dev || !ARCHIVED.has(id)) ? VARIANTS[id] : undefined);
 let variant = playable(location.hash.slice(1)) ?? playable(readStored(VARIANT_KEY, 'square')) ?? VARIANTS.square;
-let chain = flags.has(REACTIONS) && readStored(CHAIN_KEY, 'off') === 'on';
-let relay = flags.has(REACTIONS) && readStored(RELAY_KEY, 'off') === 'on';
+let chain = dev && readStored(CHAIN_KEY, 'off') === 'on';
+let relay = dev && readStored(RELAY_KEY, 'off') === 'on';
 let game = newGame(Math.random, variant, chain, relay);
 let undoStack = [];
 let selected = null; // pyramid slot index
@@ -55,7 +55,7 @@ let botWorker = null;
 let botBusy = false;
 let botJob = 0;
 // The best move for the player to act, as the expert sees it; shown when the hint switch is on.
-let hintOn = flags.has(BEST) && readStored(HINT_KEY, 'off') === 'on';
+let hintOn = dev && readStored(HINT_KEY, 'off') === 'on';
 let hint = { game: null, move: null };
 let hintWorker = null;
 let hintBusy = false;
@@ -74,8 +74,10 @@ const botPlayer = () => (net || $('mode').value === 'hotseat' ? -1 : Number($('m
 const botToMove = () => !isOver(game) && game.turn === botPlayer();
 /** The local player may not move: the bot is thinking, or it is the friend's turn online. */
 const locked = () => botToMove() || (net !== null && (!connected() || game.turn !== net.me));
-const draw = (mask, crowns, owner, castle = false) => tileSvg(mask, crowns, owner, castle, variant.shape);
-const RULE2 = { square: 'rule2', hex: 'rule2Hex', };
+const draw = (mask, crowns, owner, castle = false, down = false) => tileSvg(mask, crowns, owner, castle, variant.shape, down);
+const RULE2 = { square: 'rule2', hex: 'rule2Hex', tri: 'rule2Tri', rhomb: 'rule2Rhomb' };
+// How a tile lies on a board cell: point-down on triangle boards, turned by thirds on the rhombus board.
+const lie = (cell) => variant.layout[cell].turn ?? Boolean(variant.layout[cell].down);
 
 function buildBoard() {
   boardEl.replaceChildren();
@@ -84,6 +86,13 @@ function buildBoard() {
   if (variant.shape === 'hex') {
     boardEl.style.setProperty('--board-w', String(3 * variant.radius + 2));
     boardEl.style.setProperty('--board-h', String(SQRT3 * (2 * variant.radius + 1)));
+  } else if (variant.shape === 'tri') {
+    boardEl.style.setProperty('--board-w', '4');
+    boardEl.style.setProperty('--board-h', String(2 * SQRT3));
+  } else if (variant.shape === 'rhomb') {
+    const reach = (axis) => Math.max(...variant.layout.map((c) => Math.abs(c[axis])));
+    boardEl.style.setProperty('--board-w', String(2 * reach('x') + SQRT3));
+    boardEl.style.setProperty('--board-h', String(2 * reach('y') + 2));
   }
   for (let cell = 0; cell < variant.cellCount; cell++) {
     const el = document.createElement('button');
@@ -93,6 +102,17 @@ function buildBoard() {
       const { q, r } = variant.layout[cell];
       el.style.setProperty('--x', String(1.5 * (q + variant.radius)));
       el.style.setProperty('--y', String(SQRT3 * (r + q / 2 + variant.radius)));
+    } else if (variant.shape === 'tri') {
+      const { row, x, down } = variant.layout[cell];
+      el.style.setProperty('--x', String(x / 2));
+      el.style.setProperty('--y', String((row * SQRT3) / 2));
+      el.dataset.down = String(down);
+    } else if (variant.shape === 'rhomb') {
+      // Offsets from the middle of the board to the middle of the cell, in sides.
+      const { x, y, turn } = variant.layout[cell];
+      el.style.setProperty('--x', String(x));
+      el.style.setProperty('--y', String(y));
+      el.dataset.turn = String(turn);
     }
     el.addEventListener('mouseenter', () => { hover = cell; renderBoard(); });
     el.addEventListener('mouseleave', () => { if (hover === cell) { hover = -1; renderBoard(); } });
@@ -135,9 +155,10 @@ function renderBoard() {
     const placedTile = game.board[cell];
     const preview = showPreview && target === cell;
     let html = '';
-    if (placedTile) html = draw(placedTile.mask, placedTile.crowns, placedTile.owner, placedTile.castle);
-    else if (preview) html = draw(previewMask, tile.crowns, game.turn, false);
-    else if (tip?.cell === cell) html = draw(maskOn(variant, rotate(tipTile.mask, tip.rot, variant), cell), tipTile.crowns, game.turn, false);
+    const down = lie(cell);
+    if (placedTile) html = draw(placedTile.mask, placedTile.crowns, placedTile.owner, placedTile.castle, down);
+    else if (preview) html = draw(previewMask, tile.crowns, game.turn, false, down);
+    else if (tip?.cell === cell) html = draw(maskOn(variant, rotate(tipTile.mask, tip.rot, variant), cell), tipTile.crowns, game.turn, false, down);
 
     // Rewrite only on change so running animations are not restarted by hover updates.
     if (el.dataset.key !== html) {
@@ -313,8 +334,8 @@ function renderInfo() {
   $('rules-toggle').textContent = t(rulesOpen ? 'rulesHide' : 'rulesShow');
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
-  for (const id of ['chain', 'relay']) $(id).closest('label').hidden = !flags.has(REACTIONS);
-  $('best').closest('label').hidden = !flags.has(BEST);
+  for (const id of ['best', 'chain', 'relay']) $(id).closest('label').hidden = !dev;
+  document.body.classList.toggle('dev', dev);
   $('chain').checked = chain;
   $('best').checked = hintOn;
   $('relay').checked = relay;
@@ -333,6 +354,7 @@ function render() {
   }
   for (const tab of document.querySelectorAll('.tabs button')) {
     tab.setAttribute('aria-selected', String(tab.dataset.variant === variant.id));
+    tab.hidden = !playable(tab.dataset.variant) && tab.dataset.variant !== variant.id;
   }
   askHint();
   renderPyramid();
@@ -541,8 +563,7 @@ const onlineHandlers = {
 async function startOnline(role, id, tries = 0) {
   stopBot();
   net = { role, me: role === 'host' ? 0 : 1, id, room: null, error: tries > 0, tries };
-  const flag = keptFlags().map((name) => `&${name}`).join('');
-  const query = `${role === 'host' ? `?host=${id}` : `?room=${id}`}${flag}`;
+  const query = role === 'host' ? `?host=${id}` : `?room=${id}`;
   window.history.replaceState(null, '', `${location.pathname}${query}${location.hash}`);
   render();
   try {
@@ -560,7 +581,7 @@ function leaveOnline() {
   net?.room?.close();
   net = null;
   try { sessionStorage.removeItem(ONLINE_KEY); } catch { /* storage unavailable */ }
-  window.history.replaceState(null, '', `${location.pathname}${keptFlags().length ? `?${keptFlags().join('&')}` : ''}${location.hash}`);
+  window.history.replaceState(null, '', `${location.pathname}${location.hash}`);
   restart();
 }
 
@@ -612,6 +633,36 @@ $('relay').addEventListener('change', () => {
   relay = $('relay').checked;
   store(RELAY_KEY, relay ? 'on' : 'off');
   restart();
+});
+// Ten taps on the logo, none more than a second after the one before, switch developer mode.
+let devTaps = 0;
+let devTapAt = 0;
+document.querySelector('.logo').addEventListener('click', () => {
+  const now = Date.now();
+  devTaps = now - devTapAt < 1000 ? devTaps + 1 : 1;
+  devTapAt = now;
+  if (devTaps < DEV_TAPS) return;
+  devTaps = 0;
+  dev = !dev;
+  store(DEV_KEY, dev ? 'on' : 'off');
+  if (!dev) {
+    // Leaving it puts the game back to what everyone sees.
+    chain = false;
+    relay = false;
+    hintOn = false;
+    if (ARCHIVED.has(variant.id) && net === null) {
+      variant = VARIANTS.square;
+      store(VARIANT_KEY, variant.id);
+      window.history.replaceState(null, '', `${location.pathname}${location.search}#${variant.id}`);
+      buildBoard();
+    }
+    if (net === null) restart(); else render();
+  } else {
+    chain = readStored(CHAIN_KEY, 'off') === 'on';
+    relay = readStored(RELAY_KEY, 'off') === 'on';
+    hintOn = readStored(HINT_KEY, 'off') === 'on';
+    if (net === null && (chain || relay)) restart(); else render();
+  }
 });
 $('best').addEventListener('change', () => {
   hintOn = $('best').checked;
