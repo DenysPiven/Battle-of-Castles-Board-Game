@@ -3,7 +3,7 @@
 // src/bot.js with the hand-written view of a position. Built by scripts/fast/build.sh.
 //
 //   castles selfplay <tiles> <diamonds> <nodes> <ms> <games> <seed>   two searchers play each other
-//   castles duel <tiles> <diamonds> <a> <b> <games> <seed>           a (moving first) against b: easy, medium, hard or a node count
+//   castles duel <tiles> <diamonds> <a> <b> <games> <seed>           a (moving first) against b: easy, medium, hard, a node count, or d4 = four moves deep
 //   castles move <tiles> <diamonds> <nodes> <ms> <seed>               best move for a position read from stdin
 //   castles replay <tiles> <diamonds>                                 plays scripted games from stdin, for checking
 //
@@ -333,8 +333,11 @@ static int search_round(const State *s, const Move *order, int n, int depth, int
   return 1;
 }
 
-/** Looks deeper round after round until the time or the count of judged positions runs out. */
-static Move search_move(const State *s, long nodes, double ms, int *reached) {
+/**
+ * Looks deeper round after round, up to `max_depth` moves ahead (0 = to the end of the game), until the time or
+ * the count of judged positions runs out. Rounds go two moves deeper at a time; a depth of 1 is a single round.
+ */
+static Move search_deep(const State *s, long nodes, double ms, int max_depth, int *reached) {
   Limit limit = { ms > 0 ? now_ms() + ms : 0, nodes, 0 };
   table_age++;
   if (!table_age) { memset(table, 0, sizeof(Entry) << TABLE_BITS); table_age = 1; }
@@ -358,7 +361,8 @@ static Move search_move(const State *s, long nodes, double ms, int *reached) {
   Move choice = order[0];
   int left = s->left;
   int done = 0;
-  for (int depth = 2; depth <= left; depth = (depth + 2 < left ? depth + 2 : left) + (depth == left ? 1 : 0)) {
+  int cap = max_depth > 0 && max_depth < left ? max_depth : left;
+  for (int depth = cap < 2 ? 1 : 2; depth <= cap; depth = (depth + 2 < cap ? depth + 2 : cap) + (depth == cap ? 1 : 0)) {
     int nbest = 0;
     double best_value = 0;
     if (!search_round(s, order, n, depth, left <= EXACT_LEFT ? 0 : WIDTH, &limit, values, best, &nbest, &best_value)) break;
@@ -373,6 +377,8 @@ static Move search_move(const State *s, long nodes, double ms, int *reached) {
   if (reached) *reached = done;
   return choice;
 }
+
+static Move search_move(const State *s, long nodes, double ms, int *reached) { return search_deep(s, nodes, ms, 0, reached); }
 
 // ---------- The simple levels of the site (chooseMove in src/bot.js) ----------
 
@@ -409,6 +415,7 @@ static Move player_move(const char *who, const State *s) {
   if (!strcmp(who, "easy")) return choose_move(s, (double)(rnd() >> 11) / 9007199254740992.0 < 0.4 ? 0 : 1);
   if (!strcmp(who, "medium")) return choose_move(s, 1);
   if (!strcmp(who, "hard")) return choose_move(s, 2);
+  if (who[0] == 'd') return search_deep(s, 0, 0, atoi(who + 1), NULL); // d4: the search, four moves deep
   return search_move(s, atol(who), 0, NULL);
 }
 
@@ -559,8 +566,11 @@ EMSCRIPTEN_KEEPALIVE void fast_setup(const char *tiles, const char *diamonds) {
   memset(table, 0, sizeof(Entry) << TABLE_BITS);
 }
 
-/** The best move found in `ms` milliseconds, packed as (slot + 1) * 10000 + (cell + 1) * 100 + rot. */
-EMSCRIPTEN_KEEPALIVE int fast_move(double ms, double seed) {
+/**
+ * The best move looking `depth` moves ahead (0 = as far as the time allows), in at most `ms` milliseconds,
+ * packed as (slot + 1) * 10000 + (cell + 1) * 100 + rot. The depth that was reached is left in wire[0].
+ */
+EMSCRIPTEN_KEEPALIVE int fast_move(int depth, double ms, double seed) {
   State s;
   memset(s.owner, -1, sizeof s.owner);
   memset(s.mask, 0, sizeof s.mask);
@@ -581,7 +591,7 @@ EMSCRIPTEN_KEEPALIVE int fast_move(double ms, double seed) {
   rng_state = ((uint64_t)seed + 1) * 0x2545F4914F6CDD1DULL + 1442695040888963407ULL;
   for (int i = 0; i < 8; i++) rnd();
   int reached = 0;
-  Move m = search_move(&s, 0, ms, &reached);
+  Move m = search_deep(&s, 0, ms, depth, &reached);
   wire[0] = reached;
   return (m.slot + 1) * 10000 + (m.cell + 1) * 100 + m.rot;
 }

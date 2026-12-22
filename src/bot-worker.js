@@ -7,11 +7,10 @@ self.onmessage = async ({ data }) => {
   const [{ VARIANTS }, { levelMove, solve }] = await loaded;
   const state = { ...data.state, v: VARIANTS[data.variant] };
   if (data.solve) { self.postMessage({ job: data.job, winner: solve(state) }); return; }
-  if (data.level === 'super') {
-    try {
-      const { fastKnows, fastMove } = await import(`./fast.js${version}`);
-      if (fastKnows(state)) { self.postMessage({ job: data.job, move: await fastMove(state) }); return; }
-    } catch { /* no WebAssembly here: the expert answers instead */ }
-  }
+  // Every level is the C search at its own depth; where that cannot be had, the JavaScript bot of that level answers.
+  try {
+    const { fastKnows, fastMove } = await import(`./fast.js${version}`);
+    if (fastKnows(state)) { self.postMessage({ job: data.job, move: await fastMove(state, data.level) }); return; }
+  } catch { /* no WebAssembly here */ }
   self.postMessage({ job: data.job, move: levelMove(state, data.level) });
 };

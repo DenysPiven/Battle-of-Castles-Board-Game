@@ -526,7 +526,7 @@ function askHint() {
 // with the hint on, about the hint that will follow. The answers are remembered, so they come at once.
 const AHEAD_MOVES = 8;
 const HINT_LEVEL = 'super'; // the best move is the strongest player's; on boards it does not know, the expert's
-const THINKERS = new Set(['expert', 'super']); // the levels that take seconds over a move
+const THINKERS = new Set(['easy', 'medium', 'hard', 'expert', 'super']); // every level thinks in a worker
 let likely = { game: null, moves: [] };
 function likelyMoves() {
   if (likely.game !== game) {
@@ -584,11 +584,18 @@ function scheduleBot() {
   };
   const here = () => { botTimer = setTimeout(() => play(levelMove(game, level)), BOT_DELAY_MS); };
   if (!THINKERS.has(level) || VARIANTS[variant.id] !== variant) { here(); return; }
-  // The expert thinks for seconds, in a worker; a position it thought through ahead of time it answers at once.
+  // The bot thinks in a worker; a position it thought through ahead of time it answers at once. Either way the
+  // move comes no sooner than a short pause after the player's.
+  const asked = performance.now();
   const known = recall(game, level);
   if (known) { botTimer = setTimeout(() => play(known), BOT_DELAY_MS); return; }
   // Without a worker it thinks here and the page waits.
-  if (!think(game, 'bot', (move) => { if (job !== botJob) return; if (move) play(move); else here(); }, level)) here();
+  const answered = (move) => {
+    if (job !== botJob) return;
+    if (!move) { here(); return; }
+    botTimer = setTimeout(() => play(move), Math.max(0, BOT_DELAY_MS - (performance.now() - asked)));
+  };
+  if (!think(game, 'bot', answered, level)) here();
 }
 
 function restart() {
