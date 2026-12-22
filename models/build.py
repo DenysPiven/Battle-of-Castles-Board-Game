@@ -61,6 +61,34 @@ BOTTOM = {
     'qr_module': 1.3,  # size of one QR square
 }
 
+# The same two faces in Ukrainian; anything not listed here is taken from the English.
+LID_TEXT_UK = {
+    'overline': 'БИТВА',
+    'title': 'ЗАМКІВ',
+    'author': 'Денис Півень',
+    'details': '2 гравці  \u00b7  20 хвилин  \u00b7  вік 8+',
+}
+BOTTOM_UK = {
+    'title': 'БИТВА ЗАМКІВ',
+    'blurb': [
+        'Два замки. Одна спільна піраміда плиток.',
+        'Кожна плитка атакує вздовж своїх стрілок і перевертає чужі плитки на твій колір.',
+        'Сильні плитки захоплюють поле. Слабкі несуть діаманти. Що візьмеш ти, а що лишиш суперникові?',
+    ],
+    'facts': [
+        '2 гравці  \u00b7  20 хвилин  \u00b7  вік 8+',
+        'Усередині: {tiles} двоколірних плиток і 2 замки.',
+        'Правила надруковані всередині кришки.',
+    ],
+    'credits': ['Автор: Денис Півень', '\u00a9 2026'],
+    'codes': [
+        ('\u25c2 Грати онлайн', BOTTOM['codes'][0][1]),
+        ('Контакти \u25b8', BOTTOM['codes'][1][1]),
+    ],
+}
+lid_text = lambda language: {**LID_TEXT, **(LID_TEXT_UK if language == 'uk' else {})}
+bottom_text = lambda language: {**BOTTOM, **(BOTTOM_UK if language == 'uk' else {})}
+
 # The complete rules, inlaid inside the lid; no paper rulebook. Each entry is a paragraph, wrapped and
 # justified by block(): '#' starts a heading, 'N  ' a numbered step. {rows} is the pyramid of the board.
 MEMO = {
@@ -89,7 +117,7 @@ MEMO = {
         ' Перевернуті плитки інших не перевертають.',
         'Замки не перевертаються. Якщо плитку нікуди покласти, вона скидається.',
         '#КІНЕЦЬ ГРИ',
-        'Коли піраміда скінчилась, рахуй 1 очко за кожну плитку свого кольору разом із замком і 1 за кожну'
+        'Коли піраміда скінчилась, рахуй 1 очко за кожну плитку свого кольору разом із замком і 1 за кожен'
         ' діамант на них. Нічия — перемагає той, хто ходив другим.',
     ],
 }
@@ -406,9 +434,10 @@ def position_picture(shape, board, position, width):
     return combine(arts)
 
 
-def bottom_art(shape, board, position):
+def bottom_art(shape, board, position, language='en'):
     """Artwork for the underside of the tray, as read when the box is turned over (x right, y up)."""
     cap, side = FIT['memo_cap'], DESIGN_SIDE
+    BOTTOM = bottom_text(language)
     left, top, width = -side / 2 + 9, side / 2 - 12, side - 18
     picture_width = 78
     title = affinity.translate(text(BOTTOM['title'], 9), 0, top - 4.5)
@@ -771,6 +800,7 @@ def lid(shape, rows, language='en'):
     emblem = affinity.translate(Polygon([((x - 50) * 0.9, -(y - 53) * 0.9) for x, y in CASTLE]), 0, 56)
     left = emblem.intersection(rectangle(-100, -200, 0, 200))
     right = emblem.intersection(rectangle(0, -200, 100, 200))
+    LID_TEXT = lid_text(language)
     letters = unary_union([
         affinity.translate(text(LID_TEXT['overline'], 8.5), 0, 20),
         affinity.translate(text(LID_TEXT['title'], 22), 0, -6),
