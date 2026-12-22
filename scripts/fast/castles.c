@@ -235,7 +235,11 @@ static double settled(const State *s, int player) { return lead(s, player) + (wi
 
 enum { KIND_EXACT, KIND_AT_LEAST, KIND_AT_MOST };
 typedef struct { uint64_t hash; float value; int16_t depth; uint8_t kind, age; Move move; } Entry;
+#ifdef __EMSCRIPTEN__
+#define TABLE_BITS 20 // a browser tab, and a few of these at once
+#else
 #define TABLE_BITS 21
+#endif
 static Entry *table;
 static uint8_t table_age;
 
@@ -474,6 +478,54 @@ static int cmd_replay(void) {
     printf("\n");
   }
 }
+
+#ifdef __EMSCRIPTEN__
+// ---------- In the browser (built by scripts/fast/build-wasm.sh, used by src/fast.js) ----------
+#include <emscripten.h>
+
+// The page writes a position here: the turn, then owner (-1 for empty), mask and diamonds of each of the 25 cells,
+// then the tile id in each pyramid slot (-1 once taken).
+static int32_t wire[1 + CELLS * 3 + MAX_TILES];
+
+EMSCRIPTEN_KEEPALIVE int32_t *fast_wire(void) { return wire; }
+
+EMSCRIPTEN_KEEPALIVE void fast_setup(const char *tiles, const char *diamonds) {
+  if (!table) {
+    setup_board();
+    table = calloc((size_t)1 << TABLE_BITS, sizeof(Entry));
+    arena = malloc(sizeof(Reply[MAX_MOVES]) * MAX_PLY);
+  }
+  setup_tiles(tiles, diamonds);
+  memset(table, 0, sizeof(Entry) << TABLE_BITS);
+}
+
+/** The best move found in `ms` milliseconds, packed as (slot + 1) * 10000 + (cell + 1) * 100 + rot. */
+EMSCRIPTEN_KEEPALIVE int fast_move(double ms, double seed) {
+  State s;
+  memset(s.owner, -1, sizeof s.owner);
+  memset(s.mask, 0, sizeof s.mask);
+  memset(s.crowns, 0, sizeof s.crowns);
+  s.turn = (int8_t)wire[0];
+  s.hash = s.turn ? zob_turn : 0;
+  for (int cell = 0; cell < CELLS; cell++) {
+    const int32_t *at = &wire[1 + cell * 3];
+    if (at[0] < 0) continue;
+    s.owner[cell] = (int8_t)at[0]; s.mask[cell] = (uint8_t)at[1]; s.crowns[cell] = (uint8_t)at[2];
+    s.hash ^= zob_tile[cell][at[0]][at[1] & 255];
+  }
+  s.left = 0;
+  for (int i = 0; i < tile_count; i++) {
+    s.pyramid[i] = (int8_t)wire[1 + CELLS * 3 + i];
+    if (s.pyramid[i] >= 0) { s.left++; s.hash ^= zob_slot[i]; }
+  }
+  rng_state = ((uint64_t)seed + 1) * 0x2545F4914F6CDD1DULL + 1442695040888963407ULL;
+  for (int i = 0; i < 8; i++) rnd();
+  int reached = 0;
+  Move m = search_move(&s, 0, ms, &reached);
+  wire[0] = reached;
+  return (m.slot + 1) * 10000 + (m.cell + 1) * 100 + m.rot;
+}
+#endif
 
 int main(int argc, char **argv) {
   if (argc < 4) { fprintf(stderr, "usage: castles selfplay|move|replay <tiles> <diamonds> ...\n"); return 2; }

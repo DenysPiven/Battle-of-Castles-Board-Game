@@ -525,6 +525,7 @@ function askHint() {
 // While the player thinks, the expert thinks too: about its reply to each move the player is likely to make and,
 // with the hint on, about the hint that will follow. The answers are remembered, so they come at once.
 const AHEAD_MOVES = 8;
+const THINKERS = new Set(['expert', 'super']); // the levels that take seconds over a move
 let likely = { game: null, moves: [] };
 function likelyMoves() {
   if (likely.game !== game) {
@@ -540,19 +541,23 @@ function likelyMoves() {
 }
 
 function thinkAhead() {
-  const expertBot = botPlayer() >= 0 && $('level').value === 'expert';
+  const level = $('level').value;
+  const expertBot = botPlayer() >= 0 && THINKERS.has(level);
   if (net || isOver(game) || (!expertBot && !hintOn) || VARIANTS[variant.id] !== variant) { ahead([]); return; }
-  const states = [game]; // what is being thought about now is kept, not started over
+  // What is being thought about now is kept, not started over: the bot's move at its level, the hint at the expert's.
+  const states = [];
+  if (hintOn) states.push({ state: game, level: 'expert' });
+  if (expertBot && botToMove()) states.push({ state: game, level });
   if (!botToMove()) {
     for (const move of likelyMoves()) {
       const next = applyMove(game, move);
       if (isOver(next)) continue;
-      if (botPlayer() < 0) { states.push(next); continue; } // two at one screen: the other player's hint
+      if (botPlayer() < 0) { states.push({ state: next, level: 'expert' }); continue; } // two at one screen: the other player's hint
       if (!expertBot) continue;
-      states.push(next);
-      const reply = hintOn ? recall(next) : null;
+      states.push({ state: next, level });
+      const reply = hintOn ? recall(next, level) : null;
       const after = reply && applyMove(next, reply);
-      if (after && !isOver(after)) states.push(after);
+      if (after && !isOver(after)) states.push({ state: after, level: 'expert' });
     }
   }
   ahead(states, thinkAhead);
@@ -577,12 +582,12 @@ function scheduleBot() {
     scheduleBot();
   };
   const here = () => { botTimer = setTimeout(() => play(levelMove(game, level)), BOT_DELAY_MS); };
-  if (level !== 'expert' || VARIANTS[variant.id] !== variant) { here(); return; }
+  if (!THINKERS.has(level) || VARIANTS[variant.id] !== variant) { here(); return; }
   // The expert thinks for seconds, in a worker; a position it thought through ahead of time it answers at once.
-  const known = recall(game);
+  const known = recall(game, level);
   if (known) { botTimer = setTimeout(() => play(known), BOT_DELAY_MS); return; }
   // Without a worker it thinks here and the page waits.
-  if (!think(game, 'bot', (move) => { if (job !== botJob) return; if (move) play(move); else here(); })) here();
+  if (!think(game, 'bot', (move) => { if (job !== botJob) return; if (move) play(move); else here(); }, level)) here();
 }
 
 function restart() {

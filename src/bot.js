@@ -53,7 +53,8 @@ export const LEVELS = {
 };
 
 export function levelMove(state, level, rng = Math.random) {
-  if (level === 'expert') return expertMove(state, EXPERT_MS, rng);
+  // The Super expert proper is src/fast.js, run by the worker; where that cannot be had, it is the expert.
+  if (level === 'expert' || level === 'super') return expertMove(state, EXPERT_MS, rng);
   const { depth, slip } = LEVELS[level] ?? LEVELS.hard;
   return chooseMove(state, rng() < slip ? 0 : depth, rng);
 }

@@ -7,5 +7,11 @@ self.onmessage = async ({ data }) => {
   const [{ VARIANTS }, { levelMove, solve }] = await loaded;
   const state = { ...data.state, v: VARIANTS[data.variant] };
   if (data.solve) { self.postMessage({ job: data.job, winner: solve(state) }); return; }
+  if (data.level === 'super') {
+    try {
+      const { fastKnows, fastMove } = await import(`./fast.js${version}`);
+      if (fastKnows(state)) { self.postMessage({ job: data.job, move: await fastMove(state) }); return; }
+    } catch { /* no WebAssembly here: the expert answers instead */ }
+  }
   self.postMessage({ job: data.job, move: levelMove(state, data.level) });
 };
