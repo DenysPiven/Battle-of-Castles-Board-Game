@@ -1,5 +1,7 @@
 // The tile-set search, steered by the bot's own search (lamp.hpp) playing itself.
-//   node scripts/fast/tune.mjs [minutes] [processes] [seed] [masks] [diamonds]
+//   node scripts/fast/tune.mjs [margin] [processes] [seed] [masks] [diamonds]
+// It runs until the first player wins within `margin` points of 50% (2 by default) in the careful sample, or until
+// the file training/stop appears; then the best set is checked at depth 10.
 // Sets are screened with both sides looking 6 moves ahead, the best few confirmed at 8, the winner checked at 10.
 // It starts from the square board's current set, or from the 20 arrow masks and the diamonds by arrow count given
 // (1,1,2,... and 1,1,0,0,0), to go on from a set found earlier. Every step tries sets one small change away, plays each on the
@@ -13,7 +15,8 @@ import { MAX_ARROWS, arrowCount, canonical, catalogue, describe, key, neighbour,
 
 const ENGINE = new URL('./castles', import.meta.url).pathname;
 const base = VARIANTS.square;
-const minutes = Number(process.argv[2] ?? 60);
+const margin = Number(process.argv[2] ?? 2) / 100;
+const STOP = new URL('../../training/stop', import.meta.url);
 const processes = Number(process.argv[3] ?? 12);
 // A number in this file changes how many engines run at once while the search is going: echo 3 > training/cores
 const CORES = new URL('../../training/cores', import.meta.url);
@@ -63,7 +66,6 @@ const brief = (s) => `score ${s.score.toFixed(1)} | first ${(100 * s.first).toFi
 const show = (set) => `${describe(base, set.masks)} | diamonds ${JSON.stringify(set.crowns)}`;
 const stamp = () => new Date().toISOString().slice(0, 19);
 
-const deadline = Date.now() + minutes * 60000;
 const rng = seeded(seed * 104729);
 const pool = catalogue(base, MAX_ARROWS[base.id]);
 const crowns = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -79,7 +81,8 @@ for (let step = 0; ; step++) {
   console.log(`  set ${show(current)}`);
   console.log(`  masks ${current.masks.join(',')} ${[1, 2, 3, 4, 5].map((k) => current.crowns[k] ?? 0).join(',')}`);
   if (!best || here.score > best.stats.score) best = { set: current, stats: here };
-  if (Date.now() > deadline) break;
+  if (Math.abs(here.first - 0.5) <= margin) { console.log(`${stamp()} goal reached`); best = { set: current, stats: here }; break; }
+  if (existsSync(STOP)) { console.log(`${stamp()} stopped by training/stop`); break; }
   const seen = new Set([key(current)]);
   const sets = [];
   for (let n = 0; sets.length < SCREEN.candidates && n < 400; n++) {
