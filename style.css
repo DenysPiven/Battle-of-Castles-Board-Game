@@ -206,7 +206,7 @@ body.dev .logo { outline: 2px dashed var(--bone); outline-offset: 5px; border-ra
 /* Advantage bar beside the board: gold from the top, azure from the bottom, the border moves with the chances. */
 .edge {
   --azure-share: 50%;
-  grid-area: 1 / 1;
+  grid-area: 2 / 1;
   position: relative;
   width: 14px;
   margin-right: 8px;
@@ -215,8 +215,26 @@ body.dev .logo { outline: 2px dashed var(--bone); outline-offset: 5px; border-ra
   transition: --azure-share 0.3s ease;
 }
 .edge::after { content: ''; position: absolute; top: 50%; left: -2px; right: -2px; height: 2px; margin-top: -1px; background: var(--bone); opacity: 0.7; }
-.board-wrap .board { grid-area: 1 / 2; }
-.board-wrap .board-actions { grid-area: 2 / 2; }
+.board-wrap .board { grid-area: 2 / 2; }
+.board-wrap .board-actions { grid-area: 3 / 2; }
+/* Above the board, against the bot or online: a quiet reminder, in one's own colour, that it is one's move. */
+.cue {
+  grid-area: 1 / 2;
+  margin: 0 0 8px;
+  min-height: 24px;
+  font: 700 17px/24px 'Cinzel', 'Forum', serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  visibility: hidden;
+}
+.cue.on { visibility: visible; animation: cue 2.2s ease-in-out infinite; }
+.cue[data-player='0'] { color: #6f9bea; }
+.cue[data-player='1'] { color: var(--or); }
+@keyframes cue { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .cue.on { animation: none; } }
+/* Online the other modes are locked: the way out is Leave. */
+.modes button:disabled { opacity: 0.4; cursor: default; }
 
 .status { margin: 0; min-height: 2.9em; font-size: 18px; }
 

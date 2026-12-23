@@ -249,9 +249,8 @@ function drawTrail(trail) {
   if (svg.dataset.key !== html) { svg.innerHTML = html; svg.dataset.key = html; }
 }
 
-// The pyramid shows the colour of whoever takes from it: one's own side against the bot or online,
-// the side to move when two play on one screen.
-const faceUp = () => (net ? net.me : botPlayer() >= 0 ? 1 - botPlayer() : game.turn);
+// The pyramid shows the colour of whoever takes from it next.
+const faceUp = () => game.turn;
 
 function renderPyramid() {
   const open = availableSlots(game);
@@ -413,8 +412,13 @@ function renderInfo() {
   for (const id of ['level', 'side']) $(id).closest('label').hidden = botPlayer() < 0;
   for (const button of document.querySelectorAll('.modes button')) {
     button.setAttribute('aria-selected', String(button.dataset.mode === (net ? 'online' : mode)));
+    button.disabled = net !== null && button.dataset.mode !== 'online';
   }
   $('online-panel').hidden = net === null;
+  const mine = !over && (net ? connected() && game.turn === net.me : botPlayer() >= 0 && game.turn !== botPlayer());
+  $('cue').classList.toggle('on', mine);
+  $('cue').dataset.player = String(game.turn);
+  $('cue').textContent = t('yourMove');
   $('new').hidden = net !== null && !hosting();
   $('online-swap').hidden = !(hosting() && connected());
   if (net) {
