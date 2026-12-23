@@ -53,6 +53,12 @@ export const describe = (v, masks) => {
 
 export const MAX_ARROWS = { square: 5, hex: 4 };
 const MAX_DIAMONDS = 3;
+/** How alike the tiles of a set are: the chance that two tiles drawn from it show the same picture. */
+export function sameness(masks) {
+  let pairs = 0;
+  for (const m of new Set(masks)) { const n = masks.filter((other) => other === m).length; pairs += n * (n - 1); }
+  return pairs / (masks.length * (masks.length - 1));
+}
 
 /** A random source that repeats for the same seed. */
 export function seeded(seed) {

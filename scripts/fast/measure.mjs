@@ -1,6 +1,7 @@
 // Plays a tile set against itself with the native engine and scores it. Shared by the tile search and the scan.
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { sameness } from './tiles.mjs';
 
 const ENGINE = new URL('./castles', import.meta.url).pathname;
 // A number in this file changes how many engines run at once while a search is going: echo 3 > training/cores
@@ -37,12 +38,25 @@ export async function measure(set, fresh, { games, depth }) {
   const parts = await Promise.all(jobs);
   const sum = (k) => parts.reduce((s, p) => s + p[k], 0);
   const per = (k) => sum(k) / games;
-  const stats = { first: per('first'), ties: per('ties'), diff: per('diff'), flips: per('flips'), discards: per('discards'), leadChanges: per('leadChanges'), pictures: new Set(set.masks).size / set.masks.length };
-  // A level score is a win for the second player, so a set can look fair only because it ties often: ties cost
-  // as much as the imbalance they hide.
-  stats.balance = 200 * Math.abs(stats.first - 0.5) + 4 * Math.abs(stats.diff) + 150 * stats.ties;
-  stats.fun = 3 * Math.min(stats.flips, 10) + 3 * Math.min(stats.leadChanges, 5) + 15 * stats.pictures - 10 * stats.discards;
-  stats.score = stats.fun - stats.balance;
+  return rate({ first: per('first'), ties: per('ties'), diff: per('diff'), flips: per('flips'), discards: per('discards'), leadChanges: per('leadChanges'), pictures: Math.max(0, 1 - 5 * sameness(set.masks)) });
+}
+
+/**
+ * The score of a set out of 100, from how its games went. A level score counts as a win for the second player by
+ * the rules, but a set is fair only when the second player wins on points about as often as the first, so ties
+ * stand apart: `fair` compares the two kinds of real win, and ties cost on their own.
+ *   45 fair: the first and the second player win on points equally often
+ *   15 few ties
+ *   10 flips per game (10 or more is full marks), 10 changes of the lead (5 or more)
+ *   15 different pictures: full marks when no two tiles are alike, a pair or two costs little, none left once
+ *      every fifth pair of tiles drawn from the set would match
+ *    5 few discards
+ */
+export function rate(stats) {
+  stats.second = 1 - stats.first - stats.ties;
+  stats.fair = 1 - Math.abs(stats.first - stats.second);
+  stats.score = 45 * stats.fair + 15 * (1 - stats.ties) + 10 * Math.min(stats.flips, 10) / 10 + 10 * Math.min(stats.leadChanges, 5) / 5
+    + 15 * stats.pictures + 5 * (1 - Math.min(stats.discards, 1));
   return stats;
 }
-export const brief = (s) => `score ${s.score.toFixed(1)} | first ${(100 * s.first).toFixed(1)}% diff ${s.diff.toFixed(2)} ties ${(100 * s.ties).toFixed(1)}% | flips ${s.flips.toFixed(1)} lead changes ${s.leadChanges.toFixed(2)} discards ${s.discards.toFixed(2)} pictures ${Math.round(100 * s.pictures)}%`;
+export const brief = (s) => `score ${s.score.toFixed(1)} | first ${(100 * s.first).toFixed(1)}% ties ${(100 * s.ties).toFixed(1)}% second ${(100 * s.second).toFixed(1)}% diff ${s.diff.toFixed(2)} | flips ${s.flips.toFixed(1)} lead changes ${s.leadChanges.toFixed(2)} discards ${s.discards.toFixed(2)} pictures ${Math.round(100 * s.pictures)}%`;
