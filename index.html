@@ -8,14 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Forum&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=a708470e">
-  <script type="importmap">{"imports":{"./src/bot-worker.js":"./src/bot-worker.js?v=a708470e","./src/bot.js":"./src/bot.js?v=a708470e","./src/castles-wasm.js":"./src/castles-wasm.js?v=a708470e","./src/engine.js":"./src/engine.js?v=a708470e","./src/fast.js":"./src/fast.js?v=a708470e","./src/i18n.js":"./src/i18n.js?v=a708470e","./src/online.js":"./src/online.js?v=a708470e","./src/ponder.js":"./src/ponder.js?v=a708470e","./src/tile.js":"./src/tile.js?v=a708470e","./src/ui.js":"./src/ui.js?v=a708470e"}}</script>
+  <link rel="stylesheet" href="style.css?v=c7436a3e">
+  <script type="importmap">{"imports":{"./src/bot-worker.js":"./src/bot-worker.js?v=c7436a3e","./src/bot.js":"./src/bot.js?v=c7436a3e","./src/castles-wasm.js":"./src/castles-wasm.js?v=c7436a3e","./src/engine.js":"./src/engine.js?v=c7436a3e","./src/fast.js":"./src/fast.js?v=c7436a3e","./src/i18n.js":"./src/i18n.js?v=c7436a3e","./src/online.js":"./src/online.js?v=c7436a3e","./src/ponder.js":"./src/ponder.js?v=c7436a3e","./src/tile.js":"./src/tile.js?v=c7436a3e","./src/ui.js":"./src/ui.js?v=c7436a3e"}}</script>
 </head>
 <body>
-  <div class="lang" role="group" data-i18n-label="language">
-    <button type="button" data-lang="en">EN</button>
-    <button type="button" data-lang="uk">УК</button>
-  </div>
   <nav class="tabs" role="tablist" hidden data-i18n-label="variant">
     <button type="button" role="tab" data-variant="square" data-i18n="tabSquare">Squares</button>
     <button type="button" role="tab" data-variant="hex" hidden data-i18n="tabHex">Hexes</button>
@@ -132,10 +128,16 @@
           <li data-i18n="rule4">If you have no free square, the tile you take is discarded.</li>
           <li data-i18n="rule5">When the pyramid is empty, count every tile of your colour, castle included, then add the diamonds on them. Most points wins; a tie goes to the second player.</li>
         </ol>
-        <a class="rulebook-link" id="rulebook-link" data-i18n="rulebook" href="rulebook/Battle-of-Castles-Rulebook-en.pdf">Rulebook (PDF)</a>
+        <div class="rules-foot">
+          <a class="rulebook-link" id="rulebook-link" data-i18n="rulebook" href="rulebook/Battle-of-Castles-Rulebook-en.pdf">Rulebook (PDF)</a>
+          <div class="lang" role="group" data-i18n-label="language">
+            <button type="button" data-lang="en">EN</button>
+            <button type="button" data-lang="uk">УК</button>
+          </div>
+        </div>
       </div>
     </section>
   </main>
-  <script type="module" src="src/ui.js?v=a708470e"></script>
+  <script type="module" src="src/ui.js?v=c7436a3e"></script>
 </body>
 </html>
