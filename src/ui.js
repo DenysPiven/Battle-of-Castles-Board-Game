@@ -419,7 +419,7 @@ function renderInfo() {
   $('cue').classList.toggle('on', mine);
   $('cue').dataset.player = String(game.turn);
   $('cue').textContent = t('yourMove');
-  $('new').hidden = net !== null && !hosting();
+  $('new').hidden = net !== null && !hosting() && !over;
   $('online-swap').hidden = !(hosting() && connected());
   if (net) {
     $('online-note').textContent = t(connected() ? 'onlineSide' : net.error ? 'onlineLost' : hosting() ? 'onlineShare' : 'onlineJoining', { name: playerName(net.me) });
@@ -647,7 +647,10 @@ function scheduleBot() {
 }
 
 function restart() {
-  if (net && !hosting()) return;
+  // Online the host runs the room; once a game is over the guest may ask for the next one as well.
+  if (net && !hosting()) { if (isOver(game)) net.room?.send({ type: 'again' }); return; }
+  // The next game after a finished one is played with the colours changed over, so the first move alternates.
+  if (net && connected() && isOver(game)) seat(1 - net.hostSide);
   stopBot();
   resultSeen = false;
   game = newGame(Math.random, variant, chain, relay);
@@ -726,7 +729,10 @@ function adopt(data, fromFriend = false) {
 
 const onlineHandlers = {
   onOpen() { net.error = false; net.tries = 0; told = ''; theirs = null; if (net.role === 'host') sync(); render(); },
-  onData(message) { if (message?.type === 'state') adopt(message, true); else if (message?.type === 'aim') watch(message.aim); },
+  onData(message) { if (message?.type === 'state') adopt(message, true);
+    else if (message?.type === 'aim') watch(message.aim);
+    else if (message?.type === 'again' && hosting() && isOver(game)) restart();
+  },
   onClose() { net.error = net.role === 'guest'; render(); rejoin(); },
   onError() { net.error = true; render(); rejoin(); },
 };
