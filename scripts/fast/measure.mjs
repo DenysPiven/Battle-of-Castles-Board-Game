@@ -39,7 +39,7 @@ export async function measure(set, fresh, { games, depth }) {
   const parts = await Promise.all(jobs);
   const sum = (k) => parts.reduce((s, p) => s + p[k], 0);
   const per = (k) => sum(k) / games;
-  return rate({ first: per('first'), ties: per('ties'), diff: per('diff'), flips: per('flips'), discards: per('discards'), leadChanges: per('leadChanges'), pictures: Math.max(0, 1 - 5 * sameness(set.masks)) });
+  return rate({ first: per('first'), ties: per('ties'), diff: per('diff'), flips: per('flips'), discards: per('discards'), leadChanges: per('leadChanges'), pictures: (1 - sameness(set.masks)) ** 2 });
 }
 
 /**
@@ -48,8 +48,8 @@ export async function measure(set, fresh, { games, depth }) {
  * player wins only by ties, or where every game is a tie, is not what we look for.
  *   60 fair: twice the share of games won on points by the player who wins fewer of them (half each is full marks)
  *   10 flips per game (10 or more is full marks), 10 changes of the lead (5 or more)
- *   15 different pictures: full marks when no two tiles are alike, a pair or two costs little, none left once
- *      every fifth pair of tiles drawn from the set would match
+ *   15 different pictures: full marks when no two tiles are alike, a pair or two costs little, and every further
+ *      look-alike costs more, down to nothing when all tiles are the same
  *    5 few discards
  */
 export function rate(stats) {
