@@ -452,12 +452,17 @@ function renderInfo() {
   const live = !over && (!net || connected());
   const top = $('cue');
   const near = $('cue-near');
-  near.hidden = !duel;
+  // On a phone the line is under the board in every mode, with the score at its ends; there it also shows, without
+  // pulsing, that the bot or the friend is to move.
+  const small = phone.matches;
+  const waiting = net ? game.turn !== net.me : botToMove();
+  near.hidden = !duel && !small;
   for (const cue of [top, near]) { cue.textContent = t('moveOf', { name: playerName(game.turn) }); cue.dataset.player = String(game.turn); }
   top.classList.toggle('far', duel);
-  top.classList.toggle('on', live && (duel ? game.turn === 1 : net ? true : !botToMove()));
-  top.classList.toggle('steady', Boolean(net) && game.turn !== net.me);
-  near.classList.toggle('on', live && duel && game.turn === 0);
+  top.classList.toggle('on', live && (duel ? game.turn === 1 : !small && (net ? true : !botToMove())));
+  top.classList.toggle('steady', !duel && waiting);
+  near.classList.toggle('on', live && (duel ? game.turn === 0 : small));
+  near.classList.toggle('steady', !duel && waiting);
   $('new').hidden = net !== null && !hosting() && !over;
   $('online-swap').hidden = !(hosting() && connected());
   if (net) {
