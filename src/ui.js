@@ -467,7 +467,10 @@ function render() {
   }
   for (const tab of document.querySelectorAll('.tabs button')) {
     tab.setAttribute('aria-selected', String(tab.dataset.variant === variant.id));
-    tab.hidden = !playable(tab.dataset.variant) && tab.dataset.variant !== variant.id;
+    // A guest online sees the boards the host can switch to, and cannot switch themselves.
+    const guest = net !== null && !hosting();
+    tab.hidden = !(guest && net.hostDev ? VARIANTS[tab.dataset.variant] : playable(tab.dataset.variant)) && tab.dataset.variant !== variant.id;
+    tab.disabled = guest;
   }
   askHint();
   thinkAhead();
@@ -564,7 +567,9 @@ function dropHint() {
 
 /** Asks the expert for the best move in the position on the board; it appears when found, at once if remembered. */
 function askHint() {
-  if (!hintOn || isOver(game) || locked() || VARIANTS[variant.id] !== variant || (net && !hosting())) { dropHint(); return; }
+  // Online the hint is the host's to switch, and then both players get it on their own moves.
+  const wanted = net && !hosting() ? Boolean(net.hostHint) : hintOn;
+  if (!wanted || isOver(game) || locked() || VARIANTS[variant.id] !== variant) { dropHint(); return; }
   if (hint.game === game) return;
   dropHint();
   const asked = game;

@@ -628,6 +628,8 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
 }
 .online-link[hidden], .online .btn[hidden] { display: none; }
 .tabs button[hidden] { display: none; }
+.tabs button:disabled { cursor: default; }
+.tabs button:disabled:not([aria-selected='true']) { opacity: 0.5; }
 .tabs[hidden] { display: none; }
 
 /* Rhombus variant: every cell is a box of one common size centred on its rhombus */
