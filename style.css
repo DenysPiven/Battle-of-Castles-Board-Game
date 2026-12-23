@@ -614,6 +614,16 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
   }
   body.opposite .pick.selected { transform: translateY(5px); }
   body.opposite .hint { rotate: 180deg; }
+  /* The far player's turn mirrors the rest too: the buttons go to their side of the board, turned to face them,
+     and so do the scores. A row is kept free on either side of the board, so the board itself never moves. */
+  body.duel .board-wrap { grid-template-rows: 64px auto auto auto 64px; }
+  body.duel .board-wrap .cue { grid-area: 2 / 2; }
+  body.duel .board-wrap .edge { grid-area: 3 / 1; }
+  body.duel .board-wrap .board { grid-area: 3 / 2; }
+  body.duel .board-wrap .cue-near { grid-area: 4 / 2; }
+  body.duel .board-wrap .board-actions { grid-area: 5 / 2; }
+  body.opposite .board-wrap .board-actions { grid-area: 1 / 2; rotate: 180deg; }
+  body.opposite .scores { rotate: 180deg; }
 }
 .field[hidden] { display: none; }
 
