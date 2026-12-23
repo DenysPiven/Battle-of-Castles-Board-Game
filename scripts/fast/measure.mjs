@@ -43,20 +43,24 @@ export async function measure(set, fresh, { games, depth }) {
 }
 
 /**
- * The score of a set out of 100, from how its games went. A level score counts as a win for the second player by
- * the rules, but a set is fair only when both players win on points, and about as often: a set where the second
- * player wins only by ties, or where every game is a tie, is not what we look for.
- *   60 fair: twice the share of games won on points by the player who wins fewer of them (half each is full marks)
+ * The score of a set out of 100, from how its games went. A level score is counted the way that leaves the set
+ * fairer: either as a win for the second player, as the rules say, or left out, so that only the games won on
+ * points are compared. Ties still cost a little, or a search would settle for sets where nobody ever wins.
+ *   60 fair: twice the share of the player who wins fewer games (half each is full marks)
  *   10 flips per game (10 or more is full marks), 10 changes of the lead (5 or more)
  *   15 different pictures: full marks when no two tiles are alike, a pair or two costs little, and every further
  *      look-alike costs more, down to nothing when all tiles are the same
  *    5 few discards
+ *  -10 when every game is a tie, in proportion for fewer
  */
 export function rate(stats) {
   stats.second = Math.max(0, 1 - stats.first - stats.ties);
-  stats.fair = 2 * Math.min(stats.first, stats.second);
+  const decided = stats.first + stats.second;
+  const toSecond = 2 * Math.min(stats.first, 1 - stats.first);
+  const leftOut = decided > 0 ? 2 * Math.min(stats.first, stats.second) / decided : 0;
+  stats.fair = Math.max(toSecond, leftOut);
   stats.score = 60 * stats.fair + 10 * Math.min(stats.flips, 10) / 10 + 10 * Math.min(stats.leadChanges, 5) / 5
-    + 15 * stats.pictures + 5 * (1 - Math.min(stats.discards, 1));
+    + 15 * stats.pictures + 5 * (1 - Math.min(stats.discards, 1)) - 10 * stats.ties;
   return stats;
 }
 export const brief = (s) => `score ${s.score.toFixed(1)} | first ${(100 * s.first).toFixed(1)}% ties ${(100 * s.ties).toFixed(1)}% second ${(100 * s.second).toFixed(1)}% diff ${s.diff.toFixed(2)} | flips ${s.flips.toFixed(1)} lead changes ${s.leadChanges.toFixed(2)} discards ${s.discards.toFixed(2)} pictures ${Math.round(100 * s.pictures)}%`;

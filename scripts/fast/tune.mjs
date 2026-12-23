@@ -1,13 +1,12 @@
 // The tile-set search, steered by the bot's own search (lamp.hpp) playing itself.
 //   node scripts/fast/tune.mjs [margin] [processes] [seed] [masks] [diamonds]
-// It runs until, in the careful sample, the first and the second player win on points within twice `margin` points
-// of each other (2 by default) with ties under 5%, or until
-// the file training/stop appears; then the best set is checked at depth 10.
+// It runs until, in the careful sample, the two players win within twice `margin` points of half each (2 by default,
+// ties counted the way the score counts them) with few look-alike tiles, or until the file training/stop appears; then the best set is checked at depth 10.
 // Sets are screened with both sides looking 6 moves ahead, the best few confirmed at 8, the winner checked at 10.
 // It starts from the square board's current set, or from the 20 arrow masks and the diamonds by arrow count given
 // (1,1,2,... and 1,1,0,0,0), to go on from a set found earlier. Every step tries sets one small change away, plays each on the
 // same shuffles, and moves to the best one if a larger and deeper sample confirms it. The score (measure.mjs) wants the first
-// and the second player to win on points equally often, few ties, a lively game and different pictures.
+// and the second player to win equally often, few ties, a lively game and different pictures.
 // Build the engine first: scripts/fast/build.sh
 import { existsSync } from 'node:fs';
 import { VARIANTS } from '../../src/engine.js';
@@ -41,7 +40,7 @@ for (let step = 0; ; step++) {
   console.log(`  set ${show(current)}`);
   console.log(`  masks ${current.masks.join(',')} ${[1, 2, 3, 4, 5].map((k) => current.crowns[k] ?? 0).join(',')}`);
   if (!best || here.score > best.stats.score) best = { set: current, stats: here };
-  if (Math.abs(here.first - here.second) <= 2 * margin && here.ties <= 0.05) { console.log(`${stamp()} goal reached`); best = { set: current, stats: here }; break; }
+  if (here.fair >= 1 - 0.04 * margin && here.pictures >= 0.8) { console.log(`${stamp()} goal reached`); best = { set: current, stats: here }; break; }
   if (existsSync(STOP)) { console.log(`${stamp()} stopped by training/stop`); break; }
   const seen = new Set([key(current)]);
   const sets = [];
