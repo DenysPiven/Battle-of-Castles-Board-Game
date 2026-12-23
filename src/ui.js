@@ -99,6 +99,8 @@ let net = null;
 let theirs = null;
 let told = '';
 const connected = () => Boolean(net?.room?.open);
+// Whoever opened the room runs it: only they start a new game or swap the sides.
+const hosting = () => net?.role === 'host';
 const botPlayer = () => (net || mode !== 'bot' ? -1 : Number($('side').value));
 const botToMove = () => !isOver(game) && game.turn === botPlayer();
 /** The local player may not move: the bot is thinking, or it is the friend's turn online. */
@@ -413,12 +415,12 @@ function renderInfo() {
     button.setAttribute('aria-selected', String(button.dataset.mode === (net ? 'online' : mode)));
   }
   $('online-panel').hidden = net === null;
+  $('new').hidden = net !== null && !hosting();
+  $('online-swap').hidden = !(hosting() && connected());
   if (net) {
-    const hosting = net.role === 'host';
-    $('online-note').textContent = t(connected() ? 'onlineSide' : net.error ? 'onlineLost' : hosting ? 'onlineShare' : 'onlineJoining', { name: playerName(net.me) });
-    $('online-swap').hidden = !connected();
-    $('online-link').hidden = !hosting;
-    $('online-copy').hidden = !hosting;
+    $('online-note').textContent = t(connected() ? 'onlineSide' : net.error ? 'onlineLost' : hosting() ? 'onlineShare' : 'onlineJoining', { name: playerName(net.me) });
+    $('online-link').hidden = !hosting();
+    $('online-copy').hidden = !hosting();
     $('online-link').value = inviteLink();
   }
   $('rules-toggle').textContent = t(rulesOpen ? 'rulesHide' : 'rulesShow');
@@ -641,6 +643,7 @@ function scheduleBot() {
 }
 
 function restart() {
+  if (net && !hosting()) return;
   stopBot();
   resultSeen = false;
   game = newGame(Math.random, variant, chain, relay);
@@ -692,8 +695,11 @@ function rejoin() {
   setTimeout(() => { if (net?.id === id && !connected()) startOnline('guest', id, tries + 1, hostSide); }, REJOIN_DELAY_MS);
 }
 
-function adopt(data) {
+function adopt(data, fromFriend = false) {
   if (!VARIANTS[data.variant] || !data.game) return;
+  // The guest only makes moves: the host takes from them neither a new game nor another seating.
+  const moved = data.game.pyramid?.filter((id) => id !== null).length === game.pyramid.filter((id) => id !== null).length - 1;
+  if (fromFriend && hosting() && (data.variant !== variant.id || !moved || game.turn === net.me)) { sync(); return; }
   stopBot();
   if (VARIANTS[data.variant] !== variant) {
     variant = VARIANTS[data.variant];
@@ -703,7 +709,7 @@ function adopt(data) {
   chain = Boolean(data.chain);
   relay = Boolean(data.relay);
   game = { ...data.game, v: variant, chain, relay };
-  if (net && (data.hostSide === 0 || data.hostSide === 1)) seat(data.hostSide);
+  if (net && !hosting() && (data.hostSide === 0 || data.hostSide === 1)) seat(data.hostSide);
   undoStack = [];
   selected = null;
   theirs = null;
@@ -716,7 +722,7 @@ function adopt(data) {
 
 const onlineHandlers = {
   onOpen() { net.error = false; net.tries = 0; told = ''; theirs = null; if (net.role === 'host') sync(); render(); },
-  onData(message) { if (message?.type === 'state') adopt(message); else if (message?.type === 'aim') watch(message.aim); },
+  onData(message) { if (message?.type === 'state') adopt(message, true); else if (message?.type === 'aim') watch(message.aim); },
   onClose() { net.error = net.role === 'guest'; render(); rejoin(); },
   onError() { net.error = true; render(); rejoin(); },
 };
@@ -727,11 +733,15 @@ function seat(hostSide) {
   net.me = net.role === 'host' ? hostSide : 1 - hostSide;
 }
 
-/** A new game online with the colours, and so the first move, changed over. Either player may ask for it. */
+/** Online, the two change colours where the game stands: each takes over the other's tiles, castle and turn. */
 function swapSides() {
-  if (!connected()) return;
+  if (!hosting() || !connected()) return;
   seat(1 - net.hostSide);
-  restart();
+  selected = null;
+  pinned = -1;
+  theirs = null;
+  render();
+  sync();
 }
 
 async function startOnline(role, id, tries = 0, hostSide = 0) {

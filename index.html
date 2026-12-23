@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Forum&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=82842bc1">
-  <script type="importmap">{"imports":{"./src/bot-worker.js":"./src/bot-worker.js?v=82842bc1","./src/bot.js":"./src/bot.js?v=82842bc1","./src/castles-wasm.js":"./src/castles-wasm.js?v=82842bc1","./src/engine.js":"./src/engine.js?v=82842bc1","./src/fast.js":"./src/fast.js?v=82842bc1","./src/i18n.js":"./src/i18n.js?v=82842bc1","./src/online.js":"./src/online.js?v=82842bc1","./src/ponder.js":"./src/ponder.js?v=82842bc1","./src/tile.js":"./src/tile.js?v=82842bc1","./src/ui.js":"./src/ui.js?v=82842bc1"}}</script>
+  <link rel="stylesheet" href="style.css?v=c8b7de04">
+  <script type="importmap">{"imports":{"./src/bot-worker.js":"./src/bot-worker.js?v=c8b7de04","./src/bot.js":"./src/bot.js?v=c8b7de04","./src/castles-wasm.js":"./src/castles-wasm.js?v=c8b7de04","./src/engine.js":"./src/engine.js?v=c8b7de04","./src/fast.js":"./src/fast.js?v=c8b7de04","./src/i18n.js":"./src/i18n.js?v=c8b7de04","./src/online.js":"./src/online.js?v=c8b7de04","./src/ponder.js":"./src/ponder.js?v=c8b7de04","./src/tile.js":"./src/tile.js?v=c8b7de04","./src/ui.js":"./src/ui.js?v=c8b7de04"}}</script>
 </head>
 <body>
   <div class="lang" role="group" data-i18n-label="language">
@@ -89,6 +89,7 @@
         </div>
         <div class="buttons">
           <button class="btn btn-main" id="new" type="button" data-i18n="newGame">New game</button>
+          <button class="btn" id="online-swap" type="button" data-i18n="onlineSwap" hidden>Swap sides</button>
         </div>
         <label class="field" hidden>
           <span data-i18n="bot">Difficulty</span>
@@ -109,7 +110,6 @@
         <div class="online" id="online-panel" hidden>
           <p class="online-note" id="online-note" aria-live="polite"></p>
           <input class="online-link" id="online-link" type="text" readonly data-i18n-label="onlineLink">
-          <button class="btn" id="online-swap" type="button" data-i18n="onlineSwap" hidden>New game, swap sides</button>
           <div class="buttons">
             <button class="btn btn-main" id="online-copy" type="button" data-i18n="onlineCopy">Copy link</button>
             <button class="btn" id="online-leave" type="button" data-i18n="onlineLeave">Leave</button>
@@ -129,6 +129,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="src/ui.js?v=82842bc1"></script>
+  <script type="module" src="src/ui.js?v=c8b7de04"></script>
 </body>
 </html>
