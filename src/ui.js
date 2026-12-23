@@ -858,10 +858,18 @@ $('result-swap').addEventListener('click', swapSides);
 $('result-close').addEventListener('click', () => { resultSeen = true; renderInfo(); });
 $('side').addEventListener('change', restart);
 $('level').addEventListener('change', () => { render(); scheduleBot(); });
+/** The extra rules can be switched in the middle of a game: it goes on from where it stands, by the new rules. */
+function setRules() {
+  stopBot();
+  game = { ...game, chain, relay };
+  render();
+  sync();
+  scheduleBot();
+}
 $('relay').addEventListener('change', () => {
   relay = $('relay').checked;
   store(RELAY_KEY, relay ? 'on' : 'off');
-  restart();
+  setRules();
 });
 // Ten taps on the logo, none more than a second after the one before, switch developer mode.
 let devTaps = 0;
@@ -885,13 +893,15 @@ document.querySelector('.logo').addEventListener('click', () => {
       store(VARIANT_KEY, variant.id);
       window.history.replaceState(null, '', `${location.pathname}${location.search}#${variant.id}`);
       buildBoard();
+      restart();
+      return;
     }
-    if (net === null || hosting()) restart(); else render();
+    setRules();
   } else {
     chain = readStored(CHAIN_KEY, 'off') === 'on';
     relay = readStored(RELAY_KEY, 'off') === 'on';
     hintOn = readStored(HINT_KEY, 'off') === 'on';
-    if ((net === null || hosting()) && (chain || relay)) restart(); else { render(); sync(); }
+    setRules();
   }
 });
 $('best').addEventListener('change', () => {
@@ -903,7 +913,7 @@ $('best').addEventListener('change', () => {
 $('chain').addEventListener('change', () => {
   chain = $('chain').checked;
   store(CHAIN_KEY, chain ? 'on' : 'off');
-  restart();
+  setRules();
 });
 $('rules-toggle').addEventListener('click', () => {
   rulesOpen = !rulesOpen;
