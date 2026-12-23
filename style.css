@@ -311,6 +311,7 @@ kbd { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); border-
   cursor: pointer;
 }
 .tabs button[aria-selected='true'] { background: var(--bone); color: var(--ink); }
+.tabs .glyph { display: none; width: 20px; height: 20px; fill: currentColor; }
 .rulebook-link[hidden] { display: none; }
 
 /* Game mode: one of three, as a single switch */
@@ -386,15 +387,18 @@ button, select, a { touch-action: manipulation; }
      neither: the top edge is the far player's. In every mode there is one small line under the board with the score
      at its ends and whose move it is in the middle. In developer mode the board tabs sit at the foot of the page. */
   body { position: relative; }
-  .tabs { position: absolute; top: auto; bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .tabs { position: absolute; }
+  body.duel .tabs { top: auto; bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .tabs .glyph { display: block; }
+  .tabs button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .lang { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
   body.duel .lang, body.duel .logo { display: none; }
-  .scores { display: none; }
+  body.duel .scores { display: none; }
   .board-wrap .cue { display: none; }
   .board-wrap .cue-near, body.duel .board-wrap .cue { display: block; margin: 0; font-size: 15px; line-height: 26px; min-height: 26px; }
   .tally-near { grid-area: 3 / 2; }
-  body.dev .table { padding-bottom: calc(152px + env(safe-area-inset-bottom)); }
-  .tabs button { min-width: 0; padding: 0 14px; min-height: 40px; }
+  body.duel.dev .table { padding-bottom: calc(152px + env(safe-area-inset-bottom)); }
+  .tabs button { min-width: 0; padding: 0 12px; min-height: 40px; display: grid; place-items: center; }
   .lang button { min-height: 40px; }
 
   .table {
