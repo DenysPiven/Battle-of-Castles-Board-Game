@@ -147,7 +147,13 @@ function buildBoard() {
     }
     el.addEventListener('mouseenter', () => { hover = cell; renderBoard(); });
     el.addEventListener('mouseleave', () => { if (hover === cell) { hover = -1; renderBoard(); } });
-    el.addEventListener('click', () => { if (game.board[cell]?.castle) devTap(); else pin(cell); });
+    el.addEventListener('click', () => {
+      const tile = game.board[cell];
+      if (!tile?.castle) { pin(cell); return; }
+      // One's own castle: either of them for two at one screen.
+      const mine = net ? net.me : botPlayer() >= 0 ? 1 - botPlayer() : tile.owner;
+      if (tile.owner === mine) devTap();
+    });
     boardEl.append(el);
   }
 }
@@ -208,6 +214,7 @@ function renderBoard() {
     el.classList.toggle('turning', preview && spinning);
     el.style.setProperty('--turn-from', `${-turning.step * 360 / variant.rotations}deg`);
     el.classList.toggle('filled', Boolean(placedTile));
+    el.classList.toggle('castle', Boolean(placedTile?.castle));
     el.classList.toggle('legal', legal.includes(cell));
     el.classList.toggle('preview', preview);
     el.classList.toggle('tip', !placedTile && !preview && tip?.cell === cell);
@@ -903,7 +910,7 @@ $('relay').addEventListener('change', () => {
 // Ten taps on the logo, none more than a second after the one before, switch developer mode.
 let devTaps = 0;
 let devTapAt = 0;
-// Ten quick taps on the logo, or on a castle on the board, switch developer mode.
+// Ten quick taps on the logo, or on one's own castle on the board, switch developer mode.
 function devTap() {
   const now = Date.now();
   devTaps = now - devTapAt < 1000 ? devTaps + 1 : 1;

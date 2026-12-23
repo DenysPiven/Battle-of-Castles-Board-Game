@@ -67,6 +67,8 @@ body {
 .logo { width: clamp(56px, 5vw, 76px); height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45)); }
 /* Developer mode is on: a thin ring round the logo says so. */
 body.dev .logo { outline: 2px dashed var(--bone); outline-offset: 5px; border-radius: 18px; }
+/* In developer mode the castles wear the same dashed rim as the logo. */
+body.dev .cell.castle .tile .face { stroke: var(--bone); stroke-width: 4; stroke-dasharray: 7 6; }
 
 .brand {
   margin: 0;
