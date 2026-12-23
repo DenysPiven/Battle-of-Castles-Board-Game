@@ -1,8 +1,8 @@
-// The tile-set search, steered by the bot's own search (the C engine) playing itself.
-//   node scripts/fast/tune.mjs [minutes] [processes] [seed]
-// Sets are screened with both sides looking 4 moves ahead, the best few confirmed at 6, the winner checked at 8.
-// Even depths only: at an odd depth the search plays the first seat badly and the game looks fairer than it is.
-// It starts from the square board's current set. Every step tries sets one small change away, plays each on the
+// The tile-set search, steered by the bot's own search (lamp.hpp) playing itself.
+//   node scripts/fast/tune.mjs [minutes] [processes] [seed] [masks] [diamonds]
+// Sets are screened with both sides looking 6 moves ahead, the best few confirmed at 8, the winner checked at 10.
+// It starts from the square board's current set, or from the 20 arrow masks and the diamonds by arrow count given
+// (1,1,2,... and 1,1,0,0,0), to go on from a set found earlier. Every step tries sets one small change away, plays each on the
 // same shuffles, and moves to the best one if a larger and deeper sample confirms it. The score wants the first
 // and the second player to win equally often with an even points gap, and the game to stay lively.
 // Build the engine first: scripts/fast/build.sh
@@ -15,9 +15,9 @@ const base = VARIANTS.square;
 const minutes = Number(process.argv[2] ?? 60);
 const processes = Number(process.argv[3] ?? 12);
 const seed = Number(process.argv[4] ?? 1);
-const SCREEN = { candidates: 30, games: 300, depth: 4 };
-const CONFIRM = { finalists: 3, games: 500, depth: 6 };
-const FINAL = { games: 1000, depth: 8 };
+const SCREEN = { candidates: 30, games: 300, depth: 6 };
+const CONFIRM = { finalists: 3, games: 500, depth: 8 };
+const FINAL = { games: 1000, depth: 10 };
 const CHUNK = 10;
 
 // A small pool: jobs wait in a queue, at most `processes` engines run at once.
@@ -42,7 +42,7 @@ async function measure(set, fresh, { games, depth }) {
   const diamonds = [1, 2, 3, 4, 5].map((k) => set.crowns[k] ?? 0).join(',');
   const jobs = [];
   for (let done = 0; done < games; done += CHUNK) {
-    jobs.push(run(['selfplay', tiles, diamonds, '0', '0', String(Math.min(CHUNK, games - done)), String(fresh + done * 7919), String(depth)]));
+    jobs.push(run(['selfplay', tiles, diamonds, '0', '0', String(Math.min(CHUNK, games - done)), String(fresh + done * 7919), String(depth), 'lamp']));
   }
   const parts = await Promise.all(jobs);
   const sum = (k) => parts.reduce((s, p) => s + p[k], 0);
@@ -64,7 +64,8 @@ const rng = seeded(seed * 104729);
 const pool = catalogue(base, MAX_ARROWS[base.id]);
 const crowns = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
 for (const t of base.tiles) crowns[arrowCount(t.mask)] = t.crowns;
-const start = { masks: base.tiles.map((t) => canonical(t.mask, base)), crowns };
+if (process.argv[6]) process.argv[6].split(',').forEach((n, i) => { crowns[i + 1] = Number(n); });
+const start = { masks: (process.argv[5] ? process.argv[5].split(',').map(Number) : base.tiles.map((t) => t.mask)).map((m) => canonical(m, base)), crowns };
 let current = start;
 let best = null;
 for (let step = 0; ; step++) {

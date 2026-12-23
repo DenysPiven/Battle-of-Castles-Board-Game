@@ -2,8 +2,8 @@
 // JavaScript in src/. Same rules as src/engine.js (plain rules: no chain reaction, no relay), same search as
 // src/bot.js with the hand-written view of a position. Built by scripts/fast/build.sh.
 //
-//   castles selfplay <tiles> <diamonds> <nodes> <ms> <games> <seed>   two searchers play each other
-//   castles duel <tiles> <diamonds> <a> <b> <games> <seed>           a (moving first) against b: easy, medium, hard, a node count, d4 = four moves deep, d8t5000 = eight deep in at most 5 s
+//   castles selfplay <tiles> <diamonds> <nodes> <ms> <games> <seed> [depth] [lamp]   the search plays itself; lamp: the search of lamp.hpp, the game's bot, at that depth
+//   castles duel <tiles> <diamonds> <a> <b> <games> <seed>           a (moving first) against b: easy, medium, hard, a node count, d4 = the old search four moves deep, d8t5000 = eight deep in at most 5 s, l4 = the game's bot (lamp.hpp) four deep
 //   castles move <tiles> <diamonds> <nodes> <ms> <seed>               best move for a position read from stdin
 //   castles replay <tiles> <diamonds>                                 plays scripted games from stdin, for checking
 //
@@ -409,12 +409,35 @@ static Move choose_move(const State *s, int depth) {
   return best[rnd() % (uint64_t)nbest];
 }
 
+#ifdef LAMP
+// The search of lamp.hpp, linked in by build.sh: the game's own bot. l6 is that search six moves deep.
+void lamp_setup(const int *masks, const int *diamonds);
+int lamp_move(const int *owner, const int *mask, const int *diamonds, const int *pyramid, int turn, int depth, double ms);
+static Move lamp_search(const State *s, int depth) {
+  int owner[CELLS], mask[CELLS], diamonds[CELLS], pyramid[MAX_TILES];
+  for (int i = 0; i < CELLS; i++) { owner[i] = s->owner[i]; mask[i] = s->mask[i]; diamonds[i] = s->crowns[i]; }
+  for (int i = 0; i < tile_count; i++) pyramid[i] = s->pyramid[i];
+  int packed = lamp_move(owner, mask, diamonds, pyramid, s->turn, depth, 0);
+  Move m = { (int8_t)(packed / 10000 - 1), (int8_t)(packed / 100 % 100 - 1), (int8_t)(packed % 100) };
+  // The referee is this file: a move its rules do not know ends the run.
+  static Move legal[MAX_MOVES];
+  int n = legal_moves(s, legal), fine = 0;
+  for (int i = 0; i < n && !fine; i++) fine = legal[i].slot == m.slot && legal[i].cell == m.cell
+    && (m.cell < 0 || turned(tile_mask[s->pyramid[m.slot]], legal[i].rot) == turned(tile_mask[s->pyramid[m.slot]], m.rot));
+  if (!fine) { fprintf(stderr, "illegal move by the search: %d %d %d\n", m.slot, m.cell, m.rot); exit(3); }
+  return m;
+}
+#endif
+
 /** A player by name: easy, medium, hard as on the site, or a number: the search with that many judged positions a move. */
 static Move player_move(const char *who, const State *s) {
   if (!strcmp(who, "random")) return choose_move(s, 0);
   if (!strcmp(who, "easy")) return choose_move(s, (double)(rnd() >> 11) / 9007199254740992.0 < 0.4 ? 0 : 1);
   if (!strcmp(who, "medium")) return choose_move(s, 1);
   if (!strcmp(who, "hard")) return choose_move(s, 2);
+#ifdef LAMP
+  if (who[0] == 'l') return lamp_search(s, atoi(who + 1));
+#endif
   if (who[0] == 'd') { // d4: the search, four moves deep; d8t5000: eight deep, in at most 5000 ms a move
     const char *t = strchr(who, 't');
     return search_deep(s, 0, t ? atof(t + 1) : 0, atoi(who + 1), NULL);
@@ -429,7 +452,7 @@ static void shuffle_deal(int8_t *deal) {
   for (int i = tile_count - 1; i > 0; i--) { int j = (int)(rnd() % (uint64_t)(i + 1)); int8_t t = deal[i]; deal[i] = deal[j]; deal[j] = t; }
 }
 
-static int cmd_selfplay(long nodes, double ms, int games, uint64_t seed, int max_depth) {
+static int cmd_selfplay(long nodes, double ms, int games, uint64_t seed, int max_depth, int lamp) {
   long first = 0, ties = 0, diff = 0, flips = 0, discards = 0, lead_changes = 0, depth_sum = 0, moves = 0;
   double t0 = now_ms();
   for (int g = 0; g < games; g++) {
@@ -441,8 +464,13 @@ static int cmd_selfplay(long nodes, double ms, int games, uint64_t seed, int max
     start_game(&s, deal);
     int leader = 0;
     while (s.left > 0) {
-      int reached;
-      Move m = search_deep(&s, nodes, ms, max_depth, &reached);
+      int reached = max_depth;
+      Move m;
+#ifdef LAMP
+      if (lamp) m = lamp_search(&s, max_depth); else
+#endif
+      m = search_deep(&s, nodes, ms, max_depth, &reached);
+      (void)lamp;
       depth_sum += reached; moves++;
       if (m.slot >= 0 && m.cell < 0) discards++;
       flips += apply_move(&s, m);
@@ -606,8 +634,16 @@ int main(int argc, char **argv) {
   setup_tiles(argv[2], argv[3]);
   table = calloc((size_t)1 << TABLE_BITS, sizeof(Entry));
   arena = malloc(sizeof(Reply[MAX_MOVES]) * MAX_PLY);
+#ifdef LAMP
+  if (tile_count == 20) {
+    int masks[20], by[5] = { 0, 0, 0, 0, 0 };
+    for (int i = 0; i < 20; i++) masks[i] = tile_mask[i];
+    sscanf(argv[3], "%d,%d,%d,%d,%d", &by[0], &by[1], &by[2], &by[3], &by[4]);
+    lamp_setup(masks, by);
+  }
+#endif
   if (!strcmp(argv[1], "replay")) return cmd_replay();
-  if (!strcmp(argv[1], "selfplay") && argc >= 8) return cmd_selfplay(atol(argv[4]), atof(argv[5]), atoi(argv[6]), strtoull(argv[7], NULL, 10), argc >= 9 ? atoi(argv[8]) : 0);
+  if (!strcmp(argv[1], "selfplay") && argc >= 8) return cmd_selfplay(atol(argv[4]), atof(argv[5]), atoi(argv[6]), strtoull(argv[7], NULL, 10), argc >= 9 ? atoi(argv[8]) : 0, argc >= 10 && !strcmp(argv[9], "lamp"));
   if (!strcmp(argv[1], "duel") && argc >= 8) return cmd_duel(argv[4], argv[5], atoi(argv[6]), strtoull(argv[7], NULL, 10));
   if (!strcmp(argv[1], "move") && argc >= 7) return cmd_move(atol(argv[4]), atof(argv[5]), strtoull(argv[6], NULL, 10));
   fprintf(stderr, "bad arguments\n");

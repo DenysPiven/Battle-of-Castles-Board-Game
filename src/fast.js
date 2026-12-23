@@ -1,25 +1,24 @@
-// The bot of the game: one search, written in C (scripts/fast/castles.c) and compiled to WebAssembly. A level is
-// how many moves ahead it looks. It knows the square board with the plain rules only; other boards use src/bot.js.
+// The bot of the game: one search (scripts/fast/lamp.hpp, the search of GenieLamp with its hand-written valuation)
+// compiled to WebAssembly. A level is how many moves ahead it looks. It knows the square board with the plain rules
+// only; other boards use src/bot.js.
 const version = new URL(import.meta.url).search;
 const CELLS = 25;
 /** Moves looked ahead at each level. */
 export const DEPTHS = { easy: 2, medium: 4, hard: 6, expert: 8, super: 8 };
-// The deepest look may not finish in time: then the best move of the last finished round is played. The Super
-// expert differs from the Expert in this alone: it is given three times as long, so it finishes far more often.
-const MOVE_MS = { super: 15000 };
-const USUAL_MS = 5000;
+// A ceiling only: the deepest level answers in a small part of a second.
+const MOVE_MS = 5000;
 let loading = null;
 let laid = '';
 
 const arrows = (mask) => mask.toString(2).replaceAll('0', '').length;
 
 /** Whether the C engine can play this position; otherwise the caller falls back to the JavaScript expert. */
-export const fastKnows = (state) => state.v.id === 'square' && state.v.cellCount === CELLS && !state.chain && !state.relay && !state.rules && !state.colour
-  && state.v.tiles.every((tile) => tile.crowns === state.v.tiles.find((other) => arrows(other.mask) === arrows(tile.mask)).crowns);
+export const fastKnows = (state) => state.v.id === 'square' && state.v.cellCount === CELLS && !state.chain && !state.relay && !state.rules && !state.colour && state.v.tiles.length === 20
+  && state.v.tiles.every((tile) => tile.crowns <= 1) && state.v.tiles.every((tile) => tile.crowns === state.v.tiles.find((other) => arrows(other.mask) === arrows(tile.mask)).crowns);
 
 /** The best move for the player to act at this level. */
-export async function fastMove(state, level, rng = Math.random) {
-  loading ??= import(`./castles-wasm.js${version}`).then((module) => module.default());
+export async function fastMove(state, level) {
+  loading ??= import(`./lamp-wasm.js${version}`).then((module) => module.default());
   const engine = await loading;
   const { tiles } = state.v;
   const set = tiles.map((tile) => tile.mask).join(',');
@@ -37,6 +36,6 @@ export async function fastMove(state, level, rng = Math.random) {
     heap[wire + 3 + cell * 3] = tile ? tile.crowns : 0;
   });
   state.pyramid.forEach((id, slot) => { heap[wire + 1 + CELLS * 3 + slot] = id ?? -1; });
-  const packed = engine.ccall('fast_move', 'number', ['number', 'number', 'number'], [DEPTHS[level] ?? DEPTHS.hard, MOVE_MS[level] ?? USUAL_MS, Math.floor(rng() * 1e9)]);
+  const packed = engine.ccall('fast_move', 'number', ['number', 'number'], [DEPTHS[level] ?? DEPTHS.hard, MOVE_MS]);
   return { slot: Math.floor(packed / 10000) - 1, cell: (Math.floor(packed / 100) % 100) - 1, rot: packed % 100 };
 }
