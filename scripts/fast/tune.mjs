@@ -7,6 +7,7 @@
 // and the second player to win equally often with an even points gap, and the game to stay lively.
 // Build the engine first: scripts/fast/build.sh
 import { execFile } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { VARIANTS } from '../../src/engine.js';
 import { MAX_ARROWS, arrowCount, canonical, catalogue, describe, key, neighbour, seeded } from './tiles.mjs';
 
@@ -14,6 +15,9 @@ const ENGINE = new URL('./castles', import.meta.url).pathname;
 const base = VARIANTS.square;
 const minutes = Number(process.argv[2] ?? 60);
 const processes = Number(process.argv[3] ?? 12);
+// A number in this file changes how many engines run at once while the search is going: echo 3 > training/cores
+const CORES = new URL('../../training/cores', import.meta.url);
+const allowed = () => { const n = existsSync(CORES) ? Number(readFileSync(CORES, 'utf8')) : NaN; return n >= 1 ? n : processes; };
 const seed = Number(process.argv[4] ?? 1);
 const SCREEN = { candidates: 30, games: 300, depth: 6 };
 const CONFIRM = { finalists: 3, games: 500, depth: 8 };
@@ -24,7 +28,7 @@ const CHUNK = 10;
 const queue = [];
 let running = 0;
 function pump() {
-  while (running < processes && queue.length) {
+  while (running < allowed() && queue.length) {
     const { args, resolve, reject } = queue.shift();
     running += 1;
     execFile(ENGINE, args, (error, stdout) => {
@@ -73,6 +77,7 @@ for (let step = 0; ; step++) {
   const here = await measure(current, fresh, CONFIRM);
   console.log(`${stamp()} step ${step}: ${brief(here)}`);
   console.log(`  set ${show(current)}`);
+  console.log(`  masks ${current.masks.join(',')} ${[1, 2, 3, 4, 5].map((k) => current.crowns[k] ?? 0).join(',')}`);
   if (!best || here.score > best.stats.score) best = { set: current, stats: here };
   if (Date.now() > deadline) break;
   const seen = new Set([key(current)]);
