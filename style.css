@@ -300,9 +300,11 @@ kbd { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); border-
   overflow: hidden;
 }
 .tabs button {
-  min-width: 96px;
+  display: grid;
+  place-items: center;
+  min-width: 0;
   min-height: 36px;
-  padding: 0 16px;
+  padding: 0 14px;
   border: 0;
   background: var(--slate);
   color: var(--muted);
@@ -311,7 +313,8 @@ kbd { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line); border-
   cursor: pointer;
 }
 .tabs button[aria-selected='true'] { background: var(--bone); color: var(--ink); }
-.tabs .glyph { display: none; width: 20px; height: 20px; fill: currentColor; }
+.tabs .glyph { display: block; width: 20px; height: 20px; fill: currentColor; }
+.tabs button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .rulebook-link[hidden] { display: none; }
 
 /* Game mode: one of three, as a single switch */
@@ -389,8 +392,6 @@ button, select, a { touch-action: manipulation; }
   body { position: relative; }
   .tabs { position: absolute; }
   body.duel .tabs { top: auto; bottom: calc(100px + env(safe-area-inset-bottom)); }
-  .tabs .glyph { display: block; }
-  .tabs button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .lang { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
   body.duel .lang, body.duel .logo { display: none; }
   body.duel .scores { display: none; }
