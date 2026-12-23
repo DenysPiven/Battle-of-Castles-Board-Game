@@ -7,6 +7,7 @@ if (!steps.length) { console.log('no step finished yet'); process.exit(0); }
 const done = lines.some((l) => l.startsWith('RESULT'));
 const start = steps[0].at - 60000, spent = (Date.now() - start) / 60000, share = done ? 1 : Math.min(1, spent / minutes);
 const best = steps.reduce((a, b) => (b.score > a.score ? b : a)), last = steps[steps.length - 1];
+const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
 const bar = '#'.repeat(Math.round(share * 30)).padEnd(30, '.');
-console.log(`[${bar}] ${Math.round(share * 100)}%  ${done ? 'finished' : `${Math.max(0, Math.round(minutes - spent))} min left, then a final check of about 6 min`}`);
+console.log(`[${bar}] ${Math.round(share * 100)}%  ${done ? 'finished' : `${hm(Math.max(0, Math.round(minutes - spent)))} left, then a final check of about 6 min`}`);
 console.log(`steps done: ${last.step}   first player wins: start ${steps[0].first}%, now ${last.first}%, best ${best.first}% (step ${best.step})`);
