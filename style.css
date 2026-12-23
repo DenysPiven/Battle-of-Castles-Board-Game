@@ -669,6 +669,8 @@ body[data-shape='rhomb'] .hand-tile:empty { border: 0; background: var(--slate);
 /* An enemy arrow that points back at the tile being tried: it keeps that tile from flipping */
 .cell .tile .mark.shield { fill: #e5321f; stroke: #fff; stroke-width: 3; paint-order: stroke; animation: shield-pulse 0.9s ease-in-out infinite; }
 @keyframes shield-pulse { 50% { fill: #ff8a6b; } }
+/* On a tile flipped by the last move the flip stays first in the list, so taking the highlight away does not replay it. */
+.cell.flipped .tile .mark.shield { animation: flip-mark 0.56s step-end var(--flip-delay, 0ms) backwards, shield-pulse 0.9s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .turning .tile .spin, .cell .tile .mark.shield, .cell.flipped .tile *, .result { animation: none !important; } }
 
 /* The board seen from the second player's side. Their castle is drawn turned, so here it stands upright. */
