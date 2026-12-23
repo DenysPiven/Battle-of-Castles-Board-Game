@@ -434,11 +434,13 @@ function renderInfo() {
   $('rules-toggle').textContent = t(rulesOpen ? 'rulesHide' : 'rulesShow');
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
-  for (const id of ['best', 'chain', 'relay']) $(id).closest('label').hidden = !dev;
-  document.querySelector('.switches').hidden = !dev;
+  // A guest online has no developer mode: the host sets the rules of the room, and the guest sees them at work.
+  const devOn = dev && !(net && !hosting());
+  for (const id of ['best', 'chain', 'relay']) $(id).closest('label').hidden = !devOn;
+  document.querySelector('.switches').hidden = !devOn;
   // Outside developer mode there is one board, so its lone tab is not shown either.
-  document.querySelector('.tabs').hidden = !dev && !ARCHIVED.has(variant.id);
-  document.body.classList.toggle('dev', dev);
+  document.querySelector('.tabs').hidden = !devOn && !ARCHIVED.has(variant.id);
+  document.body.classList.toggle('dev', devOn);
   $('chain').checked = chain;
   $('best').checked = hintOn;
   $('relay').checked = relay;
@@ -559,7 +561,7 @@ function dropHint() {
 
 /** Asks the expert for the best move in the position on the board; it appears when found, at once if remembered. */
 function askHint() {
-  if (!hintOn || isOver(game) || locked() || VARIANTS[variant.id] !== variant) { dropHint(); return; }
+  if (!hintOn || isOver(game) || locked() || VARIANTS[variant.id] !== variant || (net && !hosting())) { dropHint(); return; }
   if (hint.game === game) return;
   dropHint();
   const asked = game;
@@ -667,7 +669,7 @@ function restart(swap = false) {
 }
 
 function setVariant(id) {
-  if (!playable(id) || VARIANTS[id] === variant) return;
+  if (!playable(id) || VARIANTS[id] === variant || (net && !hosting())) return;
   variant = VARIANTS[id];
   store(VARIANT_KEY, id);
   window.history.replaceState(null, '', `#${id}`);
@@ -785,6 +787,9 @@ function leaveOnline() {
   net = null;
   try { sessionStorage.removeItem(ONLINE_KEY); } catch { /* storage unavailable */ }
   window.history.replaceState(null, '', `${location.pathname}${location.hash}`);
+  // Rules taken from a host's room do not stay with a guest.
+  chain = dev && readStored(CHAIN_KEY, 'off') === 'on';
+  relay = dev && readStored(RELAY_KEY, 'off') === 'on';
   restart();
 }
 
@@ -858,6 +863,7 @@ document.querySelector('.logo').addEventListener('click', () => {
   devTapAt = now;
   if (devTaps < DEV_TAPS) return;
   devTaps = 0;
+  if (net && !hosting()) return;
   dev = !dev;
   store(DEV_KEY, dev ? 'on' : 'off');
   if (!dev) {
