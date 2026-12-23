@@ -94,6 +94,9 @@ const aim = () => (pinned >= 0 ? pinned : hover);
 
 // Online game: { role: 'host' | 'guest', me: 0 | 1, id, room, error }. The host plays Blue.
 let net = null;
+// What the friend online is trying right now: the tile taken, the cell it is held over, how it is turned.
+let theirs = null;
+let told = '';
 const connected = () => Boolean(net?.room?.open);
 const botPlayer = () => (net || mode !== 'bot' ? -1 : Number($('side').value));
 const botToMove = () => !isOver(game) && game.turn === botPlayer();
@@ -155,11 +158,14 @@ boardEl.addEventListener('contextmenu', (event) => { event.preventDefault(); tur
 
 function renderBoard() {
   const humanTurn = !isOver(game) && !locked();
+  tell();
+  // On the friend's turn online the board shows the tile they are trying, as it shows one's own.
+  const shown = watching() ? theirs : { slot: selected, cell: aim(), rot };
   const legal = humanTurn && selected !== null ? legalCells(game) : [];
-  const tile = selected !== null ? variant.tiles[game.pyramid[selected]] : null;
-  const target = aim();
-  const showPreview = tile && legal.includes(target);
-  const previewMask = showPreview ? maskOn(variant, rotate(tile.mask, rot, variant), target) : 0;
+  const tile = shown.slot !== null ? variant.tiles[game.pyramid[shown.slot]] : null;
+  const target = shown.cell;
+  const showPreview = tile && (watching() ? legalCells(game) : legal).includes(target);
+  const previewMask = showPreview ? maskOn(variant, rotate(tile.mask, shown.rot, variant), target) : 0;
   const trail = [];
   const threatened = showPreview ? captures(game.board, target, previewMask, game.turn, variant, chain, relay, null, null, trail) : [];
   // Enemy arrows that point back at the tile being tried: each one keeps its tile from flipping.
@@ -264,7 +270,7 @@ function renderPyramid() {
         el.innerHTML = draw(tile.mask, tile.crowns, faceUp());
         const isOpen = open.includes(index);
         el.classList.add(isOpen ? 'open' : 'covered');
-        el.classList.toggle('selected', selected === index);
+        el.classList.toggle('selected', (watching() ? theirs.slot : selected) === index);
         el.classList.toggle('hinted', hint.game === game && hint.move?.slot === index);
         el.disabled = !isOpen || !humanTurn;
         el.setAttribute('aria-label', t(isOpen ? 'slotLabel' : 'slotCovered', { crowns: tile.crowns }));
@@ -286,7 +292,7 @@ function renderPicker() {
     el.type = 'button';
     el.className = 'pick';
     el.innerHTML = draw(tile.mask, tile.crowns, faceUp());
-    el.classList.toggle('selected', selected === index);
+    el.classList.toggle('selected', (watching() ? theirs.slot : selected) === index);
     el.classList.toggle('hinted', hint.game === game && hint.move?.slot === index);
     el.disabled = !humanTurn;
     el.setAttribute('aria-label', t('slotLabel', { crowns: tile.crowns }));
@@ -390,8 +396,9 @@ function renderInfo() {
   $('status').textContent = status;
   $('hint').textContent = hint;
 
-  const tile = selected !== null ? variant.tiles[game.pyramid[selected]] : null;
-  $('hand-tile').innerHTML = tile ? draw(rotate(tile.mask, rot, variant), tile.crowns, game.turn) : '';
+  const held = watching() ? theirs : { slot: selected, rot };
+  const tile = held.slot !== null ? variant.tiles[game.pyramid[held.slot]] : null;
+  $('hand-tile').innerHTML = tile ? draw(rotate(tile.mask, held.rot, variant), tile.crowns, game.turn) : '';
   $('hand-tile').classList.toggle('turning', performance.now() < turning.until);
   $('hand-tile').style.setProperty('--turn-from', `${-turning.step * 360 / variant.rotations}deg`);
   $('turn').hidden = selected === null || !legalCells(game).length || locked() || over;
@@ -448,6 +455,37 @@ function render() {
   renderPyramid();
   renderPicker();
   renderBoard();
+  renderInfo();
+}
+
+/** True while the friend online is to move and has a tile in hand. */
+function watching() {
+  return Boolean(net && theirs && connected() && game.turn !== net.me && !isOver(game) && game.pyramid[theirs.slot] != null);
+}
+
+/** Lets the friend online see the tile being tried: sent whenever it is taken, moved, turned or put back. */
+function tell() {
+  if (!connected()) { told = ''; return; }
+  const mine = game.turn === net.me && !isOver(game) && selected !== null ? { slot: selected, cell: aim(), rot } : null;
+  const key = JSON.stringify(mine);
+  if (key === told) return;
+  told = key;
+  net.room.send({ type: 'aim', aim: mine });
+}
+
+/** The friend's tile in hand, as they sent it. */
+function watch(aimed) {
+  const sound = aimed && Number.isInteger(aimed.slot) && Number.isInteger(aimed.cell) && Number.isInteger(aimed.rot)
+    && aimed.slot >= 0 && aimed.slot < game.pyramid.length && aimed.cell < variant.cellCount && aimed.rot >= 0 && aimed.rot < variant.rotations;
+  const next = sound ? { slot: aimed.slot, cell: aimed.cell, rot: aimed.rot } : null;
+  if (next && theirs && next.slot === theirs.slot && next.rot !== theirs.rot) {
+    const step = (next.rot - theirs.rot + variant.rotations) % variant.rotations;
+    turning = { until: performance.now() + TURN_MS, step: step > variant.rotations / 2 ? step - variant.rotations : step };
+  }
+  theirs = next;
+  renderBoard();
+  renderPyramid();
+  renderPicker();
   renderInfo();
 }
 
@@ -663,6 +701,7 @@ function adopt(data) {
   game = { ...data.game, v: variant, chain, relay };
   undoStack = [];
   selected = null;
+  theirs = null;
   hover = -1;
   pinned = -1;
   resultSeen = false;
@@ -671,8 +710,8 @@ function adopt(data) {
 }
 
 const onlineHandlers = {
-  onOpen() { net.error = false; net.tries = 0; if (net.role === 'host') sync(); render(); },
-  onData(message) { if (message?.type === 'state') adopt(message); },
+  onOpen() { net.error = false; net.tries = 0; told = ''; theirs = null; if (net.role === 'host') sync(); render(); },
+  onData(message) { if (message?.type === 'state') adopt(message); else if (message?.type === 'aim') watch(message.aim); },
   onClose() { net.error = net.role === 'guest'; render(); rejoin(); },
   onError() { net.error = true; render(); rejoin(); },
 };
