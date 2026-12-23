@@ -290,19 +290,24 @@ function renderPyramid() {
 /** Phones: the open tiles again as one row of large buttons; the pyramid above stays as a map. */
 function renderPicker() {
   const humanTurn = !isOver(game) && !locked();
-  $('picker').replaceChildren(...availableSlots(game).map((index) => {
+  // Two at one screen each have a row of their own, at their own edge of a phone: the open tiles in their colour,
+  // to be taken on their move only.
+  const duel = !net && botPlayer() < 0;
+  const row = (owner, mine) => availableSlots(game).map((index) => {
     const tile = variant.tiles[game.pyramid[index]];
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'pick';
-    el.innerHTML = draw(tile.mask, tile.crowns, faceUp());
-    el.classList.toggle('selected', (watching() ? theirs.slot : selected) === index);
-    el.classList.toggle('hinted', hint.game === game && hint.move?.slot === index);
-    el.disabled = !humanTurn;
+    el.innerHTML = draw(tile.mask, tile.crowns, owner);
+    el.classList.toggle('selected', mine && (watching() ? theirs.slot : selected) === index);
+    el.classList.toggle('hinted', mine && hint.game === game && hint.move?.slot === index);
+    el.disabled = !humanTurn || !mine;
     el.setAttribute('aria-label', t('slotLabel', { crowns: tile.crowns }));
     el.addEventListener('click', () => select(index));
     return el;
-  }));
+  });
+  $('picker').replaceChildren(...(duel ? row(0, game.turn === 0) : row(faceUp(), true)));
+  $('picker-far').replaceChildren(...(duel ? row(1, game.turn === 1) : []));
 }
 
 // Advantage bar: the share of playouts from this position that Blue wins, refined in small batches.
@@ -410,12 +415,21 @@ function renderInfo() {
   $('hand-tile').innerHTML = tile ? draw(rotate(tile.mask, held.rot, variant), tile.crowns, game.turn) : '';
   $('hand-tile').classList.toggle('turning', performance.now() < turning.until);
   $('hand-tile').style.setProperty('--turn-from', `${-turning.step * 360 / variant.rotations}deg`);
-  $('turn').hidden = selected === null || !legalCells(game).length || locked() || over;
-  $('place').hidden = selected === null || !legalCells(game).length || locked() || over;
-  $('place').disabled = pinned < 0;
+  const canAct = selected !== null && legalCells(game).length > 0 && !locked() && !over;
+  // Two at one phone: both players' buttons stay where they are, and work on their own move only.
+  const still = !net && botPlayer() < 0 && phone.matches;
+  $('turn').hidden = !still && !canAct;
+  $('place').hidden = !still && !canAct;
+  $('turn').disabled = still && !(canAct && game.turn === 0);
+  $('place').disabled = pinned < 0 || (still && !(canAct && game.turn === 0));
+  $('far-turn').disabled = !(canAct && game.turn === 1);
+  $('far-place').disabled = pinned < 0 || !(canAct && game.turn === 1);
   // Online there is nothing to take back and no other mode to switch to: the way out is Leave.
   $('undo').hidden = net !== null;
   $('undo').disabled = !undoStack.length;
+  $('far-undo').disabled = !undoStack.length;
+  const tally = `<span data-player="1">${playerName(1)} ${totals[1].total}</span><span data-player="0">${playerName(0)} ${totals[0].total}</span>`;
+  for (const id of ['tally-far', 'tally-near']) if ($(id).dataset.key !== tally) { $(id).innerHTML = tally; $(id).dataset.key = tally; }
   for (const id of ['level', 'side']) $(id).closest('label').hidden = botPlayer() < 0;
   for (const button of document.querySelectorAll('.modes button')) {
     button.setAttribute('aria-selected', String(button.dataset.mode === (net ? 'online' : mode)));
@@ -864,9 +878,10 @@ for (const button of document.querySelectorAll('.modes button')) {
 $('online-copy').addEventListener('click', copyInvite);
 $('online-leave').addEventListener('click', leaveOnline);
 $('online-swap').addEventListener('click', swapSides);
-$('undo').addEventListener('click', undo);
-$('place').addEventListener('click', place);
-$('turn').addEventListener('click', () => turnTile(1));
+for (const id of ['undo', 'far-undo']) $(id).addEventListener('click', undo);
+for (const id of ['place', 'far-place']) $(id).addEventListener('click', place);
+for (const id of ['turn', 'far-turn']) $(id).addEventListener('click', () => turnTile(1));
+phone.addEventListener('change', () => render());
 $('result-new').addEventListener('click', () => restart());
 $('result-swap').addEventListener('click', swapSides);
 $('result-close').addEventListener('click', () => { resultSeen = true; renderInfo(); });

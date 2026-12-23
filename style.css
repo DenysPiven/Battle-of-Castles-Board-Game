@@ -601,10 +601,14 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
   .table { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
 
-/* Phones, two players at one screen: on the far player's turn the pick row moves to their edge and runs from their
-   left, and the hint turns to face them. The pyramid stays as it is, and the tiles keep the way they will lie on the board. */
+/* Phones, two players at one screen: a still, mirrored page. From the far edge: the far player's pick row, the
+   score and their buttons turned to face them, their move line; the board; then the same for the near player. Nothing
+   moves between turns. The logo and the language switch go below, with the pyramid. */
+.tally, .far-actions, .picker-far { display: none; }
 @media (max-width: 600px) {
-  body.opposite .picker {
+  body.duel { position: relative; }
+  body.duel .picker-far {
+    display: flex;
     top: 0;
     bottom: auto;
     flex-direction: row-reverse;
@@ -612,18 +616,29 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
     border-top: 0;
     border-bottom: 1px solid var(--line);
   }
-  body.opposite .pick.selected { transform: translateY(5px); }
-  body.opposite .hint { rotate: 180deg; }
-  /* The far player's turn mirrors the rest too: the buttons go to their side of the board, turned to face them,
-     and so do the scores. A row is kept free on either side of the board, so the board itself never moves. */
-  body.duel .board-wrap { grid-template-rows: 64px auto auto auto 64px; }
-  body.duel .board-wrap .cue { grid-area: 2 / 2; }
-  body.duel .board-wrap .edge { grid-area: 3 / 1; }
-  body.duel .board-wrap .board { grid-area: 3 / 2; }
-  body.duel .board-wrap .cue-near { grid-area: 4 / 2; }
-  body.duel .board-wrap .board-actions { grid-area: 5 / 2; }
-  body.opposite .board-wrap .board-actions { grid-area: 1 / 2; rotate: 180deg; }
-  body.opposite .scores { rotate: 180deg; }
+  body.duel .picker-far .pick.selected { transform: translateY(5px); }
+  body.duel .pick:disabled { opacity: 0.4; }
+  body.duel .table { padding-top: calc(max(12px, env(safe-area-inset-top)) + var(--far-row)); }
+  body.duel .tabs { top: calc(max(12px, env(safe-area-inset-top)) + var(--far-row)); }
+  body.duel.dev .table { padding-top: calc(max(12px, env(safe-area-inset-top)) + 52px + var(--far-row)); }
+  body.duel .scores { display: none; }
+  body.duel .logo { position: static; order: 30; align-self: flex-start; }
+  body.duel .lang { top: auto; bottom: calc(100px + env(safe-area-inset-bottom)); }
+  body.duel .tally { display: flex; justify-content: space-between; margin: 0; padding: 0 2px; min-height: 26px; font: 700 15px/26px 'Cinzel', 'Forum', serif; letter-spacing: 0.08em; text-transform: uppercase; }
+  body.duel .tally [data-player='0'] { color: #6f9bea; }
+  body.duel .tally [data-player='1'] { color: var(--or); }
+  body.duel .far-actions { display: flex; margin: 6px 0 4px; rotate: 180deg; }
+  body.duel .board-wrap .board-actions:not(.far-actions) { margin: 4px 0 6px; }
+  body.duel .tally-far { rotate: 180deg; grid-area: 1 / 2; }
+  body.duel .board-wrap .far-actions { grid-area: 2 / 2; }
+  body.duel .board-wrap .cue { grid-area: 3 / 2; margin: 0; }
+  body.duel .board-wrap .edge { grid-area: 4 / 1; }
+  body.duel .board-wrap .board { grid-area: 4 / 2; }
+  body.duel .board-wrap .cue-near { grid-area: 5 / 2; margin: 0; }
+  body.duel .board-wrap .board-actions:not(.far-actions) { grid-area: 6 / 2; }
+  body.duel .tally-near { grid-area: 7 / 2; }
+  .board-actions #far-turn, .board-actions #far-place { margin-left: 8px; }
+}
 }
 .field[hidden] { display: none; }
 
@@ -738,3 +753,6 @@ body[data-shape='rhomb'] .hand-tile:empty { border: 0; background: var(--slate);
 }
 @keyframes thinking { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .score.thinking .score-name::after { animation-duration: 2.4s; } }
+
+/* Whatever lays a field out, a hidden one stays hidden. */
+.field[hidden] { display: none; }
