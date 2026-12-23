@@ -147,7 +147,7 @@ function buildBoard() {
     }
     el.addEventListener('mouseenter', () => { hover = cell; renderBoard(); });
     el.addEventListener('mouseleave', () => { if (hover === cell) { hover = -1; renderBoard(); } });
-    el.addEventListener('click', () => pin(cell));
+    el.addEventListener('click', () => { if (game.board[cell]?.castle) devTap(); else pin(cell); });
     boardEl.append(el);
   }
 }
@@ -903,7 +903,8 @@ $('relay').addEventListener('change', () => {
 // Ten taps on the logo, none more than a second after the one before, switch developer mode.
 let devTaps = 0;
 let devTapAt = 0;
-document.querySelector('.logo').addEventListener('click', () => {
+// Ten quick taps on the logo, or on a castle on the board, switch developer mode.
+function devTap() {
   const now = Date.now();
   devTaps = now - devTapAt < 1000 ? devTaps + 1 : 1;
   devTapAt = now;
@@ -932,7 +933,8 @@ document.querySelector('.logo').addEventListener('click', () => {
     hintOn = readStored(HINT_KEY, 'off') === 'on';
     setRules();
   }
-});
+}
+document.querySelector('.logo').addEventListener('click', devTap);
 $('best').addEventListener('change', () => {
   hintOn = $('best').checked;
   store(HINT_KEY, hintOn ? 'on' : 'off');
