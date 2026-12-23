@@ -1,9 +1,9 @@
 // The tile-set search, steered by the bot's own search (lamp.hpp) playing itself.
 //   node scripts/fast/tune.mjs [margin] [processes] [seed] [masks] [diamonds]
 // It runs until, in the careful sample, the two players win within twice `margin` points of half each (2 by default,
-// ties counted the way the score counts them) with few look-alike tiles, or until the file training/stop appears; then the best set is checked at depth 10.
+// ties counted the way the score counts them) with few look-alike tiles and ties in no more than a fifth of the games, or until the file training/stop appears; then the best set is checked at depth 10.
 // Sets are screened with both sides looking 6 moves ahead, the best few confirmed at 8, the winner checked at 10.
-// It starts from the square board's current set, or from the 20 arrow masks and the diamonds by arrow count given
+// It starts from the square board's current set, or from the 20 arrow masks and the diamonds given, by arrow count or for each tile
 // (1,1,2,... and 1,1,0,0,0), to go on from a set found earlier. Every step tries sets one small change away, plays each on the
 // same shuffles, and moves to the best one if a larger and deeper sample confirms it. The score (measure.mjs) wants the first
 // and the second player to win equally often, few ties, a lively game and different pictures.
@@ -22,15 +22,17 @@ const seed = Number(process.argv[4] ?? 1);
 const SCREEN = { candidates: 30, games: 300, depth: 6 };
 const CONFIRM = { finalists: 3, games: 500, depth: 8 };
 const FINAL = { games: 1000, depth: 10 };
-const show = (set) => `${describe(base, set.masks)} | diamonds ${JSON.stringify(set.crowns)}`;
+// The tiles by arrows, a tile with diamonds marked with as many stars.
+const show = (set) => set.masks.map((m, i) => [m, set.gems[i]]).sort((a, b) => arrowCount(a[0]) - arrowCount(b[0]) || a[0] - b[0])
+  .map(([m, n]) => describe(base, [m]) + '*'.repeat(n)).join('  ');
 const stamp = () => new Date().toISOString().slice(0, 19);
 
 const rng = seeded(seed * 104729);
 const pool = catalogue(base, MAX_ARROWS[base.id]);
-const crowns = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-for (const t of base.tiles) crowns[arrowCount(t.mask)] = t.crowns;
-if (process.argv[6]) process.argv[6].split(',').forEach((n, i) => { crowns[i + 1] = Number(n); });
-const start = { masks: (process.argv[5] ? process.argv[5].split(',').map(Number) : base.tiles.map((t) => t.mask)).map((m) => canonical(m, base)), crowns };
+const given = process.argv[5] ? process.argv[5].split(',').map(Number) : base.tiles.map((t) => t.mask);
+const told = process.argv[6]?.split(',').map(Number);
+const gems = !told ? base.tiles.map((t) => t.crowns) : told.length === given.length ? told : given.map((m) => told[arrowCount(m) - 1] ?? 0);
+const start = { masks: given.map((m) => canonical(m, base)), gems };
 let current = start;
 let best = null;
 for (let step = 0; ; step++) {
@@ -38,9 +40,9 @@ for (let step = 0; ; step++) {
   const here = await measure(current, fresh, CONFIRM);
   console.log(`${stamp()} step ${step}: ${brief(here)}`);
   console.log(`  set ${show(current)}`);
-  console.log(`  masks ${current.masks.join(',')} ${[1, 2, 3, 4, 5].map((k) => current.crowns[k] ?? 0).join(',')}`);
+  console.log(`  masks ${current.masks.join(',')} ${current.gems.join(',')}`);
   if (!best || here.score > best.stats.score) best = { set: current, stats: here };
-  if (here.fair >= 1 - 0.04 * margin && here.pictures >= 0.8) { console.log(`${stamp()} goal reached`); best = { set: current, stats: here }; break; }
+  if (here.fair >= 1 - 0.04 * margin && here.pictures >= 0.8 && here.ties <= 0.2) { console.log(`${stamp()} goal reached`); best = { set: current, stats: here }; break; }
   if (existsSync(STOP)) { console.log(`${stamp()} stopped by training/stop`); break; }
   const seen = new Set([key(current)]);
   const sets = [];

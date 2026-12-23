@@ -52,7 +52,7 @@ export const describe = (v, masks) => {
 };
 
 export const MAX_ARROWS = { square: 5, hex: 4 };
-const MAX_DIAMONDS = 3;
+const MAX_DIAMONDS = 2; // on one tile, in a search
 /** How alike the tiles of a set are: the chance that two tiles drawn from it show the same picture. */
 export function sameness(masks) {
   let pairs = 0;
@@ -71,17 +71,16 @@ export function seeded(seed) {
   };
 }
 
-/** A tile set one small change away: an arrow added, removed or moved, another picture, or a diamond more or less. */
+/** A tile set one small change away: an arrow added, removed or moved, another picture, or a tile's diamonds changed. */
 export function neighbour(base, set, pool, rng) {
   const pick = (list) => list[Math.floor(rng() * list.length)];
   const masks = [...set.masks];
-  const crowns = { ...set.crowns };
-  if (rng() < 0.12) {
-    const k = 1 + Math.floor(rng() * MAX_ARROWS[base.id]);
-    crowns[k] = Math.max(0, Math.min(MAX_DIAMONDS, crowns[k] + (rng() < 0.5 ? 1 : -1)));
-    return { masks, crowns };
-  }
+  const gems = [...set.gems];
   const i = Math.floor(rng() * masks.length);
+  if (rng() < 0.3) {
+    gems[i] = pick([...Array(MAX_DIAMONDS + 1).keys()].filter((n) => n !== gems[i]));
+    return { masks, gems };
+  }
   const m = masks[i];
   const on = [...Array(base.dirCount).keys()].filter((d) => m & (1 << d));
   const off = [...Array(base.dirCount).keys()].filter((d) => !(m & (1 << d)));
@@ -92,10 +91,12 @@ export function neighbour(base, set, pool, rng) {
   else if (kind < 0.85) next = (m & ~(1 << pick(on))) | (1 << pick(off));
   else next = pick(pool);
   masks[i] = canonical(next, base);
-  return { masks, crowns };
+  return { masks, gems };
 }
 
-export const key = (set) => `${[...set.masks].sort((a, b) => a - b).join(',')}|${Object.values(set.crowns).join('')}`;
+/** The same for two sets that differ only in the order of their tiles. */
+export const key = (set) => (set.gems ? set.masks.map((m, i) => m * 10 + set.gems[i]).sort((a, b) => a - b).join(',')
+  : `${[...set.masks].sort((a, b) => a - b).join(',')}|${Object.values(set.crowns).join('')}`);
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   for (const v of Object.values(VARIANTS)) console.log(v.id, JSON.stringify(census(v)));

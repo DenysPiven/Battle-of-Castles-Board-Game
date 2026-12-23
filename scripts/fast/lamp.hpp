@@ -61,7 +61,8 @@ struct Tables {
         dirTo[c][n] = u8(d); around[c] |= 1u << n; if (!(d & 1)) beside[c] |= 1u << n;
       }
     }
-    lay(TILE_MASK, TILE_DIAMONDS);
+    int each[SLOTS]; for (int t = 0; t < SLOTS; t++) { const int arrows = pop(u32(TILE_MASK[t])); each[t] = arrows >= 1 && arrows <= 5 ? TILE_DIAMONDS[arrows - 1] : 0; }
+    lay(TILE_MASK, each);
     const int rows[5] = {2, 3, 4, 5, 6}; int start = 0;
     for (int r = 0; r < 4; r++) { for (int i = 0; i < rows[r]; i++) for (int j = 0; j < 2; j++) { int s = start + i, c = start + rows[r] + i + j; coveredBy[s] |= 1u << c; covers[c] |= 1u << s; } start += rows[r]; }
     Rng g(20261223);
@@ -71,14 +72,14 @@ struct Tables {
     memset(less, 0, sizeof less);
     for (int d = 1; d < 64; d++) for (int n = 1; n < 64; n++) less[d][n] = u8(0.4 + std::log(d) * std::log(n) / 1.8);
   }
-  /** Another set of 20 tiles: their arrows, and the diamonds (0 to 3) on a tile by its number of arrows. */
+  /** Another set of 20 tiles: the arrows and the diamonds (0 to 3) of each. Tiles alike in both are one kind. */
   void lay(const int* masks, const int* diamonds) {
     kinds = 0;
     for (int t = 0; t < SLOTS; t++) {
-      int k = 0; while (k < kinds && kindMask[k] != masks[t]) k++;
+      const int value = 1 + std::min(3, std::max(0, diamonds[t]));
+      int k = 0; while (k < kinds && (kindMask[k] != masks[t] || worth[k] != value)) k++;
       if (k == kinds) {
-        const int arrows = pop(u32(masks[t]));
-        kindMask[k] = masks[t]; worth[k] = 1 + (arrows >= 1 && arrows <= 5 ? std::min(3, std::max(0, diamonds[arrows - 1])) : 0); turnCount[k] = 0;
+        kindMask[k] = masks[t]; worth[k] = value; turnCount[k] = 0;
         for (int r = 0; r < 4; r++) {
           int m = ((kindMask[k] << (2 * r)) | (kindMask[k] >> (8 - 2 * r))) & 255; lies[k][r] = u8(m);
           bool twin = false; for (int q = 0; q < turnCount[k]; q++) twin |= lies[k][turns[k][q]] == m;

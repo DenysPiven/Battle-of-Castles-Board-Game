@@ -6,7 +6,7 @@ using namespace lamp;
 static std::unique_ptr<Engine> engine;
 
 extern "C" {
-/** A set of 20 tiles: their arrow masks, and the diamonds (0 to 3) on a tile with 1, 2, 3, 4, 5 arrows. */
+/** A set of 20 tiles: their arrow masks, and the diamonds (0 to 3) on each of them. */
 void lamp_setup(const int* masks, const int* diamonds) {
   T.lay(masks, diamonds);
   if (!engine) engine = std::make_unique<Engine>(22); // the table of known positions: 4M entries, 48 MB
@@ -43,7 +43,9 @@ static int wire[1 + CELLS * 3 + SLOTS];
 static void numbers(const char* text, int* out, int count) { for (int i = 0; i < count; i++) { out[i] = int(strtol(text, const_cast<char**>(&text), 10)); if (*text == ',') text++; } }
 extern "C" {
 EMSCRIPTEN_KEEPALIVE int* fast_wire() { return wire; }
-EMSCRIPTEN_KEEPALIVE void fast_setup(const char* tiles, const char* diamonds) { int masks[SLOTS], by[5]; numbers(tiles, masks, SLOTS); numbers(diamonds, by, 5); lamp_setup(masks, by); }
+EMSCRIPTEN_KEEPALIVE void fast_setup(const char* tiles, const char* diamonds) { int masks[SLOTS], by[5], each[SLOTS]; numbers(tiles, masks, SLOTS); numbers(diamonds, by, 5);
+  for (int t = 0; t < SLOTS; t++) { const int arrows = __builtin_popcount(unsigned(masks[t])); each[t] = arrows >= 1 && arrows <= 5 ? by[arrows - 1] : 0; }
+  lamp_setup(masks, each); }
 EMSCRIPTEN_KEEPALIVE int fast_move(int depth, double ms) {
   int owner[CELLS], mask[CELLS], diamonds[CELLS];
   for (int i = 0; i < CELLS; i++) { owner[i] = wire[1 + i * 3]; mask[i] = wire[2 + i * 3]; diamonds[i] = wire[3 + i * 3]; }

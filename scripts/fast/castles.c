@@ -7,7 +7,7 @@
 //   castles replay <tiles> <diamonds>                            plays scripted games from stdin, for checking
 //
 // <tiles> is the set as 20 comma-separated arrow masks (bit d = direction d, clockwise from north), <diamonds> the
-// diamonds on a tile with 1,2,3,4,5 arrows, e.g. 1,1,0,0,0.
+// diamonds on a tile with 1,2,3,4,5 arrows, e.g. 1,1,0,0,0, or the diamonds on each of the 20 tiles in turn.
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -63,16 +63,17 @@ static int popcount8(int m) { return __builtin_popcount(m); }
 
 /** The pyramid's rows for a number of tiles, as in scripts/tune/tune.mjs. */
 static void setup_tiles(const char *masks, const char *diamonds) {
-  int by_arrows[9] = { 0 };
+  int given[MAX_TILES + 9] = { 0 };
   char buffer[512];
   strncpy(buffer, diamonds, sizeof buffer - 1); buffer[sizeof buffer - 1] = 0;
-  int k = 1;
-  for (char *part = strtok(buffer, ","); part && k <= 8; part = strtok(NULL, ",")) by_arrows[k++] = atoi(part);
+  int k = 0;
+  for (char *part = strtok(buffer, ","); part && k < MAX_TILES; part = strtok(NULL, ",")) given[k++] = atoi(part);
+  const int each = k > 8; // one number for every tile, not for every count of arrows
   strncpy(buffer, masks, sizeof buffer - 1); buffer[sizeof buffer - 1] = 0;
   tile_count = 0;
   for (char *part = strtok(buffer, ","); part && tile_count < MAX_TILES; part = strtok(NULL, ",")) {
     tile_mask[tile_count] = (uint8_t)atoi(part);
-    tile_crowns[tile_count] = (uint8_t)by_arrows[popcount8(tile_mask[tile_count])];
+    tile_crowns[tile_count] = (uint8_t)(each ? given[tile_count] : popcount8(tile_mask[tile_count]) ? given[popcount8(tile_mask[tile_count]) - 1] : 0);
     tile_count++;
   }
   static const int shapes[][8] = { { 18, 3, 4, 5, 6, 0 }, { 20, 2, 3, 4, 5, 6, 0 }, { 21, 1, 2, 3, 4, 5, 6, 0 }, { 22, 4, 5, 6, 7, 0 } };
@@ -331,10 +332,9 @@ int main(int argc, char **argv) {
   setup_board();
   setup_tiles(argv[2], argv[3]);
   if (tile_count != 20) { fprintf(stderr, "the bot plays with 20 tiles\n"); return 2; }
-  int masks[20], by[5] = { 0, 0, 0, 0, 0 };
-  for (int i = 0; i < 20; i++) masks[i] = tile_mask[i];
-  sscanf(argv[3], "%d,%d,%d,%d,%d", &by[0], &by[1], &by[2], &by[3], &by[4]);
-  lamp_setup(masks, by);
+  int masks[20], each[20];
+  for (int i = 0; i < 20; i++) { masks[i] = tile_mask[i]; each[i] = tile_crowns[i]; }
+  lamp_setup(masks, each);
   if (!strcmp(argv[1], "replay")) return cmd_replay();
   if (!strcmp(argv[1], "selfplay") && argc >= 7) return cmd_selfplay(atoi(argv[4]), atoi(argv[5]), strtoull(argv[6], NULL, 10));
   if (!strcmp(argv[1], "duel") && argc >= 8) return cmd_duel(atoi(argv[4]), atoi(argv[5]), atoi(argv[6]), strtoull(argv[7], NULL, 10));
