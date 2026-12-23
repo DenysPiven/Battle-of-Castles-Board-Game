@@ -438,8 +438,8 @@ function renderInfo() {
   }
   $('online-panel').hidden = net === null;
   $('status').classList.toggle('quiet', quiet);
-  // Two at one screen sit across it, and each has the line above the board as they see it: Blue's at the far edge,
-  // Yellow's at the near one, turned to face them. Against the bot:
+  // Two at one screen sit across it, and each has the line at their own edge of the board, by their buttons:
+  // Blue's at the near edge, Yellow's at the far one, turned to face them. Against the bot:
   // above the board on one's own move only. Online: above the board, pulsing on one's own move, still on the friend's.
   const duel = !net && botPlayer() < 0;
   const live = !over && (!net || connected());
@@ -447,10 +447,10 @@ function renderInfo() {
   const near = $('cue-near');
   near.hidden = !duel;
   for (const cue of [top, near]) { cue.textContent = t('moveOf', { name: playerName(game.turn) }); cue.dataset.player = String(game.turn); }
-  near.classList.add('far');
-  top.classList.toggle('on', live && (duel ? game.turn === 0 : net ? true : !botToMove()));
+  top.classList.toggle('far', duel);
+  top.classList.toggle('on', live && (duel ? game.turn === 1 : net ? true : !botToMove()));
   top.classList.toggle('steady', Boolean(net) && game.turn !== net.me);
-  near.classList.toggle('on', live && duel && game.turn === 1);
+  near.classList.toggle('on', live && duel && game.turn === 0);
   $('new').hidden = net !== null && !hosting() && !over;
   $('online-swap').hidden = !(hosting() && connected());
   if (net) {

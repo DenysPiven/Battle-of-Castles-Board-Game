@@ -619,19 +619,20 @@ body[data-shape='tri'] .hand-tile:empty { border: 0; background: var(--slate); c
   body.duel .picker-far .pick.selected { transform: translateY(5px); }
   body.duel .pick:disabled { opacity: 0.4; }
   body.duel .scores { display: none; }
-  body.duel .tally { display: flex; justify-content: space-between; margin: 0; padding: 0 2px; min-height: 26px; font: 700 15px/26px 'Cinzel', 'Forum', serif; letter-spacing: 0.08em; text-transform: uppercase; }
+  body.duel .tally { display: flex; justify-content: space-between; margin: 0; padding: 0 2px; min-height: 26px; font: 700 13px/26px 'Cinzel', 'Forum', serif; letter-spacing: 0.06em; text-transform: uppercase; }
   body.duel .tally [data-player='0'] { color: #6f9bea; }
   body.duel .tally [data-player='1'] { color: var(--or); }
-  body.duel .far-actions { display: flex; margin: 6px 0 4px; rotate: 180deg; }
-  body.duel .board-wrap .board-actions:not(.far-actions) { margin: 4px 0 6px; }
-  body.duel .tally-far { rotate: 180deg; grid-area: 1 / 2; }
-  body.duel .board-wrap .far-actions { grid-area: 2 / 2; }
-  body.duel .board-wrap .cue { grid-area: 3 / 2; margin: 0; }
-  body.duel .board-wrap .edge { grid-area: 4 / 1; }
-  body.duel .board-wrap .board { grid-area: 4 / 2; }
-  body.duel .board-wrap .cue-near { grid-area: 5 / 2; margin: 0; }
-  body.duel .board-wrap .board-actions:not(.far-actions) { grid-area: 6 / 2; }
-  body.duel .tally-near { grid-area: 7 / 2; }
+  body.duel .far-actions { display: flex; margin: 0 0 4px; rotate: 180deg; }
+  body.duel .board-wrap .board-actions:not(.far-actions) { margin: 4px 0 0; }
+  /* Between the board and a player's buttons: one line with the score at its ends and the move in the middle. */
+  body.duel .board-wrap .far-actions { grid-area: 1 / 2; }
+  body.duel .tally-far { rotate: 180deg; grid-area: 2 / 2; }
+  body.duel .board-wrap .cue { grid-area: 2 / 2; margin: 0; font-size: 15px; line-height: 26px; min-height: 26px; }
+  body.duel .board-wrap .edge { grid-area: 3 / 1; }
+  body.duel .board-wrap .board { grid-area: 3 / 2; }
+  body.duel .board-wrap .cue-near { grid-area: 4 / 2; }
+  body.duel .tally-near { grid-area: 4 / 2; }
+  body.duel .board-wrap .board-actions:not(.far-actions) { grid-area: 5 / 2; }
   .board-actions #far-turn, .board-actions #far-place { margin-left: 8px; }
 }
 }
