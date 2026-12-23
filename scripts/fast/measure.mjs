@@ -7,8 +7,9 @@ const ENGINE = new URL('./castles', import.meta.url).pathname;
 // A number in this file changes how many engines run at once while a search is going: echo 3 > training/cores
 const CORES = new URL('../../training/cores', import.meta.url);
 const CHUNK = 10;
-export const pool = { processes: 12 };
-const allowed = () => { const n = existsSync(CORES) ? Number(readFileSync(CORES, 'utf8')) : NaN; return Math.min(n >= 1 ? n : pool.processes, pool.processes); };
+// `own` leaves the file aside, for a short side run beside searches that are held back by it.
+export const pool = { processes: 12, own: false };
+const allowed = () => { if (pool.own) return pool.processes; const n = existsSync(CORES) ? Number(readFileSync(CORES, 'utf8')) : NaN; return Math.min(n >= 1 ? n : pool.processes, pool.processes); };
 
 // Jobs wait in a queue, at most `allowed()` engines run at once.
 const queue = [];
@@ -43,19 +44,18 @@ export async function measure(set, fresh, { games, depth }) {
 
 /**
  * The score of a set out of 100, from how its games went. A level score counts as a win for the second player by
- * the rules, but a set is fair only when the second player wins on points about as often as the first, so ties
- * stand apart: `fair` compares the two kinds of real win, and ties cost on their own.
- *   45 fair: the first and the second player win on points equally often
- *   15 few ties
+ * the rules, but a set is fair only when both players win on points, and about as often: a set where the second
+ * player wins only by ties, or where every game is a tie, is not what we look for.
+ *   60 fair: twice the share of games won on points by the player who wins fewer of them (half each is full marks)
  *   10 flips per game (10 or more is full marks), 10 changes of the lead (5 or more)
  *   15 different pictures: full marks when no two tiles are alike, a pair or two costs little, none left once
  *      every fifth pair of tiles drawn from the set would match
  *    5 few discards
  */
 export function rate(stats) {
-  stats.second = 1 - stats.first - stats.ties;
-  stats.fair = 1 - Math.abs(stats.first - stats.second);
-  stats.score = 45 * stats.fair + 15 * (1 - stats.ties) + 10 * Math.min(stats.flips, 10) / 10 + 10 * Math.min(stats.leadChanges, 5) / 5
+  stats.second = Math.max(0, 1 - stats.first - stats.ties);
+  stats.fair = 2 * Math.min(stats.first, stats.second);
+  stats.score = 60 * stats.fair + 10 * Math.min(stats.flips, 10) / 10 + 10 * Math.min(stats.leadChanges, 5) / 5
     + 15 * stats.pictures + 5 * (1 - Math.min(stats.discards, 1));
   return stats;
 }
