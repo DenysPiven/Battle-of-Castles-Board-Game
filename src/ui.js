@@ -389,6 +389,7 @@ function renderInfo() {
     else hint = t('hintPlace');
   }
   $('result').hidden = !over || resultSeen;
+  $('result-swap').hidden = !connected();
   if (over) {
     const w = winner(game);
     $('result').dataset.winner = String(w);
@@ -411,10 +412,11 @@ function renderInfo() {
   // Online there is nothing to take back and no other mode to switch to: the way out is Leave.
   $('undo').hidden = net !== null;
   $('undo').disabled = !undoStack.length;
-  document.querySelector('.modes').hidden = net !== null;
   for (const id of ['level', 'side']) $(id).closest('label').hidden = botPlayer() < 0;
   for (const button of document.querySelectorAll('.modes button')) {
     button.setAttribute('aria-selected', String(button.dataset.mode === (net ? 'online' : mode)));
+    // With a friend in the room the other modes are locked, so the game is not left by a slip: the way out is Leave.
+    button.disabled = connected() && button.dataset.mode !== 'online';
   }
   $('online-panel').hidden = net === null;
   const mine = !over && (net ? connected() && game.turn === net.me : botPlayer() >= 0 && game.turn !== botPlayer());
@@ -648,11 +650,10 @@ function scheduleBot() {
   if (!think(game, 'bot', answered, level)) here();
 }
 
-function restart() {
+function restart(swap = false) {
   // Online the host runs the room; once a game is over the guest may ask for the next one as well.
-  if (net && !hosting()) { if (isOver(game)) net.room?.send({ type: 'again' }); return; }
-  // The next game after a finished one is played with the colours changed over, so the first move alternates.
-  if (net && connected() && isOver(game)) seat(1 - net.hostSide);
+  if (net && !hosting()) { if (isOver(game)) net.room?.send({ type: 'again', swap: swap === true }); return; }
+  if (net && swap === true) seat(1 - net.hostSide);
   stopBot();
   resultSeen = false;
   game = newGame(Math.random, variant, chain, relay);
@@ -733,7 +734,7 @@ const onlineHandlers = {
   onOpen() { net.error = false; net.tries = 0; told = ''; theirs = null; if (net.role === 'host') sync(); render(); },
   onData(message) { if (message?.type === 'state') adopt(message, true);
     else if (message?.type === 'aim') watch(message.aim);
-    else if (message?.type === 'again' && hosting() && isOver(game)) restart();
+    else if (message?.type === 'again' && hosting() && isOver(game)) restart(message.swap === true);
   },
   onClose() { net.error = net.role === 'guest'; render(); rejoin(); },
   onError() { net.error = true; render(); rejoin(); },
@@ -745,9 +746,14 @@ function seat(hostSide) {
   net.me = net.role === 'host' ? hostSide : 1 - hostSide;
 }
 
-/** Online, the two change colours where the game stands: each takes over the other's tiles, castle and turn. */
+/**
+ * Online, the two change colours. In a game the host does it where the game stands: each takes over the other's
+ * tiles, castle and turn. After a game either player starts the next one with the colours changed over.
+ */
 function swapSides() {
-  if (!hosting() || !connected()) return;
+  if (!connected()) return;
+  if (isOver(game)) { restart(true); return; }
+  if (!hosting()) return;
   seat(1 - net.hostSide);
   selected = null;
   pinned = -1;
@@ -816,7 +822,7 @@ function undo() {
   render();
 }
 
-$('new').addEventListener('click', restart);
+$('new').addEventListener('click', () => restart());
 /** One of three: two players at this screen, against the bot, or online with a friend by a link. */
 function setMode(next) {
   if (next === (net ? 'online' : mode)) return;
@@ -833,7 +839,8 @@ $('online-swap').addEventListener('click', swapSides);
 $('undo').addEventListener('click', undo);
 $('place').addEventListener('click', place);
 $('turn').addEventListener('click', () => turnTile(1));
-$('result-new').addEventListener('click', restart);
+$('result-new').addEventListener('click', () => restart());
+$('result-swap').addEventListener('click', swapSides);
 $('result-close').addEventListener('click', () => { resultSeen = true; renderInfo(); });
 $('side').addEventListener('change', restart);
 $('level').addEventListener('change', () => { render(); scheduleBot(); });

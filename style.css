@@ -233,7 +233,8 @@ body.dev .logo { outline: 2px dashed var(--bone); outline-offset: 5px; border-ra
 .cue[data-player='1'] { color: var(--or); }
 @keyframes cue { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .cue.on { animation: none; } }
-.modes[hidden], .board-actions .btn[hidden] { display: none; }
+.board-actions .btn[hidden], .result .btn[hidden] { display: none; }
+.modes button:disabled { opacity: 0.4; cursor: default; }
 
 .status { margin: 0; min-height: 2.9em; font-size: 18px; }
 
