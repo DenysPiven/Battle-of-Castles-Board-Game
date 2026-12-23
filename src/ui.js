@@ -372,6 +372,7 @@ function renderInfo() {
 
   let status;
   let hint = '';
+  let quiet = false; // the move is shown at the board, so the line beside it stays for a screen reader only
   if (over) {
     const w = winner(game);
     const tie = totals[0].total === totals[1].total;
@@ -380,10 +381,13 @@ function renderInfo() {
     status = t(net.error ? 'onlineLost' : net.role === 'host' ? 'onlineWaiting' : 'onlineJoining');
   } else if (net && game.turn !== net.me) {
     status = t('onlineTheirTurn', { name: playerName(game.turn) });
+    quiet = true;
   } else if (botToMove()) {
     status = t('thinking', { name: playerName(game.turn) });
+    quiet = true;
   } else {
     status = t(net ? 'onlineYourTurn' : 'toMove', { name: playerName(game.turn) });
+    quiet = true;
     if (selected === null) hint = t(phone.matches ? 'hintPickRow' : 'hintPick');
     else if (!legalCells(game).length) hint = t('hintDiscard');
     else hint = t('hintPlace');
@@ -419,10 +423,19 @@ function renderInfo() {
     button.disabled = connected() && button.dataset.mode !== 'online';
   }
   $('online-panel').hidden = net === null;
-  const mine = !over && (net ? connected() && game.turn === net.me : botPlayer() >= 0 && game.turn !== botPlayer());
-  $('cue').classList.toggle('on', mine);
-  $('cue').dataset.player = String(game.turn);
-  $('cue').textContent = t('yourMove');
+  $('status').classList.toggle('quiet', quiet);
+  // Two at one screen: Blue's line at the near edge, Yellow's at the far one, turned to face them. Against the bot:
+  // above the board on one's own move only. Online: above the board, pulsing on one's own move, still on the friend's.
+  const duel = !net && botPlayer() < 0;
+  const live = !over && (!net || connected());
+  const top = $('cue');
+  const near = $('cue-near');
+  near.hidden = !duel;
+  for (const cue of [top, near]) { cue.textContent = t('moveOf', { name: playerName(game.turn) }); cue.dataset.player = String(game.turn); }
+  top.classList.toggle('far', duel);
+  top.classList.toggle('on', live && (duel ? game.turn === 1 : net ? true : !botToMove()));
+  top.classList.toggle('steady', Boolean(net) && game.turn !== net.me);
+  near.classList.toggle('on', live && duel && game.turn === 0);
   $('new').hidden = net !== null && !hosting() && !over;
   $('online-swap').hidden = !(hosting() && connected());
   if (net) {
