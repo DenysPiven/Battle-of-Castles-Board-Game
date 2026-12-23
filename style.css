@@ -380,12 +380,13 @@ button, select, a { touch-action: manipulation; }
   }
   /* Two players at one phone sit across it: the top of the page is kept free for the far player's pick row. */
   body.duel { --far-row: 76px; }
-  /* The top of a phone belongs to the game. There is no logo; the language switch is beside the rulebook link, and
-     in developer mode (ten taps on a castle) the board tabs sit at the foot of the page. */
+  /* Against the bot and online a phone has a small header: the logo and the language switch. Two at one phone
+     have neither: the whole screen is the game, and the top edge is the far player's. In developer mode (ten taps
+     on a castle, or on the logo) the board tabs sit at the foot of the page. */
   body { position: relative; }
   .tabs { position: absolute; top: auto; bottom: calc(100px + env(safe-area-inset-bottom)); }
-  .lang { position: static; }
-  .rules-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lang { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
+  body.duel .lang, body.duel .logo { display: none; }
   body.dev .table { padding-bottom: calc(152px + env(safe-area-inset-bottom)); }
   .tabs button { min-width: 0; padding: 0 14px; min-height: 40px; }
   .lang button { min-height: 40px; }
@@ -395,13 +396,15 @@ button, select, a { touch-action: manipulation; }
     flex-direction: column;
     align-items: center;
     gap: 12px;
-    padding: calc(max(12px, env(safe-area-inset-top)) + var(--far-row)) max(12px, env(safe-area-inset-right))
+    padding: calc(max(12px, env(safe-area-inset-top)) + 52px) max(12px, env(safe-area-inset-right))
       max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
   .side { display: contents; }
   .brand { display: none; }
   /* A small logo in the corner: ten taps on it switch developer mode on a phone as well. */
-  .logo { display: none; }
+  .logo { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); z-index: 10; width: 40px; height: 40px; filter: none; }
+  body.dev .logo { outline-offset: 2px; border-radius: 10px; }
+  body.duel .table { padding-top: calc(max(12px, env(safe-area-inset-top)) + var(--far-row)); }
   .scores { order: 1; width: 100%; flex-direction: row; gap: 12px; }
   .score { padding: 2px 0 2px 10px; }
   .score-name { font-size: 15px; }
