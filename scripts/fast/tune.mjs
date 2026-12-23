@@ -82,7 +82,10 @@ for (let step = 0; ; step++) {
   }
   const tried = await Promise.all(sets.map(async (set) => ({ set, stats: await measure(set, fresh + 5e5, SCREEN) })));
   tried.sort((a, b) => b.stats.score - a.stats.score);
-  const finalists = await Promise.all(tried.slice(0, CONFIRM.finalists).map(async ({ set }) => ({ set, stats: await measure(set, fresh, CONFIRM) })));
+  const finalists = await Promise.all(tried.slice(0, CONFIRM.finalists).map(async ({ set, stats }) => ({ set, screen: stats, stats: await measure(set, fresh, CONFIRM) })));
+  // How well the quick look foretold the careful one: the same set at both depths.
+  for (const f of finalists) console.log(`  finalist: depth ${SCREEN.depth} first ${(100 * f.screen.first).toFixed(1)}% score ${f.screen.score.toFixed(1)} -> depth ${CONFIRM.depth} first ${(100 * f.stats.first).toFixed(1)}% score ${f.stats.score.toFixed(1)}`);
+  console.log(`  screen spread: best ${tried[0].stats.score.toFixed(1)}, median ${tried[tried.length >> 1].stats.score.toFixed(1)}, worst ${tried[tried.length - 1].stats.score.toFixed(1)}`);
   const move = finalists.sort((a, b) => b.stats.score - a.stats.score)[0];
   if (move && move.stats.score > here.score) current = move.set;
   else console.log('  no better neighbour in this sample');
