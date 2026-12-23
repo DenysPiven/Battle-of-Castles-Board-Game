@@ -233,8 +233,7 @@ body.dev .logo { outline: 2px dashed var(--bone); outline-offset: 5px; border-ra
 .cue[data-player='1'] { color: var(--or); }
 @keyframes cue { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .cue.on { animation: none; } }
-/* Online the other modes are locked: the way out is Leave. */
-.modes button:disabled { opacity: 0.4; cursor: default; }
+.modes[hidden], .board-actions .btn[hidden] { display: none; }
 
 .status { margin: 0; min-height: 2.9em; font-size: 18px; }
 

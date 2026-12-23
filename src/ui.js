@@ -408,11 +408,13 @@ function renderInfo() {
   $('turn').hidden = selected === null || !legalCells(game).length || locked() || over;
   $('place').hidden = selected === null || !legalCells(game).length || locked() || over;
   $('place').disabled = pinned < 0;
-  $('undo').disabled = !undoStack.length || net !== null;
+  // Online there is nothing to take back and no other mode to switch to: the way out is Leave.
+  $('undo').hidden = net !== null;
+  $('undo').disabled = !undoStack.length;
+  document.querySelector('.modes').hidden = net !== null;
   for (const id of ['level', 'side']) $(id).closest('label').hidden = botPlayer() < 0;
   for (const button of document.querySelectorAll('.modes button')) {
     button.setAttribute('aria-selected', String(button.dataset.mode === (net ? 'online' : mode)));
-    button.disabled = net !== null && button.dataset.mode !== 'online';
   }
   $('online-panel').hidden = net === null;
   const mine = !over && (net ? connected() && game.turn === net.me : botPlayer() >= 0 && game.turn !== botPlayer());
