@@ -429,7 +429,7 @@ static void shuffle_deal(int8_t *deal) {
   for (int i = tile_count - 1; i > 0; i--) { int j = (int)(rnd() % (uint64_t)(i + 1)); int8_t t = deal[i]; deal[i] = deal[j]; deal[j] = t; }
 }
 
-static int cmd_selfplay(long nodes, double ms, int games, uint64_t seed) {
+static int cmd_selfplay(long nodes, double ms, int games, uint64_t seed, int max_depth) {
   long first = 0, ties = 0, diff = 0, flips = 0, discards = 0, lead_changes = 0, depth_sum = 0, moves = 0;
   double t0 = now_ms();
   for (int g = 0; g < games; g++) {
@@ -442,7 +442,7 @@ static int cmd_selfplay(long nodes, double ms, int games, uint64_t seed) {
     int leader = 0;
     while (s.left > 0) {
       int reached;
-      Move m = search_move(&s, nodes, ms, &reached);
+      Move m = search_deep(&s, nodes, ms, max_depth, &reached);
       depth_sum += reached; moves++;
       if (m.slot >= 0 && m.cell < 0) discards++;
       flips += apply_move(&s, m);
@@ -607,7 +607,7 @@ int main(int argc, char **argv) {
   table = calloc((size_t)1 << TABLE_BITS, sizeof(Entry));
   arena = malloc(sizeof(Reply[MAX_MOVES]) * MAX_PLY);
   if (!strcmp(argv[1], "replay")) return cmd_replay();
-  if (!strcmp(argv[1], "selfplay") && argc >= 8) return cmd_selfplay(atol(argv[4]), atof(argv[5]), atoi(argv[6]), strtoull(argv[7], NULL, 10));
+  if (!strcmp(argv[1], "selfplay") && argc >= 8) return cmd_selfplay(atol(argv[4]), atof(argv[5]), atoi(argv[6]), strtoull(argv[7], NULL, 10), argc >= 9 ? atoi(argv[8]) : 0);
   if (!strcmp(argv[1], "duel") && argc >= 8) return cmd_duel(argv[4], argv[5], atoi(argv[6]), strtoull(argv[7], NULL, 10));
   if (!strcmp(argv[1], "move") && argc >= 7) return cmd_move(atol(argv[4]), atof(argv[5]), strtoull(argv[6], NULL, 10));
   fprintf(stderr, "bad arguments\n");

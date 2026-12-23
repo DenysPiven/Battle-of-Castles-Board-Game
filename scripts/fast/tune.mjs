@@ -1,5 +1,7 @@
-// The tile-set search, steered by the expert's own search (the C engine) playing itself.
-//   node scripts/fast/tune.mjs [minutes] [processes] [seed] [screen nodes] [confirm nodes]
+// The tile-set search, steered by the bot's own search (the C engine) playing itself.
+//   node scripts/fast/tune.mjs [minutes] [processes] [seed]
+// Sets are screened with both sides looking 4 moves ahead, the best few confirmed at 6, the winner checked at 8.
+// Even depths only: at an odd depth the search plays the first seat badly and the game looks fairer than it is.
 // It starts from the square board's current set. Every step tries sets one small change away, plays each on the
 // same shuffles, and moves to the best one if a larger and deeper sample confirms it. The score wants the first
 // and the second player to win equally often with an even points gap, and the game to stay lively.
@@ -13,9 +15,9 @@ const base = VARIANTS.square;
 const minutes = Number(process.argv[2] ?? 60);
 const processes = Number(process.argv[3] ?? 12);
 const seed = Number(process.argv[4] ?? 1);
-const SCREEN = { candidates: 14, games: 160, nodes: Number(process.argv[5] ?? 200000) };
-const CONFIRM = { finalists: 3, games: 600, nodes: Number(process.argv[6] ?? 1000000) };
-const FINAL = { games: 2400, nodes: CONFIRM.nodes };
+const SCREEN = { candidates: 30, games: 300, depth: 4 };
+const CONFIRM = { finalists: 3, games: 500, depth: 6 };
+const FINAL = { games: 1000, depth: 8 };
 const CHUNK = 10;
 
 // A small pool: jobs wait in a queue, at most `processes` engines run at once.
@@ -35,19 +37,21 @@ function pump() {
 const run = (args) => new Promise((resolve, reject) => { queue.push({ args, resolve, reject }); pump(); });
 
 /** Plays the set against itself; all sets measured with the same `fresh` see the same shuffles. */
-async function measure(set, fresh, { games, nodes }) {
+async function measure(set, fresh, { games, depth }) {
   const tiles = set.masks.join(',');
   const diamonds = [1, 2, 3, 4, 5].map((k) => set.crowns[k] ?? 0).join(',');
   const jobs = [];
   for (let done = 0; done < games; done += CHUNK) {
-    jobs.push(run(['selfplay', tiles, diamonds, String(nodes), '0', String(Math.min(CHUNK, games - done)), String(fresh + done * 7919)]));
+    jobs.push(run(['selfplay', tiles, diamonds, '0', '0', String(Math.min(CHUNK, games - done)), String(fresh + done * 7919), String(depth)]));
   }
   const parts = await Promise.all(jobs);
   const sum = (k) => parts.reduce((s, p) => s + p[k], 0);
   const per = (k) => sum(k) / games;
   const stats = { first: per('first'), ties: per('ties'), diff: per('diff'), flips: per('flips'), discards: per('discards'), leadChanges: per('leadChanges'), pictures: new Set(set.masks).size / set.masks.length };
-  stats.balance = 200 * Math.abs(stats.first - 0.5) + 4 * Math.abs(stats.diff);
-  stats.fun = 3 * Math.min(stats.flips, 10) + 3 * Math.min(stats.leadChanges, 5) + 15 * stats.pictures - 30 * stats.ties - 10 * stats.discards;
+  // A level score is a win for the second player, so a set can look fair only because it ties often: ties cost
+  // as much as the imbalance they hide.
+  stats.balance = 200 * Math.abs(stats.first - 0.5) + 4 * Math.abs(stats.diff) + 150 * stats.ties;
+  stats.fun = 3 * Math.min(stats.flips, 10) + 3 * Math.min(stats.leadChanges, 5) + 15 * stats.pictures - 10 * stats.discards;
   stats.score = stats.fun - stats.balance;
   return stats;
 }
