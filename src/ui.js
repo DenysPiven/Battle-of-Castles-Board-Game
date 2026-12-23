@@ -92,7 +92,8 @@ let pinned = -1;
 let resultSeen = false; // the end-of-game banner was closed to look at the board
 const aim = () => (pinned >= 0 ? pinned : hover);
 
-// Online game: { role: 'host' | 'guest', me: 0 | 1, id, room, error }. The host plays Blue.
+// Online game: { role: 'host' | 'guest', hostSide: 0 | 1, me: 0 | 1, id, room, error }. The host starts as Blue;
+// either player can start a new game with the sides swapped.
 let net = null;
 // What the friend online is trying right now: the tile taken, the cell it is held over, how it is turned.
 let theirs = null;
@@ -161,10 +162,12 @@ function renderBoard() {
   tell();
   // On the friend's turn online the board shows the tile they are trying, as it shows one's own.
   const shown = watching() ? theirs : { slot: selected, cell: aim(), rot };
-  const legal = humanTurn && selected !== null ? legalCells(game) : [];
+  // The watcher sees the same marks on the free squares as the player who is choosing.
+  const legal = (humanTurn && selected !== null) || watching() ? legalCells(game) : [];
+  boardEl.classList.toggle('watching', watching());
   const tile = shown.slot !== null ? variant.tiles[game.pyramid[shown.slot]] : null;
   const target = shown.cell;
-  const showPreview = tile && (watching() ? legalCells(game) : legal).includes(target);
+  const showPreview = tile && legal.includes(target);
   const previewMask = showPreview ? maskOn(variant, rotate(tile.mask, shown.rot, variant), target) : 0;
   const trail = [];
   const threatened = showPreview ? captures(game.board, target, previewMask, game.turn, variant, chain, relay, null, null, trail) : [];
@@ -413,6 +416,7 @@ function renderInfo() {
   if (net) {
     const hosting = net.role === 'host';
     $('online-note').textContent = t(connected() ? 'onlineSide' : net.error ? 'onlineLost' : hosting ? 'onlineShare' : 'onlineJoining', { name: playerName(net.me) });
+    $('online-swap').hidden = !connected();
     $('online-link').hidden = !hosting;
     $('online-copy').hidden = !hosting;
     $('online-link').value = inviteLink();
@@ -662,7 +666,7 @@ function setVariant(id) {
 
 const inviteLink = () => `${location.origin}${location.pathname}?room=${net?.id ?? ''}`;
 const snapshot = () => ({
-  variant: variant.id, chain, relay,
+  variant: variant.id, chain, relay, hostSide: net?.hostSide ?? 0,
   game: { board: game.board, pyramid: game.pyramid, turn: game.turn, last: game.last },
 });
 
@@ -682,10 +686,10 @@ function remember() {
 function rejoin() {
   if (net?.role !== 'guest' || net.tries >= REJOIN_TRIES || net.rejoining) return;
   net.rejoining = true;
-  const { id, tries } = net;
+  const { id, tries, hostSide } = net;
   net.room?.close();
   net.room = null;
-  setTimeout(() => { if (net?.id === id && !connected()) startOnline('guest', id, tries + 1); }, REJOIN_DELAY_MS);
+  setTimeout(() => { if (net?.id === id && !connected()) startOnline('guest', id, tries + 1, hostSide); }, REJOIN_DELAY_MS);
 }
 
 function adopt(data) {
@@ -699,6 +703,7 @@ function adopt(data) {
   chain = Boolean(data.chain);
   relay = Boolean(data.relay);
   game = { ...data.game, v: variant, chain, relay };
+  if (net && (data.hostSide === 0 || data.hostSide === 1)) seat(data.hostSide);
   undoStack = [];
   selected = null;
   theirs = null;
@@ -716,9 +721,23 @@ const onlineHandlers = {
   onError() { net.error = true; render(); rejoin(); },
 };
 
-async function startOnline(role, id, tries = 0) {
+/** Who plays which colour: the host takes `hostSide`, the guest the other. */
+function seat(hostSide) {
+  net.hostSide = hostSide;
+  net.me = net.role === 'host' ? hostSide : 1 - hostSide;
+}
+
+/** A new game online with the colours, and so the first move, changed over. Either player may ask for it. */
+function swapSides() {
+  if (!connected()) return;
+  seat(1 - net.hostSide);
+  restart();
+}
+
+async function startOnline(role, id, tries = 0, hostSide = 0) {
   stopBot();
-  net = { role, me: role === 'host' ? 0 : 1, id, room: null, error: tries > 0, tries };
+  net = { role, id, room: null, error: tries > 0, tries };
+  seat(hostSide);
   const query = role === 'host' ? `?host=${id}` : `?room=${id}`;
   window.history.replaceState(null, '', `${location.pathname}${query}${location.hash}`);
   render();
@@ -748,7 +767,7 @@ function resumeOnline() {
   if (!id) return;
   try {
     const saved = JSON.parse(sessionStorage.getItem(ONLINE_KEY) ?? 'null');
-    if (saved?.id === id) adopt(saved);
+    if (saved?.id === id) { adopt(saved); startOnline('host', id, 0, saved.hostSide === 1 ? 1 : 0); return; }
   } catch { /* nothing saved */ }
   startOnline('host', id);
 }
@@ -788,6 +807,7 @@ for (const button of document.querySelectorAll('.modes button')) {
 }
 $('online-copy').addEventListener('click', copyInvite);
 $('online-leave').addEventListener('click', leaveOnline);
+$('online-swap').addEventListener('click', swapSides);
 $('undo').addEventListener('click', undo);
 $('place').addEventListener('click', place);
 $('turn').addEventListener('click', () => turnTile(1));
