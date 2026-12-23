@@ -52,7 +52,7 @@ export const describe = (v, masks) => {
 };
 
 export const MAX_ARROWS = { square: 5, hex: 4 };
-const MAX_DIAMONDS = 1; // the bot's search (lamp.hpp) knows a tile with a diamond or without
+const MAX_DIAMONDS = 3;
 
 /** A random source that repeats for the same seed. */
 export function seeded(seed) {

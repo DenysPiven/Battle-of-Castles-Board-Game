@@ -6,7 +6,7 @@ using namespace lamp;
 static std::unique_ptr<Engine> engine;
 
 extern "C" {
-/** A set of 20 tiles: their arrow masks, and the diamonds (0 or 1) on a tile with 1, 2, 3, 4, 5 arrows. */
+/** A set of 20 tiles: their arrow masks, and the diamonds (0 to 3) on a tile with 1, 2, 3, 4, 5 arrows. */
 void lamp_setup(const int* masks, const int* diamonds) {
   T.lay(masks, diamonds);
   if (!engine) engine = std::make_unique<Engine>(22); // the table of known positions: 4M entries, 48 MB
@@ -21,7 +21,7 @@ void lamp_setup(const int* masks, const int* diamonds) {
  */
 int lamp_move(const int* owner, const int* mask, const int* diamonds, const int* pyramid, int turn, int depth, double ms) {
   Record r{}; int points[2] = {0, 0};
-  for (int i = 0; i < CELLS; i++) if (owner[i] >= 0) { r.own[owner[i]] |= 1u << i; if (diamonds[i]) r.rich |= 1u << i; points[owner[i]] += 1 + (diamonds[i] ? 1 : 0); }
+  for (int i = 0; i < CELLS; i++) if (owner[i] >= 0) { const int d = std::min(3, std::max(0, diamonds[i])); r.own[owner[i]] |= 1u << i; if (d > 0) r.rich |= 1u << i; if (d > 1) r.more[0] |= 1u << i; if (d > 2) r.more[1] |= 1u << i; points[owner[i]] += 1 + d; }
   const u32 taken = r.own[0] | r.own[1];
   for (int i = 0; i < CELLS; i++) if (owner[i] >= 0) for (int m = mask[i]; m; m &= m - 1) { const int d = low(u32(m)), n = T.next[i][d]; if (n >= 0 && !(taken >> n & 1)) r.guard[n] |= u8(1 << (d ^ 4)); }
   for (int i = 0; i < SLOTS; i++) if (pyramid[i] >= 0) { r.pyramid |= 1u << i; r.kind[i] = u8(T.kindOf[pyramid[i]]); r.left++; }

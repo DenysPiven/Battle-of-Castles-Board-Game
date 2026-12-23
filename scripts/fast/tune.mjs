@@ -42,7 +42,7 @@ async function measure(set, fresh, { games, depth }) {
   const diamonds = [1, 2, 3, 4, 5].map((k) => set.crowns[k] ?? 0).join(',');
   const jobs = [];
   for (let done = 0; done < games; done += CHUNK) {
-    jobs.push(run(['selfplay', tiles, diamonds, '0', '0', String(Math.min(CHUNK, games - done)), String(fresh + done * 7919), String(depth), 'lamp']));
+    jobs.push(run(['selfplay', tiles, diamonds, String(depth), String(Math.min(CHUNK, games - done)), String(fresh + done * 7919)]));
   }
   const parts = await Promise.all(jobs);
   const sum = (k) => parts.reduce((s, p) => s + p[k], 0);

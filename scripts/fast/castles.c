@@ -1,16 +1,14 @@
-// Battle of Castles on the square board, in C: the rules and the expert's search, many times faster than the
-// JavaScript in src/. Same rules as src/engine.js (plain rules: no chain reaction, no relay), same search as
-// src/bot.js with the hand-written view of a position. Built by scripts/fast/build.sh.
+// Battle of Castles on the square board, in C: the rules, as in src/engine.js (plain rules: no chain reaction, no
+// relay), and the referee for games the bot plays against itself. The bot is the search in lamp.hpp, linked in by
+// scripts/fast/build.sh.
 //
-//   castles selfplay <tiles> <diamonds> <nodes> <ms> <games> <seed> [depth] [lamp]   the search plays itself; lamp: the search of lamp.hpp, the game's bot, at that depth
-//   castles duel <tiles> <diamonds> <a> <b> <games> <seed>           a (moving first) against b: easy, medium, hard, a node count, d4 = the old search four moves deep, d8t5000 = eight deep in at most 5 s, l4 = the game's bot (lamp.hpp) four deep
-//   castles move <tiles> <diamonds> <nodes> <ms> <seed>               best move for a position read from stdin
-//   castles replay <tiles> <diamonds>                                 plays scripted games from stdin, for checking
+//   castles selfplay <tiles> <diamonds> <depth> <games> <seed>   the bot plays itself, looking that many moves ahead
+//   castles duel <tiles> <diamonds> <a> <b> <games> <seed>      depth a (moving first) against depth b
+//   castles replay <tiles> <diamonds>                            plays scripted games from stdin, for checking
 //
-// <tiles> is the set as comma-separated arrow masks (bit d = direction d, clockwise from north), <diamonds> the
-// diamonds on a tile with 1,2,3,4,5 arrows, e.g. 1,1,0,0,0. <nodes> and <ms> bound one move's thinking; 0 = no bound.
+// <tiles> is the set as 20 comma-separated arrow masks (bit d = direction d, clockwise from north), <diamonds> the
+// diamonds on a tile with 1,2,3,4,5 arrows, e.g. 1,1,0,0,0.
 #include <math.h>
-#include <setjmp.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,9 +20,6 @@
 #define DIRS 8
 #define MAX_TILES 28
 #define MAX_MOVES 700
-#define WON 1000.0
-#define WIDTH 8
-#define EXACT_LEFT 7
 #define SAFETY 0.5
 #define ROOM 0.25
 
@@ -204,9 +199,6 @@ static int lead(const State *s, int player) {
   return total;
 }
 
-/** The second player wins ties. */
-static int winner(const State *s) { return lead(s, 0) > 0 ? 0 : 1; }
-
 /** Points at risk: own tiles beside an empty cell the opponent can reach, with no arrow guarding that side. */
 static int exposure(const State *s, int player) {
   uint8_t reach[CELLS] = { 0 };
@@ -230,187 +222,9 @@ static double judge(const State *s, int player) {
     + ROOM * (legal_cells(s, player, NULL) - legal_cells(s, 1 - player, NULL));
 }
 
-static double settled(const State *s, int player) { return lead(s, player) + (winner(s) == player ? WON : -WON); }
+// ---------- The bot ----------
 
-// ---------- Search ----------
-
-enum { KIND_EXACT, KIND_AT_LEAST, KIND_AT_MOST };
-typedef struct { uint64_t hash; float value; int16_t depth; uint8_t kind, age; Move move; } Entry;
-#ifdef __EMSCRIPTEN__
-#define TABLE_BITS 20 // a browser tab, and a few of these at once
-#else
-#define TABLE_BITS 21
-#endif
-static Entry *table;
-static uint8_t table_age;
-
-typedef struct { double deadline; long nodes, count; } Limit;
-static jmp_buf out_of_time;
-
-typedef struct { Move move; State next; double quick; } Reply;
-#define MAX_PLY 32
-static Reply (*arena)[MAX_MOVES]; // one list of replies per ply of the search, so nothing is allocated while it runs
-
-static void sort_replies(Reply *list, int n) {
-  // Insertion sort keeps equal moves in their first order, as the JavaScript sort does.
-  for (int i = 1; i < n; i++) {
-    if (list[i].quick <= list[i - 1].quick) continue;
-    Reply r = list[i];
-    int j = i;
-    while (j > 0 && list[j - 1].quick < r.quick) { list[j] = list[j - 1]; j--; }
-    list[j] = r;
-  }
-}
-
-static double look(const State *s, int depth, double alpha, double beta, int width, Limit *limit, int ply) {
-  if (s->left == 0) return settled(s, s->turn);
-  Entry *slot = &table[s->hash & ((1u << TABLE_BITS) - 1)];
-  Entry *known = slot->hash == s->hash && slot->age == table_age ? slot : NULL;
-  if (known && known->depth >= depth) {
-    if (known->kind == KIND_EXACT) return known->value;
-    if (known->kind == KIND_AT_LEAST && known->value >= beta) return known->value;
-    if (known->kind == KIND_AT_MOST && known->value <= alpha) return known->value;
-  }
-  if (depth == 0) { limit->count++; return judge(s, s->turn); }
-  if ((limit->nodes && limit->count > limit->nodes) || (limit->deadline && (limit->count & 1023) < 64 && now_ms() > limit->deadline)) longjmp(out_of_time, 1);
-  Move moves[MAX_MOVES];
-  int n = legal_moves(s, moves);
-  Reply *replies = arena[ply];
-  for (int i = 0; i < n; i++) {
-    replies[i].move = moves[i];
-    replies[i].next = *s;
-    apply_move(&replies[i].next, moves[i]);
-    const State *next = &replies[i].next;
-    replies[i].quick = next->left == 0 ? -settled(next, next->turn) : -judge(next, next->turn);
-  }
-  limit->count += n;
-  sort_replies(replies, n);
-  const double floor_value = alpha;
-  double best = -INFINITY;
-  Move best_move = replies[0].move;
-  if (depth == 1) {
-    best = replies[0].quick;
-  } else {
-    int followed = width && width < n ? width : n;
-    // The move that was best here in a shallower round goes first: it usually still is, and cuts the rest short.
-    if (known) {
-      for (int i = 1; i < n; i++) {
-        if (replies[i].move.slot != known->move.slot || replies[i].move.cell != known->move.cell || replies[i].move.rot != known->move.rot) continue;
-        Reply first = replies[i];
-        memmove(&replies[1], &replies[0], sizeof(Reply) * (size_t)i);
-        replies[0] = first;
-        if (i >= followed && followed < n) followed++;
-        break;
-      }
-    }
-    for (int i = 0; i < followed; i++) {
-      double value = -look(&replies[i].next, depth - 1, -beta, -alpha, width, limit, ply + 1);
-      if (value > best) { best = value; best_move = replies[i].move; }
-      if (best > alpha) alpha = best;
-      if (alpha >= beta) break;
-    }
-  }
-  *slot = (Entry){ s->hash, (float)best, (int16_t)depth,
-    (uint8_t)(depth == 1 ? KIND_EXACT : best >= beta ? KIND_AT_LEAST : best <= floor_value ? KIND_AT_MOST : KIND_EXACT), table_age, best_move };
-  return best;
-}
-
-/** One round of the search at a fixed depth. False if the time or the node count ran out: the round is thrown away. */
-static int search_round(const State *s, const Move *order, int n, int depth, int width, Limit *limit, double *values, Move *best, int *nbest, double *best_value) {
-  if (setjmp(out_of_time)) return 0;
-  double top = -INFINITY;
-  int count = 0;
-  for (int i = 0; i < n; i++) {
-    State next = *s;
-    apply_move(&next, order[i]);
-    // A window just below the best so far: equal moves are still found, worse ones are cut early.
-    double value = -look(&next, depth - 1, -INFINITY, -(top - 0.001), width, limit, 0);
-    values[i] = value;
-    if (value > top) { top = value; count = 0; best[count++] = order[i]; } else if (value == top) best[count++] = order[i];
-  }
-  *nbest = count;
-  *best_value = top;
-  return 1;
-}
-
-/**
- * Looks deeper round after round, up to `max_depth` moves ahead (0 = to the end of the game), until the time or
- * the count of judged positions runs out. Rounds go two moves deeper at a time; a depth of 1 is a single round.
- */
-static Move search_deep(const State *s, long nodes, double ms, int max_depth, int *reached) {
-  Limit limit = { ms > 0 ? now_ms() + ms : 0, nodes, 0 };
-  table_age++;
-  if (!table_age) { memset(table, 0, sizeof(Entry) << TABLE_BITS); table_age = 1; }
-  static Move order[MAX_MOVES], best[MAX_MOVES];
-  static double points[MAX_MOVES], values[MAX_MOVES];
-  int n = legal_moves(s, order);
-  // Moves with the most points right now first: the tile, its diamonds, and every flipped tile twice.
-  for (int i = 0; i < n; i++) {
-    points[i] = 0;
-    if (order[i].cell < 0) continue;
-    int id = s->pyramid[order[i].slot];
-    int8_t hit[DIRS];
-    int flips = captures(s, order[i].cell, turned(tile_mask[id], order[i].rot), s->turn, hit);
-    points[i] = 1 + tile_crowns[id];
-    for (int j = 0; j < flips; j++) points[i] += 2 * (1 + s->crowns[hit[j]]);
-  }
-  for (int i = 1; i < n; i++) for (int j = i; j > 0 && points[j - 1] < points[j]; j--) {
-    double p = points[j]; points[j] = points[j - 1]; points[j - 1] = p;
-    Move m = order[j]; order[j] = order[j - 1]; order[j - 1] = m;
-  }
-  Move choice = order[0];
-  int left = s->left;
-  int done = 0;
-  int cap = max_depth > 0 && max_depth < left ? max_depth : left;
-  for (int depth = cap < 2 ? 1 : 2; depth <= cap; depth = (depth + 2 < cap ? depth + 2 : cap) + (depth == cap ? 1 : 0)) {
-    int nbest = 0;
-    double best_value = 0;
-    if (!search_round(s, order, n, depth, left <= EXACT_LEFT ? 0 : WIDTH, &limit, values, best, &nbest, &best_value)) break;
-    choice = best[rnd() % (uint64_t)nbest];
-    done = depth;
-    for (int i = 1; i < n; i++) for (int j = i; j > 0 && values[j - 1] < values[j]; j--) {
-      double v = values[j]; values[j] = values[j - 1]; values[j - 1] = v;
-      Move m = order[j]; order[j] = order[j - 1]; order[j - 1] = m;
-    }
-    if (fabs(best_value) >= WON / 2 && depth >= left) break;
-  }
-  if (reached) *reached = done;
-  return choice;
-}
-
-static Move search_move(const State *s, long nodes, double ms, int *reached) { return search_deep(s, nodes, ms, 0, reached); }
-
-// ---------- The simple levels of the site (chooseMove in src/bot.js) ----------
-
-static double plain(const State *s, int player) { return s->left == 0 ? lead(s, player) + (winner(s) == player ? 100 : -100) : lead(s, player); }
-
-/** depth 0 = random, 1 = most points now, 2 = most points after the opponent's best reply. Equal moves at random. */
-static Move choose_move(const State *s, int depth) {
-  static Move moves[MAX_MOVES], best[MAX_MOVES], replies[MAX_MOVES];
-  int n = legal_moves(s, moves), nbest = 0;
-  if (depth == 0) return moves[rnd() % (uint64_t)n];
-  double top = -INFINITY;
-  for (int i = 0; i < n; i++) {
-    State next = *s;
-    apply_move(&next, moves[i]);
-    double value = plain(&next, s->turn);
-    if (depth >= 2 && next.left > 0) {
-      value = INFINITY;
-      int nr = legal_moves(&next, replies);
-      for (int j = 0; j < nr; j++) {
-        State after = next;
-        apply_move(&after, replies[j]);
-        double v = plain(&after, s->turn);
-        if (v < value) value = v;
-      }
-    }
-    if (value > top) { top = value; nbest = 0; best[nbest++] = moves[i]; } else if (value == top) best[nbest++] = moves[i];
-  }
-  return best[rnd() % (uint64_t)nbest];
-}
-
-#ifdef LAMP
-// The search of lamp.hpp, linked in by build.sh: the game's own bot. l6 is that search six moves deep.
+// The search of lamp.hpp, linked in by build.sh.
 void lamp_setup(const int *masks, const int *diamonds);
 int lamp_move(const int *owner, const int *mask, const int *diamonds, const int *pyramid, int turn, int depth, double ms);
 static Move lamp_search(const State *s, int depth) {
@@ -427,24 +241,6 @@ static Move lamp_search(const State *s, int depth) {
   if (!fine) { fprintf(stderr, "illegal move by the search: %d %d %d\n", m.slot, m.cell, m.rot); exit(3); }
   return m;
 }
-#endif
-
-/** A player by name: easy, medium, hard as on the site, or a number: the search with that many judged positions a move. */
-static Move player_move(const char *who, const State *s) {
-  if (!strcmp(who, "random")) return choose_move(s, 0);
-  if (!strcmp(who, "easy")) return choose_move(s, (double)(rnd() >> 11) / 9007199254740992.0 < 0.4 ? 0 : 1);
-  if (!strcmp(who, "medium")) return choose_move(s, 1);
-  if (!strcmp(who, "hard")) return choose_move(s, 2);
-#ifdef LAMP
-  if (who[0] == 'l') return lamp_search(s, atoi(who + 1));
-#endif
-  if (who[0] == 'd') { // d4: the search, four moves deep; d8t5000: eight deep, in at most 5000 ms a move
-    const char *t = strchr(who, 't');
-    return search_deep(s, 0, t ? atof(t + 1) : 0, atoi(who + 1), NULL);
-  }
-  return search_move(s, atol(who), 0, NULL);
-}
-
 // ---------- Commands ----------
 
 static void shuffle_deal(int8_t *deal) {
@@ -452,8 +248,8 @@ static void shuffle_deal(int8_t *deal) {
   for (int i = tile_count - 1; i > 0; i--) { int j = (int)(rnd() % (uint64_t)(i + 1)); int8_t t = deal[i]; deal[i] = deal[j]; deal[j] = t; }
 }
 
-static int cmd_selfplay(long nodes, double ms, int games, uint64_t seed, int max_depth, int lamp) {
-  long first = 0, ties = 0, diff = 0, flips = 0, discards = 0, lead_changes = 0, depth_sum = 0, moves = 0;
+static int cmd_selfplay(int depth, int games, uint64_t seed) {
+  long first = 0, ties = 0, diff = 0, flips = 0, discards = 0, lead_changes = 0;
   double t0 = now_ms();
   for (int g = 0; g < games; g++) {
     rng_state = (seed + (uint64_t)g * 7919ULL) * 0x2545F4914F6CDD1DULL + 1442695040888963407ULL;
@@ -464,14 +260,7 @@ static int cmd_selfplay(long nodes, double ms, int games, uint64_t seed, int max
     start_game(&s, deal);
     int leader = 0;
     while (s.left > 0) {
-      int reached = max_depth;
-      Move m;
-#ifdef LAMP
-      if (lamp) m = lamp_search(&s, max_depth); else
-#endif
-      m = search_deep(&s, nodes, ms, max_depth, &reached);
-      (void)lamp;
-      depth_sum += reached; moves++;
+      Move m = lamp_search(&s, depth);
       if (m.slot >= 0 && m.cell < 0) discards++;
       flips += apply_move(&s, m);
       int now = lead(&s, 0);
@@ -484,13 +273,13 @@ static int cmd_selfplay(long nodes, double ms, int games, uint64_t seed, int max
     if (d == 0) ties++;
     diff += d;
   }
-  printf("{\"games\":%d,\"first\":%ld,\"ties\":%ld,\"diff\":%ld,\"flips\":%ld,\"discards\":%ld,\"leadChanges\":%ld,\"depth\":%.2f,\"sec\":%.2f}\n",
-    games, first, ties, diff, flips, discards, lead_changes, moves ? (double)depth_sum / moves : 0, (now_ms() - t0) / 1000);
+  printf("{\"games\":%d,\"first\":%ld,\"ties\":%ld,\"diff\":%ld,\"flips\":%ld,\"discards\":%ld,\"leadChanges\":%ld,\"depth\":%d,\"sec\":%.2f}\n",
+    games, first, ties, diff, flips, discards, lead_changes, depth, (now_ms() - t0) / 1000);
   return 0;
 }
 
 /** `a` against `b`, `a` moving first, on deals numbered from `seed`: how often the first player won, and the ties. */
-static int cmd_duel(const char *a, const char *b, int games, uint64_t seed) {
+static int cmd_duel(int a, int b, int games, uint64_t seed) {
   long first = 0, ties = 0, diff = 0;
   double t0 = now_ms();
   for (int g = 0; g < games; g++) {
@@ -500,53 +289,13 @@ static int cmd_duel(const char *a, const char *b, int games, uint64_t seed) {
     shuffle_deal(deal);
     State s;
     start_game(&s, deal);
-    while (s.left > 0) apply_move(&s, player_move(s.turn == 0 ? a : b, &s));
+    while (s.left > 0) apply_move(&s, lamp_search(&s, s.turn == 0 ? a : b));
     int d = lead(&s, 0);
     if (d > 0) first++;
     if (d == 0) ties++;
     diff += d;
   }
-  printf("{\"a\":\"%s\",\"b\":\"%s\",\"from\":%llu,\"games\":%d,\"first\":%ld,\"ties\":%ld,\"diff\":%ld,\"sec\":%.1f}\n", a, b, (unsigned long long)seed, games, first, ties, diff, (now_ms() - t0) / 1000);
-  return 0;
-}
-
-/** Reads a position: the turn, 25 cells as owner:mask:crowns (or -), then the slots as tile ids (or -). */
-static int read_position(State *s) {
-  int turn;
-  if (scanf("%d", &turn) != 1) return 0;
-  memset(s->owner, -1, sizeof s->owner);
-  memset(s->mask, 0, sizeof s->mask);
-  memset(s->crowns, 0, sizeof s->crowns);
-  s->hash = turn ? zob_turn : 0;
-  s->turn = (int8_t)turn;
-  char word[32];
-  for (int cell = 0; cell < CELLS; cell++) {
-    if (scanf("%31s", word) != 1) return 0;
-    if (word[0] == '-') continue;
-    int owner, mask, crowns;
-    if (sscanf(word, "%d:%d:%d", &owner, &mask, &crowns) != 3) return 0;
-    s->owner[cell] = (int8_t)owner; s->mask[cell] = (uint8_t)mask; s->crowns[cell] = (uint8_t)crowns;
-    s->hash ^= zob_tile[cell][owner][mask];
-  }
-  s->left = 0;
-  for (int i = 0; i < tile_count; i++) {
-    if (scanf("%31s", word) != 1) return 0;
-    s->pyramid[i] = word[0] == '-' ? -1 : (int8_t)atoi(word);
-    if (s->pyramid[i] >= 0) { s->left++; s->hash ^= zob_slot[i]; }
-  }
-  return 1;
-}
-
-static int cmd_move(long nodes, double ms, uint64_t seed) {
-  rng_state = seed * 0x2545F4914F6CDD1DULL + 1442695040888963407ULL;
-  for (int i = 0; i < 8; i++) rnd();
-  State s;
-  while (read_position(&s)) {
-    int reached = 0;
-    Move m = search_move(&s, nodes, ms, &reached);
-    printf("%d %d %d %d\n", m.slot, m.cell, m.rot, reached);
-    fflush(stdout);
-  }
+  printf("{\"a\":%d,\"b\":%d,\"from\":%llu,\"games\":%d,\"first\":%ld,\"ties\":%ld,\"diff\":%ld,\"sec\":%.1f}\n", a, b, (unsigned long long)seed, games, first, ties, diff, (now_ms() - t0) / 1000);
   return 0;
 }
 
@@ -577,75 +326,18 @@ static int cmd_replay(void) {
   }
 }
 
-#ifdef __EMSCRIPTEN__
-// ---------- In the browser (built by scripts/fast/build-wasm.sh, used by src/fast.js) ----------
-#include <emscripten.h>
-
-// The page writes a position here: the turn, then owner (-1 for empty), mask and diamonds of each of the 25 cells,
-// then the tile id in each pyramid slot (-1 once taken).
-static int32_t wire[1 + CELLS * 3 + MAX_TILES];
-
-EMSCRIPTEN_KEEPALIVE int32_t *fast_wire(void) { return wire; }
-
-EMSCRIPTEN_KEEPALIVE void fast_setup(const char *tiles, const char *diamonds) {
-  if (!table) {
-    setup_board();
-    table = calloc((size_t)1 << TABLE_BITS, sizeof(Entry));
-    arena = malloc(sizeof(Reply[MAX_MOVES]) * MAX_PLY);
-  }
-  setup_tiles(tiles, diamonds);
-  memset(table, 0, sizeof(Entry) << TABLE_BITS);
-}
-
-/**
- * The best move looking `depth` moves ahead (0 = as far as the time allows), in at most `ms` milliseconds,
- * packed as (slot + 1) * 10000 + (cell + 1) * 100 + rot. The depth that was reached is left in wire[0].
- */
-EMSCRIPTEN_KEEPALIVE int fast_move(int depth, double ms, double seed) {
-  State s;
-  memset(s.owner, -1, sizeof s.owner);
-  memset(s.mask, 0, sizeof s.mask);
-  memset(s.crowns, 0, sizeof s.crowns);
-  s.turn = (int8_t)wire[0];
-  s.hash = s.turn ? zob_turn : 0;
-  for (int cell = 0; cell < CELLS; cell++) {
-    const int32_t *at = &wire[1 + cell * 3];
-    if (at[0] < 0) continue;
-    s.owner[cell] = (int8_t)at[0]; s.mask[cell] = (uint8_t)at[1]; s.crowns[cell] = (uint8_t)at[2];
-    s.hash ^= zob_tile[cell][at[0]][at[1] & 255];
-  }
-  s.left = 0;
-  for (int i = 0; i < tile_count; i++) {
-    s.pyramid[i] = (int8_t)wire[1 + CELLS * 3 + i];
-    if (s.pyramid[i] >= 0) { s.left++; s.hash ^= zob_slot[i]; }
-  }
-  rng_state = ((uint64_t)seed + 1) * 0x2545F4914F6CDD1DULL + 1442695040888963407ULL;
-  for (int i = 0; i < 8; i++) rnd();
-  int reached = 0;
-  Move m = search_deep(&s, 0, ms, depth, &reached);
-  wire[0] = reached;
-  return (m.slot + 1) * 10000 + (m.cell + 1) * 100 + m.rot;
-}
-#endif
-
 int main(int argc, char **argv) {
-  if (argc < 4) { fprintf(stderr, "usage: castles selfplay|move|replay <tiles> <diamonds> ...\n"); return 2; }
+  if (argc < 4) { fprintf(stderr, "usage: castles selfplay|duel|replay <tiles> <diamonds> ...\n"); return 2; }
   setup_board();
   setup_tiles(argv[2], argv[3]);
-  table = calloc((size_t)1 << TABLE_BITS, sizeof(Entry));
-  arena = malloc(sizeof(Reply[MAX_MOVES]) * MAX_PLY);
-#ifdef LAMP
-  if (tile_count == 20) {
-    int masks[20], by[5] = { 0, 0, 0, 0, 0 };
-    for (int i = 0; i < 20; i++) masks[i] = tile_mask[i];
-    sscanf(argv[3], "%d,%d,%d,%d,%d", &by[0], &by[1], &by[2], &by[3], &by[4]);
-    lamp_setup(masks, by);
-  }
-#endif
+  if (tile_count != 20) { fprintf(stderr, "the bot plays with 20 tiles\n"); return 2; }
+  int masks[20], by[5] = { 0, 0, 0, 0, 0 };
+  for (int i = 0; i < 20; i++) masks[i] = tile_mask[i];
+  sscanf(argv[3], "%d,%d,%d,%d,%d", &by[0], &by[1], &by[2], &by[3], &by[4]);
+  lamp_setup(masks, by);
   if (!strcmp(argv[1], "replay")) return cmd_replay();
-  if (!strcmp(argv[1], "selfplay") && argc >= 8) return cmd_selfplay(atol(argv[4]), atof(argv[5]), atoi(argv[6]), strtoull(argv[7], NULL, 10), argc >= 9 ? atoi(argv[8]) : 0, argc >= 10 && !strcmp(argv[9], "lamp"));
-  if (!strcmp(argv[1], "duel") && argc >= 8) return cmd_duel(argv[4], argv[5], atoi(argv[6]), strtoull(argv[7], NULL, 10));
-  if (!strcmp(argv[1], "move") && argc >= 7) return cmd_move(atol(argv[4]), atof(argv[5]), strtoull(argv[6], NULL, 10));
+  if (!strcmp(argv[1], "selfplay") && argc >= 7) return cmd_selfplay(atoi(argv[4]), atoi(argv[5]), strtoull(argv[6], NULL, 10));
+  if (!strcmp(argv[1], "duel") && argc >= 8) return cmd_duel(atoi(argv[4]), atoi(argv[5]), atoi(argv[6]), strtoull(argv[7], NULL, 10));
   fprintf(stderr, "bad arguments\n");
   return 2;
 }

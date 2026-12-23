@@ -1,5 +1,6 @@
 // The search of GenieLamp (https://github.com/fff-ggg-vvv/genielamp, engine/lamp.hpp), taken with its author's
-// consent. Square board, plain rules. One change from the original: the tile set is not fixed, see Tables::lay.
+// consent. Square board, plain rules. Changed from the original: the tile set is not fixed (Tables::lay), and a
+// tile may carry up to three diamonds (`rich` holds the first, `more` the second and third).
 // The game plays it with the hand-written valuation; the neural one is still here and needs a network that
 // learned the tile set in use.
 #pragma once
@@ -70,14 +71,14 @@ struct Tables {
     memset(less, 0, sizeof less);
     for (int d = 1; d < 64; d++) for (int n = 1; n < 64; n++) less[d][n] = u8(0.4 + std::log(d) * std::log(n) / 1.8);
   }
-  /** Another set of 20 tiles: their arrows, and the diamonds (0 or 1) on a tile by its number of arrows. */
+  /** Another set of 20 tiles: their arrows, and the diamonds (0 to 3) on a tile by its number of arrows. */
   void lay(const int* masks, const int* diamonds) {
     kinds = 0;
     for (int t = 0; t < SLOTS; t++) {
       int k = 0; while (k < kinds && kindMask[k] != masks[t]) k++;
       if (k == kinds) {
         const int arrows = pop(u32(masks[t]));
-        kindMask[k] = masks[t]; worth[k] = 1 + (arrows >= 1 && arrows <= 5 && diamonds[arrows - 1] ? 1 : 0); turnCount[k] = 0;
+        kindMask[k] = masks[t]; worth[k] = 1 + (arrows >= 1 && arrows <= 5 ? std::min(3, std::max(0, diamonds[arrows - 1])) : 0); turnCount[k] = 0;
         for (int r = 0; r < 4; r++) {
           int m = ((kindMask[k] << (2 * r)) | (kindMask[k] >> (8 - 2 * r))) & 255; lies[k][r] = u8(m);
           bool twin = false; for (int q = 0; q < turnCount[k]; q++) twin |= lies[k][turns[k][q]] == m;
@@ -93,11 +94,11 @@ inline Tables T;
 
 /** A position as it is stored for training. */
 #pragma pack(push, 1)
-struct Record { u32 own[2]; u32 rich; u32 pyramid; u8 guard[CELLS]; u8 kind[SLOTS]; u8 turn; u8 left; signed char lead; signed char rest; i16 seen; };
+struct Record { u32 own[2]; u32 rich; u32 pyramid; u8 guard[CELLS]; u8 kind[SLOTS]; u8 turn; u8 left; signed char lead; signed char rest; i16 seen; u32 more[2]; };
 struct Told { Record r; u32 last[2]; }; // with the owner of every cell when the game was over
 #pragma pack(pop)
-static_assert(sizeof(Record) == 67);
-static_assert(sizeof(Told) == 75);
+static_assert(sizeof(Record) == 75);
+static_assert(sizeof(Told) == 83);
 
 // ---- What the network sees, from one player's side; the second player sees the board turned half way round. ----
 //  tiles: cell, mine or theirs, with a diamond or not .......... 25*4
@@ -180,7 +181,7 @@ struct Engine {
   Engine(const Engine& chief, int number) : mask(chief.mask), table(chief.table), late(number & 1) { tune(chief.k); need[0] = chief.need[0]; need[1] = chief.need[1]; setNet(chief.net); }
 
   // ---- The position ----
-  u32 own[PLIES][2], rich[PLIES], pyramid[PLIES], open[PLIES]; u64 pyr[PLIES]; int lead[PLIES], made[PLIES];
+  u32 own[PLIES][2], rich[PLIES], more[PLIES][2], pyramid[PLIES], open[PLIES]; u64 pyr[PLIES]; int lead[PLIES], made[PLIES];
   u8 guard[CELLS], value[CELLS], kind[SLOTS]; int ply = 0, turn = 0, left = 0;
   static constexpr u32 CASTLES = 1u << CASTLE[0] | 1u << CASTLE[1];
 
@@ -190,26 +191,26 @@ struct Engine {
     load(r);
   }
   void load(const Record& r) {
-    ply = 0; turn = r.turn; left = r.left; own[0][0] = r.own[0]; own[0][1] = r.own[1]; rich[0] = r.rich; pyramid[0] = r.pyramid; open[0] = openOf(r.pyramid);
+    ply = 0; turn = r.turn; left = r.left; own[0][0] = r.own[0]; own[0][1] = r.own[1]; rich[0] = r.rich; more[0][0] = r.more[0]; more[0][1] = r.more[1]; pyramid[0] = r.pyramid; open[0] = openOf(r.pyramid);
     memcpy(guard, r.guard, CELLS); memcpy(kind, r.kind, SLOTS); lead[0] = r.lead; pyr[0] = 0;
-    for (int c = 0; c < CELLS; c++) value[c] = (own[0][0] | own[0][1]) >> c & 1 ? 1 + (rich[0] >> c & 1) : 0;
+    for (int c = 0; c < CELLS; c++) value[c] = (own[0][0] | own[0][1]) >> c & 1 ? 1 + (rich[0] >> c & 1) + (more[0][0] >> c & 1) + (more[0][1] >> c & 1) : 0;
     for (u32 m = pyramid[0]; m; m &= m - 1) pyr[0] ^= T.tile[low(m)][kind[low(m)]];
   }
   Record save() const {
-    Record r{}; r.own[0] = own[ply][0]; r.own[1] = own[ply][1]; r.rich = rich[ply]; r.pyramid = pyramid[ply]; r.turn = u8(turn); r.left = u8(left); r.lead = (signed char)lead[ply];
+    Record r{}; r.own[0] = own[ply][0]; r.own[1] = own[ply][1]; r.rich = rich[ply]; r.more[0] = more[ply][0]; r.more[1] = more[ply][1]; r.pyramid = pyramid[ply]; r.turn = u8(turn); r.left = u8(left); r.lead = (signed char)lead[ply];
     u32 empty = FULL & ~(r.own[0] | r.own[1]); for (u32 e = empty; e; e &= e - 1) r.guard[low(e)] = guard[low(e)];
     memcpy(r.kind, kind, SLOTS); return r;
   }
   void make(int move) {
     const int slot = move & 31, cell = move >> 5 & 31, k = kind[slot];
-    u32 mine = own[ply][turn], theirs = own[ply][1 - turn]; int gain = 0; rich[ply + 1] = rich[ply];
+    u32 mine = own[ply][turn], theirs = own[ply][1 - turn]; int gain = 0; rich[ply + 1] = rich[ply]; more[ply + 1][0] = more[ply][0]; more[ply + 1][1] = more[ply][1];
     if (cell != DISCARD) {
       const u32 taken = mine | theirs, prey = theirs & ~CASTLES; const int guarded = guard[cell]; u32 flips = 0; gain = T.worth[k];
       for (u32 m = T.lies[k][move >> 10]; m; m &= m - 1) {
         int d = low(m), n = T.next[cell][d]; if (n < 0) continue; u32 b = 1u << n;
         if (!(taken & b)) guard[n] |= u8(1 << (d ^ 4)); else if ((prey & b) && !(guarded >> d & 1)) { flips |= b; gain += 2 * value[n]; }
       }
-      mine |= flips | 1u << cell; theirs &= ~flips; value[cell] = u8(T.worth[k]); if (T.worth[k] > 1) rich[ply + 1] |= 1u << cell;
+      mine |= flips | 1u << cell; theirs &= ~flips; value[cell] = u8(T.worth[k]); if (T.worth[k] > 1) rich[ply + 1] |= 1u << cell; if (T.worth[k] > 2) more[ply + 1][0] |= 1u << cell; if (T.worth[k] > 3) more[ply + 1][1] |= 1u << cell;
     }
     own[ply + 1][turn] = mine; own[ply + 1][1 - turn] = theirs;
     const u32 rest = pyramid[ply] & ~(1u << slot); u32 free = open[ply] & ~(1u << slot);
@@ -225,7 +226,7 @@ struct Engine {
   u64 name() const {
     u64 h = pyr[ply] ^ (turn ? T.side : 0); u32 alive = 0;
     for (u32 m = FULL & ~(own[ply][0] | own[ply][1]); m; m &= m - 1) { int c = low(m); alive |= T.around[c]; h ^= T.seen[c][guard[c]]; }
-    h = (h ^ (own[ply][0] & alive)) * 0x9fb21c651e98df25ull; h ^= h >> 32; h = (h ^ (rich[ply] & alive)) * 0xd6e8feb86659fd93ull; return h ^ (h >> 32);
+    h = (h ^ (own[ply][0] & alive)) * 0x9fb21c651e98df25ull; h ^= h >> 32; h = (h ^ (rich[ply] & alive) ^ u64(more[ply][0] & alive) << 25 ^ u64(more[ply][1] & alive) << 39) * 0xd6e8feb86659fd93ull; return h ^ (h >> 32);
   }
 
   // ---- The table ----
@@ -296,7 +297,7 @@ struct Engine {
         some |= at; if (!may) continue; near |= at; count++; if (!(T.beside[cell] & other)) alone++;
         const int gain = hit ? std::max(plain, strongest(cell, hit)) : plain; if (gain > first) { second = first; first = gain; } else if (gain > second) second = gain;
       }
-      top[p] = first; up[p] = second; room[p] = count; ground[p] = alone; risk[1 - p] = pop(near) + pop(near & rich[ply]); loose[1 - p] = pop(some) + pop(some & rich[ply]);
+      top[p] = first; up[p] = second; room[p] = count; ground[p] = alone; risk[1 - p] = pop(near) + pop(near & rich[ply]) + pop(near & more[ply][0]) + pop(near & more[ply][1]); loose[1 - p] = pop(some) + pop(some & rich[ply]) + pop(some & more[ply][0]) + pop(some & more[ply][1]);
     }
     const int me = turn, it = 1 - turn;
     const int x[HAND] = {left & 1, top[me], top[it], up[me], up[it], room[me] - room[it], room[me] == 0, room[it] == 0, risk[me], risk[it], loose[me] - loose[it], ground[me] - ground[it]};
