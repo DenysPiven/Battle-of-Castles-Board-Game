@@ -442,6 +442,8 @@ button, select, a { touch-action: manipulation; }
 /* On is the light bone of the page, the same for either player's turn. */
 .switch input:checked + .switch-track { background: var(--bone); }
 .switch input:checked + .switch-track::after { transform: translateX(20px); background: var(--ink, #1c1b18); }
+/* A guest online sees how the host's switches stand and cannot move them. */
+.switches.shown .switch { cursor: default; opacity: 0.6; }
 .switch input:focus-visible + .switch-track { outline: 2px solid var(--bone); outline-offset: 2px; }
 
 /* The developer switches share one row: the switch above, what it does in small letters below */

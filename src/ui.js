@@ -434,15 +434,18 @@ function renderInfo() {
   $('rules-toggle').textContent = t(rulesOpen ? 'rulesHide' : 'rulesShow');
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
-  // A guest online has no developer mode: the host sets the rules of the room, and the guest sees them at work.
-  const devOn = dev && !(net && !hosting());
+  // Online the developer mode is the host's: the guest sees it, its switches and how they stand, and cannot touch them.
+  const guest = net !== null && !hosting();
+  const devOn = guest ? Boolean(net.hostDev) : dev;
+  for (const id of ['best', 'chain', 'relay']) $(id).disabled = guest;
+  document.querySelector('.switches').classList.toggle('shown', guest);
   for (const id of ['best', 'chain', 'relay']) $(id).closest('label').hidden = !devOn;
   document.querySelector('.switches').hidden = !devOn;
   // Outside developer mode there is one board, so its lone tab is not shown either.
   document.querySelector('.tabs').hidden = !devOn && !ARCHIVED.has(variant.id);
   document.body.classList.toggle('dev', devOn);
   $('chain').checked = chain;
-  $('best').checked = hintOn;
+  $('best').checked = guest ? Boolean(net.hostHint) : hintOn;
   $('relay').checked = relay;
   $('rule-flip').textContent = t(chain ? 'rule3Chain' : 'rule3') + (relay ? ` ${t('ruleRelay')}` : '');
   $('rule-place').textContent = t(RULE2[variant.shape]);
@@ -681,7 +684,7 @@ function setVariant(id) {
 
 const inviteLink = () => `${location.origin}${location.pathname}?room=${net?.id ?? ''}`;
 const snapshot = () => ({
-  variant: variant.id, chain, relay, hostSide: net?.hostSide ?? 0,
+  variant: variant.id, chain, relay, hostSide: net?.hostSide ?? 0, dev, hint: hintOn,
   game: { board: game.board, pyramid: game.pyramid, turn: game.turn, last: game.last },
 });
 
@@ -722,6 +725,7 @@ function adopt(data, fromFriend = false) {
   relay = Boolean(data.relay);
   game = { ...data.game, v: variant, chain, relay };
   if (net && !hosting() && (data.hostSide === 0 || data.hostSide === 1)) seat(data.hostSide);
+  if (net && !hosting()) { net.hostDev = Boolean(data.dev); net.hostHint = Boolean(data.hint); }
   undoStack = [];
   selected = null;
   theirs = null;
@@ -877,18 +881,19 @@ document.querySelector('.logo').addEventListener('click', () => {
       window.history.replaceState(null, '', `${location.pathname}${location.search}#${variant.id}`);
       buildBoard();
     }
-    if (net === null) restart(); else render();
+    if (net === null || hosting()) restart(); else render();
   } else {
     chain = readStored(CHAIN_KEY, 'off') === 'on';
     relay = readStored(RELAY_KEY, 'off') === 'on';
     hintOn = readStored(HINT_KEY, 'off') === 'on';
-    if (net === null && (chain || relay)) restart(); else render();
+    if ((net === null || hosting()) && (chain || relay)) restart(); else { render(); sync(); }
   }
 });
 $('best').addEventListener('change', () => {
   hintOn = $('best').checked;
   store(HINT_KEY, hintOn ? 'on' : 'off');
   render();
+  sync();
 });
 $('chain').addEventListener('change', () => {
   chain = $('chain').checked;
