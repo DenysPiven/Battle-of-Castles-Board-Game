@@ -421,8 +421,9 @@ button, select, a { touch-action: manipulation; }
   background: var(--muted);
   transition: transform 0.15s, background 0.15s;
 }
-.switch input:checked + .switch-track { background: var(--turn); }
-.switch input:checked + .switch-track::after { transform: translateX(20px); background: #fff; }
+/* On is the light bone of the page, the same for either player's turn. */
+.switch input:checked + .switch-track { background: var(--bone); }
+.switch input:checked + .switch-track::after { transform: translateX(20px); background: var(--ink, #1c1b18); }
 .switch input:focus-visible + .switch-track { outline: 2px solid var(--bone); outline-offset: 2px; }
 
 /* The developer switches share one row: the switch above, what it does in small letters below */
