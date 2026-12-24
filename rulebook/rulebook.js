@@ -121,8 +121,8 @@ const pages = [
     <div class="samples">
       ${sample(draw(tile(null, 'N', 1)), L('1 arrow<br>1 diamond', '1 стрілка<br>1 діамант'))}
       ${sample(draw(tile(null, 'N SE', 1)), L('2 arrows<br>1 diamond', '2 стрілки<br>1 діамант'))}
-      ${sample(draw(tile(null, 'N NE E', 0)), L('3 arrows<br>no diamonds', '3 стрілки<br>без діамантів'))}
-      ${sample(draw(tile(null, 'N NE SE S', 0)), L('4 arrows<br>no diamonds', '4 стрілки<br>без діамантів'))}
+      ${sample(draw(tile(null, 'N E SW', 0)), L('3 arrows<br>no diamonds', '3 стрілки<br>без діамантів'))}
+      ${sample(draw(tile(null, 'N E S SW', 0)), L('4 arrows<br>no diamonds', '4 стрілки<br>без діамантів'))}
     </div>
     <div class="samples">
       <div class="sample" style="width:auto"><div class="pair"><div class="pic">${draw(A('N SE', 1))}</div><div class="pic">${draw(O('N SE', 1))}</div></div>
@@ -182,13 +182,13 @@ const pages = [
     </div>
 
     <h3>${L('Example 1. A simple capture', 'Приклад 1. Просте захоплення')}</h3>
-    ${captureFigure([_, O('E', 1), _, _, _, _, _, A('N W', 1), _], 3, 4, A('N E', 1))}
+    ${captureFigure([_, O('E', 1), _, _, _, _, _, A('N SW', 1), _], 3, 4, A('N SE', 1))}
     <p class="caption">${L(
-      'Blue\'s up arrow points at a yellow tile that has no down arrow, so it flips, and its diamond now counts for Blue. The right arrow points at an empty square and does nothing.',
-      'Стрілка Синього вгору вказує на жовту плитку, яка не має стрілки вниз, тому та перевертається, і її діамант тепер рахується Синьому. Стрілка вправо вказує на порожню клітинку й нічого не робить.')}</p>
+      'Blue\'s up arrow points at a yellow tile that has no down arrow, so it flips, and its diamond now counts for Blue. The other arrow points at an empty square and does nothing.',
+      'Стрілка Синього вгору вказує на жовту плитку, яка не має стрілки вниз, тому та перевертається, і її діамант тепер рахується Синьому. Друга стрілка вказує на порожню клітинку й нічого не робить.')}</p>
 
     <h3>${L('Example 2. An arrow pointing back', 'Приклад 2. Стрілка у відповідь')}</h3>
-    ${captureFigure([_, O('S W', 1), _, _, _, O('N', 1), _, castle(0), _], 3, 4, A('N E', 1))}
+    ${captureFigure([_, O('NE S', 1), _, _, _, O('N', 1), _, castle(0), _], 3, 4, A('N E SW', 0))}
     <p class="caption">${L(
       'The yellow tile above answers with a down arrow and stays yellow. The yellow tile on the right has no left arrow, so it flips.',
       'Жовта плитка згори відповідає стрілкою вниз і лишається жовтою. Жовта плитка праворуч не має стрілки вліво, тому перевертається.')}</p>
@@ -196,10 +196,10 @@ const pages = [
 
   page(6, `
     <h3 style="margin-top:0">${L('Example 3. Corners and castles', 'Приклад 3. Кути й замки')}</h3>
-    ${captureFigure([_, _, O('S', 1), A('N', 1), _, castle(1), _, _, O('NW', 1)], 3, 4, A('NE E SE', 0))}
+    ${captureFigure([_, _, O('S', 1), castle(1), _, A('N', 1), _, O('N', 1), _], 3, 4, A('NE S W', 0))}
     <p class="caption">${L(
-      'Arrows work diagonally too. The tile at the top right flips. The castle never flips. The tile at the bottom right points back along the diagonal and is safe.',
-      'Стрілки працюють і по діагоналі. Плитка справа вгорі перевертається. Замок не перевертається ніколи. Плитка справа внизу дивиться у відповідь по діагоналі й лишається в безпеці.')}</p>
+      'Arrows work diagonally too. The tile at the top right flips. The castle never flips. The tile below points back and is safe.',
+      'Стрілки працюють і по діагоналі. Плитка справа вгорі перевертається. Замок не перевертається ніколи. Плитка знизу дивиться у відповідь і лишається в безпеці.')}</p>
 
     <h3>${L('Details', 'Уточнення')}</h3>
     <ul>

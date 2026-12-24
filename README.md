@@ -26,6 +26,12 @@ On the square board every level is one search: the search of [GenieLamp](https:/
 
 `scripts/fast/build.sh` builds it for the command line together with the rules in C (`scripts/fast/castles.c`), the referee when the bot plays itself; `scripts/fast/check.mjs` checks those rules against the JavaScript ones, `scripts/fast/tune.mjs` searches for a fairer tile set.
 
+## Tile sets
+
+The game is on its second set of 20 tiles; the rules are the same. Both sets, and how often the first player wins with each, are in [docs/tile-sets.md](docs/tile-sets.md). In developer mode the first set can still be chosen.
+
+`scripts/fast/tune.mjs` searches for a fairer set step by step from a given one; `scripts/fast/model.mjs` learns from every set it has measured and plays the ones it expects to be best. In developer mode the list of levels also has Fast and Max: the GenieLamp neural networks, taught on the game's tile set (`engines/`).
+
 ## Balance check
 
 ```bash
@@ -34,7 +40,7 @@ node scripts/simulate.mjs 300 1 1
 
 Arguments: number of games, bot depth for the first and the second player (0 random, 1 greedy, 2 looks one reply ahead).
 
-First results (20 tiles, 5x5 board, second player wins ties):
+First results, with the first tile set and the simple JavaScript bots (20 tiles, 5x5 board, second player wins ties):
 
 | Bots (first / second) | Games | First player wins | Average margin |
 |---|---|---|---|
@@ -60,9 +66,9 @@ Printable A5 rulebook, 8 pages: [English](rulebook/Battle-of-Castles-Rulebook-en
 
 One-page sell sheet for publishers: [English](sellsheet/Battle-of-Castles-Sell-Sheet-en.pdf), [Ukrainian](sellsheet/Battle-of-Castles-Sell-Sheet-uk.pdf). Source is `sellsheet/`; its pictures are rendered from the 3D model by `film/scene.py`. Rebuild with `scripts/build-sellsheet.sh` while the local server is running.
 
-Files to 3D-print the game, in English and in Ukrainian: [print kit](https://github.com/DenysPiven/Battle-of-Castles-Board-Game/releases/tag/print-kit-2026-12-22). The models are built by `models/`.
+Files to 3D-print the game, in English and in Ukrainian: [print kit](https://github.com/DenysPiven/Battle-of-Castles-Board-Game/releases/tag/print-kit-2026-12-24). The models are built by `models/`.
 
-Gameplay film, two minutes, narrated in Ukrainian: [watch or download](https://github.com/DenysPiven/Battle-of-Castles-Board-Game/releases/tag/film-2026-12-22). `film/` holds its source: a recorded bot game, the narration with timings and the Blender scene that animates them.
+Gameplay film, two minutes, narrated in Ukrainian, played with the first tile set: [watch or download](https://github.com/DenysPiven/Battle-of-Castles-Board-Game/releases/tag/film-2026-12-22). `film/` holds its source: a recorded bot game, the narration with timings and the Blender scene that animates them.
 
 ## Documents
 
