@@ -1,10 +1,12 @@
 // Plays one game for the film and prints it: the deal, every move, what it flipped and which attacks were answered.
-//   node film/game.mjs [seed] [ms per move]
+//   node film/game.mjs [seed] > film/game-v2.json
+// film/game.json is the game of the film itself, played with the first tile set; film/game-v2.json, with the game's
+// present set, is what the pictures of the sell sheet are taken from.
 import { SQUARE, applyMove, availableSlots, isOver, maskOn, newGame, rotate, score } from '../src/engine.js';
-import { expertMove } from '../src/bot.js';
-import { seeded } from '../scripts/tune/play.mjs';
+import { chooseMove } from '../src/bot.js';
+import { seeded } from '../scripts/fast/tiles.mjs';
 
-export function record(seed, ms) {
+export function record(seed) {
   const rng = seeded(seed);
   let state = newGame(rng, SQUARE);
   const v = SQUARE;
@@ -12,7 +14,7 @@ export function record(seed, ms) {
   const moves = [];
   while (!isOver(state)) {
     const before = state;
-    const move = expertMove(state, ms, rng);
+    const move = chooseMove(state, 2, rng);
     const answered = [];
     let mask = 0;
     if (move.cell >= 0) {
@@ -34,6 +36,5 @@ export function record(seed, ms) {
 }
 
 if (process.argv[1].endsWith('game.mjs')) {
-  const [seed = 1, ms = 300] = process.argv.slice(2).map(Number);
-  console.log(JSON.stringify(record(seed, ms)));
+  console.log(JSON.stringify(record(Number(process.argv[2] ?? 1))));
 }

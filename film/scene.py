@@ -6,6 +6,7 @@ blender -b --python film/scene.py -- anim [first] [last]    # film/out/frames/
 """
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
@@ -21,7 +22,8 @@ FPS = 30
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 
 layout = json.loads((PARTS / 'layout.json').read_text())
-game = json.loads((HERE / 'game.json').read_text())
+# FILM_GAME=game-v2.json takes another recorded game: the sell sheet's pictures use the present tile set.
+game = json.loads((HERE / os.environ.get('FILM_GAME', 'game.json')).read_text())
 script = json.loads((HERE / 'script.json').read_text())
 SPOTS = [Vector((x, y, layout['floor'] + layout['thickness'] / 2)) for x, y in layout['spots']]
 PI = math.pi
@@ -618,9 +620,15 @@ elif ARGS[:1] == ['photo']:
     left = {slot: tid for slot, tid in enumerate(game['deal'])}
     for move in game['moves'][:7]:
         left.pop(move['slot'])
-    restage = {11: 5, 12: 9, 17: 14, 18: 19}
+    # The film's own game is restaged by hand; any other is closed up into full rows from the top, so no tile hangs.
+    restage = {11: 5, 12: 9, 17: 14, 18: 19} if 'FILM_GAME' not in os.environ else {slot: n for n, slot in enumerate(sorted(left))}
+    for obj in scene.objects:
+        if obj.name.startswith('words'):
+            obj.hide_render = True
     for slot, tid in left.items():
         obj = tiles[tid]
         obj.animation_data_clear()
         obj.location = (slot_pose[restage.get(slot, slot)][0] + Vector((18, 0, 0))) * S
+        if 'FILM_GAME' in os.environ:
+            obj.rotation_euler = face(blue_up[tid], 0, slot_pose[restage.get(slot, slot)][1])
     above((0, 0), 700, ROW, 3088, f'photo-{language}-1.png')

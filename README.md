@@ -64,7 +64,7 @@ Diamonds make up about 43% of all points. A player gets locked out (no free squa
 
 Printable A5 rulebook, 8 pages: [English](rulebook/Battle-of-Castles-Rulebook-en.pdf), [Ukrainian](rulebook/Battle-of-Castles-Rulebook-uk.pdf). Source is `rulebook/`; diagrams are drawn by the game's own tile renderer from a real bot game. Rebuild with `scripts/build-rulebook.sh` while the local server is running.
 
-One-page sell sheet for publishers: [English](sellsheet/Battle-of-Castles-Sell-Sheet-en.pdf), [Ukrainian](sellsheet/Battle-of-Castles-Sell-Sheet-uk.pdf). Source is `sellsheet/`; its pictures are rendered from the 3D model by `film/scene.py`. Rebuild with `scripts/build-sellsheet.sh` while the local server is running.
+One-page sell sheet for publishers: [English](sellsheet/Battle-of-Castles-Sell-Sheet-en.pdf), [Ukrainian](sellsheet/Battle-of-Castles-Sell-Sheet-uk.pdf). Source is `sellsheet/`; its pictures are rendered from the 3D model by `film/scene.py` (`FILM_GAME=game-v2.json`, the `photo` mode). Rebuild with `scripts/build-sellsheet.sh` while the local server is running.
 
 Files to 3D-print the game, in English and in Ukrainian: [print kit](https://github.com/DenysPiven/Battle-of-Castles-Board-Game/releases/tag/print-kit-2026-12-24). The models are built by `models/`.
 
