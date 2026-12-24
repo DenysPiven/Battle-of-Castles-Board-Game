@@ -21,7 +21,7 @@ const CHAIN_KEY = 'crests-chain';
 const HINT_KEY = 'crests-hint';
 const RELAY_KEY = 'crests-relay';
 const ONLINE_KEY = 'crests-online';
-const SAVE_KEY = 'crests-game';
+const SAVE_KEY = 'crests-game-2'; // the number went up with the tile set: a game saved with the first set is not taken up
 const REJOIN_TRIES = 8;
 const REJOIN_DELAY_MS = 3000;
 const SQRT3 = Math.sqrt(3);
@@ -42,7 +42,7 @@ function store(key, value) {
 // a tile set under test shown.
 const DEV_KEY = 'crests-dev';
 const DEV_TAPS = 10;
-const ARCHIVED = new Set(['hex', 'tri', 'rhomb', 'square2']);
+const ARCHIVED = new Set(['hex', 'tri', 'rhomb', 'square1']);
 let dev = readStored(DEV_KEY, 'off') === 'on';
 const playable = (id) => (VARIANTS[id] && (dev || !ARCHIVED.has(id)) ? VARIANTS[id] : undefined);
 let variant = playable(location.hash.slice(1)) ?? playable(readStored(VARIANT_KEY, 'square')) ?? VARIANTS.square;

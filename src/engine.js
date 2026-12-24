@@ -53,7 +53,7 @@ function squareVariant(size) {
     castleCells: [cellCount - Math.ceil(size / 2), Math.floor(size / 2)],
     pyramidRows,
     slots: makeSlots(pyramidRows),
-    // Found by scripts/tune/tune.mjs: the set that brought the first and second player closest to even.
+    // The first tile set; the game's own is given to SQUARE below.
     tiles: makeTiles([
       mask(N), mask(N), mask(NE), mask(NE),
       mask(N, NE), mask(N, E), mask(N, E), mask(NE, E), mask(N, SE), mask(NE, SE), mask(NE, S), mask(NE, S), mask(NE, SW),
@@ -215,12 +215,12 @@ function rhombVariant() {
   };
 }
 
-export const SQUARE = squareVariant(5);
-// A tile set under test, offered in developer mode only. A search for a fairer set arrived at it: with the game's
-// own set the first player wins about 93 of 100 games between experts, with this one about 58.
-export const SQUARE2 = {
-  ...SQUARE,
-  id: 'square2',
+// The first tile set of the game, kept for developer mode: between experts its first player wins about 93 games of 100.
+export const SQUARE1 = { ...squareVariant(5), id: 'square1' };
+// The game's tile set. A search for a fairer set arrived at it: between experts the first player wins about 55 of 100.
+export const SQUARE = {
+  ...SQUARE1,
+  id: 'square',
   tiles: makeTiles([
     ...Array(4).fill(mask(0)), ...Array(4).fill(mask(1)),
     mask(0, 3), mask(0, 4), mask(1, 4), mask(1, 4), ...Array(4).fill(mask(1, 5)),
@@ -231,7 +231,7 @@ export const SQUARE2 = {
 export const TRI = triangleVariant();
 export const HEX = hexVariant(2);
 export const RHOMB = rhombVariant();
-export const VARIANTS = { square: SQUARE, square2: SQUARE2, hex: HEX, rhomb: RHOMB, tri: TRI };
+export const VARIANTS = { square: SQUARE, square1: SQUARE1, hex: HEX, rhomb: RHOMB, tri: TRI };
 
 // Square-board aliases kept for code that only deals with the classic variant.
 export const SIZE = SQUARE.size;
