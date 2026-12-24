@@ -1,0 +1,41 @@
+// GenieLamp Fast or Max off the page's own thread: loads the engine and its network once, then answers positions.
+// Every finished depth is told at once, so the page can end this worker at any moment and keep the last answer.
+const here = new URL(self.location.href);
+const name = here.searchParams.get('engine');
+const at = (file) => new URL(`../engines/${file}${here.searchParams.has('v') ? `?v=${here.searchParams.get('v')}` : ''}`, here).href;
+let job = 0;
+
+function parse(line) {
+  const w = line.split(' ');
+  const value = (key, n = 1) => Number(w[w.indexOf(key) + n]);
+  return {
+    move: { slot: value('move'), cell: value('move', 2), rot: value('move', 3) },
+    points: value('points'), depth: value('depth'), certain: value('certain') === 1, ms: value('ms'),
+  };
+}
+
+const ready = (async () => {
+  const [{ default: create }, response] = await Promise.all([import(at(`genielamp-${name}.mjs`)), fetch(at(`${name}.net`))]);
+  if (!response.ok) throw new Error(`no network: ${response.status}`);
+  const net = new Uint8Array(await response.arrayBuffer());
+  const engine = await create({
+    locateFile: (file) => at(file),
+    tell: (line) => self.postMessage({ job, info: parse(line) }),
+  });
+  if (net.length !== engine._netSize()) throw new Error('the network does not fit the engine');
+  engine.HEAPU8.set(net, engine._netRoom());
+  engine._start(name === 'max' ? 22 : 21); // the table: 12 bytes an entry, 50 MB for Max and 25 MB for Fast, so a phone holds it
+  return engine;
+})();
+
+self.onmessage = async ({ data }) => {
+  try {
+    const engine = await ready;
+    job = data.job;
+    const line = engine.ccall('think', 'string', ['string', 'string', 'number', 'number'], [data.cells, data.tiles, data.turn, data.ms]);
+    if (line.startsWith('error')) throw new Error(line);
+    self.postMessage({ job, answer: parse(line) });
+  } catch (error) {
+    self.postMessage({ job: data.job, failed: String(error?.message ?? error) });
+  }
+};

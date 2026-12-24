@@ -6,6 +6,7 @@ import { ahead, recall, think, unthink } from './ponder.js';
 import { hostRoom, joinRoom, newRoomId } from './online.js';
 import { language, setLanguage, t, translateStatic } from './i18n.js';
 import { tileSvg } from './tile.js';
+import { LAMPS, lampDrop, lampPlays, lampThink } from './genielamp.js';
 
 const playerName = (player) => t(`player${player}`);
 const COLORS = ['var(--azure)', 'var(--or)'];
@@ -482,6 +483,7 @@ function renderInfo() {
   document.querySelector('.switches').classList.toggle('shown', guest);
   for (const id of ['best', 'chain', 'relay']) $(id).closest('label').hidden = !devOn;
   document.querySelector('.switches').hidden = !devOn;
+  lampLevels(devOn);
   $('tileset').closest('label').hidden = !devOn || variant.shape !== 'square';
   $('tileset').value = variant.id;
   $('tileset').disabled = guest;
@@ -632,6 +634,22 @@ function askHint() {
 // with the hint on, about the hint that will follow. The answers are remembered, so they come at once.
 const AHEAD_MOVES = 8;
 const HINT_LEVEL = 'expert'; // the best move is the strongest level's
+// The neural networks (GenieLamp Fast and Max, taught on the game's tile set) are levels of developer mode only.
+const LAMP_MS = { fast: 1000, max: 3000 }; // time for a move
+function lampLevels(on) {
+  const list = $('level');
+  for (const [value, name] of Object.entries(LAMPS)) {
+    const option = [...list.options].find((o) => o.value === value);
+    if (on && !option) {
+      const added = document.createElement('option');
+      added.value = value;
+      added.dataset.i18n = name === 'max' ? 'levelMax' : 'levelFast';
+      added.textContent = t(added.dataset.i18n);
+      list.append(added);
+    }
+    if (!on && option) { if (list.value === value) list.value = 'expert'; option.remove(); }
+  }
+}
 const THINKERS = new Set(['easy', 'medium', 'hard', 'expert', 'super']); // every level thinks in a worker
 let likely = { game: null, moves: [] };
 function likelyMoves() {
@@ -675,13 +693,16 @@ function stopBot() {
   clearTimeout(botTimer);
   botJob += 1;
   unthink('bot');
+  lampDrop();
 }
 
 function scheduleBot() {
   stopBot();
   if (!botToMove()) return;
   const job = botJob;
-  const level = $('level').value;
+  // Where a network cannot play (the first tile set, the extra rules) the expert stands in for it.
+  const lamp = LAMPS[$('level').value];
+  const level = lamp ? 'expert' : $('level').value;
   const play = (move) => {
     if (job !== botJob) return;
     game = applyMove(game, move);
@@ -693,6 +714,14 @@ function scheduleBot() {
   // The bot thinks in a worker; a position it thought through ahead of time it answers at once. Either way the
   // move comes no sooner than a short pause after the player's.
   const asked = performance.now();
+  if (lamp && lampPlays(game)) {
+    lampThink(game, lamp, LAMP_MS[lamp], () => {}, (answer) => {
+      if (job !== botJob) return;
+      if (!answer) { here(); return; }
+      botTimer = setTimeout(() => play(answer.move), Math.max(0, BOT_DELAY_MS - (performance.now() - asked)));
+    });
+    return;
+  }
   const known = recall(game, level);
   if (known) { botTimer = setTimeout(() => play(known), BOT_DELAY_MS); return; }
   // Without a worker it thinks here and the page waits.
@@ -983,6 +1012,7 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && selected !== null) { selected = null; pinned = -1; render(); }
 });
 
+lampLevels(dev);
 loadGame();
 buildBoard();
 render();
