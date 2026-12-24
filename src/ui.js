@@ -38,10 +38,11 @@ function store(key, value) {
 }
 
 // Developer mode: ten quick taps on the logo turn it on or off, and it is remembered. Only in it are the archived
-// boards (hexes, triangles, rhombi) and the archived switches (chain reaction, relay, best move) shown.
+// boards (hexes, triangles, rhombi), the archived switches (chain reaction, relay, best move) and the choice of
+// a tile set under test shown.
 const DEV_KEY = 'crests-dev';
 const DEV_TAPS = 10;
-const ARCHIVED = new Set(['hex', 'tri', 'rhomb']);
+const ARCHIVED = new Set(['hex', 'tri', 'rhomb', 'square2']);
 let dev = readStored(DEV_KEY, 'off') === 'on';
 const playable = (id) => (VARIANTS[id] && (dev || !ARCHIVED.has(id)) ? VARIANTS[id] : undefined);
 let variant = playable(location.hash.slice(1)) ?? playable(readStored(VARIANT_KEY, 'square')) ?? VARIANTS.square;
@@ -481,6 +482,9 @@ function renderInfo() {
   document.querySelector('.switches').classList.toggle('shown', guest);
   for (const id of ['best', 'chain', 'relay']) $(id).closest('label').hidden = !devOn;
   document.querySelector('.switches').hidden = !devOn;
+  $('tileset').closest('label').hidden = !devOn || variant.shape !== 'square';
+  $('tileset').value = variant.id;
+  $('tileset').disabled = guest;
   // Outside developer mode there is one board, so its lone tab is not shown either.
   document.querySelector('.tabs').hidden = !devOn && !ARCHIVED.has(variant.id);
   document.body.classList.toggle('dev', devOn);
@@ -506,7 +510,7 @@ function render() {
     button.setAttribute('aria-pressed', String(button.dataset.lang === language()));
   }
   for (const tab of document.querySelectorAll('.tabs button')) {
-    tab.setAttribute('aria-selected', String(tab.dataset.variant === variant.id));
+    tab.setAttribute('aria-selected', String(VARIANTS[tab.dataset.variant].shape === variant.shape));
     // A guest online sees the boards the host can switch to, and cannot switch themselves.
     const guest = net !== null && !hosting();
     tab.hidden = !(guest && net.hostDev ? VARIANTS[tab.dataset.variant] : playable(tab.dataset.variant)) && tab.dataset.variant !== variant.id;
@@ -967,8 +971,10 @@ for (const button of document.querySelectorAll('.lang button')) {
   button.addEventListener('click', () => { setLanguage(button.dataset.lang); render(); });
 }
 for (const tab of document.querySelectorAll('.tabs button')) {
-  tab.addEventListener('click', () => setVariant(tab.dataset.variant));
+  // The tab of the board being played does nothing: its tile sets are chosen in the list below.
+  tab.addEventListener('click', () => { if (VARIANTS[tab.dataset.variant].shape !== variant.shape) setVariant(tab.dataset.variant); });
 }
+$('tileset').addEventListener('change', () => setVariant($('tileset').value));
 document.addEventListener('keydown', (event) => {
   if (event.target instanceof HTMLSelectElement) return;
   if (event.key === 'r' || event.key === 'R') turnTile(1);

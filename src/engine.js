@@ -216,10 +216,22 @@ function rhombVariant() {
 }
 
 export const SQUARE = squareVariant(5);
+// A tile set under test, offered in developer mode only. A search for a fairer set arrived at it: with the game's
+// own set the first player wins about 93 of 100 games between experts, with this one about 58.
+export const SQUARE2 = {
+  ...SQUARE,
+  id: 'square2',
+  tiles: makeTiles([
+    ...Array(4).fill(mask(0)), ...Array(4).fill(mask(1)),
+    mask(0, 3), mask(0, 4), mask(1, 4), mask(1, 4), ...Array(4).fill(mask(1, 5)),
+    ...Array(3).fill(mask(0, 2, 5)),
+    mask(0, 2, 4, 5),
+  ]),
+};
 export const TRI = triangleVariant();
 export const HEX = hexVariant(2);
 export const RHOMB = rhombVariant();
-export const VARIANTS = { square: SQUARE, hex: HEX, rhomb: RHOMB, tri: TRI };
+export const VARIANTS = { square: SQUARE, square2: SQUARE2, hex: HEX, rhomb: RHOMB, tri: TRI };
 
 // Square-board aliases kept for code that only deals with the classic variant.
 export const SIZE = SQUARE.size;

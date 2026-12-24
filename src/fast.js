@@ -13,7 +13,7 @@ let laid = '';
 const arrows = (mask) => mask.toString(2).replaceAll('0', '').length;
 
 /** Whether the C engine can play this position; otherwise the caller falls back to the JavaScript expert. */
-export const fastKnows = (state) => state.v.id === 'square' && state.v.cellCount === CELLS && !state.chain && !state.relay && !state.rules && !state.colour && state.v.tiles.length === 20
+export const fastKnows = (state) => state.v.shape === 'square' && state.v.cellCount === CELLS && !state.chain && !state.relay && !state.rules && !state.colour && state.v.tiles.length === 20
   && state.v.tiles.every((tile) => tile.crowns <= 3) && state.v.tiles.every((tile) => tile.crowns === state.v.tiles.find((other) => arrows(other.mask) === arrows(tile.mask)).crowns);
 
 /** The best move for the player to act at this level. */
