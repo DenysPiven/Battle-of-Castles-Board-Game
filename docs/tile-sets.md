@@ -59,6 +59,6 @@ Share of games won on points by the first player when a player meets itself (a l
 | Hard | 80% | 53% |
 | Expert | 86% | 51% |
 | Fast, neural network | 94% | 71% |
-| Max, neural network | 96% | 66% |
+| Max, neural network | 96% | 65% |
 
-50 to 100 games a cell for V1 and 100 for V2 (Max on V2: 1,000 games), so single cells are good to about ten points. The networks were taught on the set they play: V1 by the author of the GenieLamp engine, V2 in this project with the same recipe (`engines/fast.net`, `engines/max.net`).
+50 to 100 games a cell for V1 and 100 for V2 (Max on V2: 3,000 games), so single cells are good to about ten points. The networks were taught on the set they play: V1 by the author of the GenieLamp engine, V2 in this project with the same recipe (`engines/fast.net`, `engines/max.net`).
