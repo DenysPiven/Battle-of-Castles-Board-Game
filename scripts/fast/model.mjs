@@ -31,7 +31,11 @@ pool.processes = Number(process.env.CORES ?? 10);
 
 const pictures = catalogue(base, 5);
 const place = new Map(pictures.map((m, i) => [m, i]));
-const DATA = new URL('../../training/model-data.jsonl', import.meta.url);
+// NEAR=1 studies only the sets a few tiles away from the reference: sampled around it, played deep at once, and the
+// model's walks may not leave that neighbourhood, where alone it has seen anything.
+const NEAR = Number(process.env.NEAR ?? 0);
+const REACH = 6; // tiles that may differ from the reference
+const DATA = new URL(NEAR ? '../../training/model-near.jsonl' : '../../training/model-data.jsonl', import.meta.url);
 mkdirSync(new URL('../../training/', import.meta.url), { recursive: true });
 const pick = (list) => list[Math.floor(rng() * list.length)];
 const sorted = (set) => { const order = set.masks.map((_, i) => i).sort((a, b) => arrowCount(set.masks[a]) - arrowCount(set.masks[b]) || set.masks[a] - set.masks[b] || set.gems[b] - set.gems[a]); return { masks: order.map((i) => set.masks[i]), gems: order.map((i) => set.gems[i]) }; };
@@ -49,10 +53,19 @@ function randomSet() {
   return { masks, gems };
 }
 /** A set some steps away from a known one. */
-function nearSet(from) {
+function nearSet(from, most = 8) {
   let set = from;
-  for (let n = 1 + Math.floor(rng() * 8); n > 0; n--) set = neighbour(base, set, pictures, rng);
+  for (let n = 1 + Math.floor(rng() * most); n > 0; n--) set = neighbour(base, set, pictures, rng);
   return set;
+}
+
+/** How many tiles of a set are not in another. */
+function apart(a, b) {
+  const left = new Map();
+  a.masks.forEach((m, i) => { const k = `${m}:${a.gems[i]}`; left.set(k, (left.get(k) ?? 0) + 1); });
+  let same = 0;
+  b.masks.forEach((m, i) => { const k = `${m}:${b.gems[i]}`; if (left.get(k) > 0) { left.set(k, left.get(k) - 1); same++; } });
+  return a.masks.length - same;
 }
 
 // What the model sees of a set: how many tiles of each picture, diamonds by number of arrows, and a few sums.
@@ -133,6 +146,7 @@ function propose(expect, starts, count) {
     let here = start, worth = expect(here).score, heat = 3;
     for (let step = 0; step < 4000; step++, heat *= 0.9988) {
       const next = neighbour(base, here, pictures, rng);
+      if (NEAR && apart(next, reference) > REACH) continue;
       const got = expect(next).score;
       if (got > worth || rng() < Math.exp((got - worth) / heat)) { here = next; worth = got; }
     }
@@ -166,7 +180,11 @@ const say = (text) => console.log(`${new Date().toISOString().slice(11, 19)} ${t
 
 say(`pictures ${pictures.length}, known measurements ${data.length}, engines ${pool.processes}`);
 const cheap = data.filter((d) => d.depth === CHEAP.depth).length;
-if (cheap < SAMPLES) {
+if (NEAR) {
+  const sets = [];
+  for (let tries = 0; data.length + sets.length < SAMPLES && tries < 50 * SAMPLES; tries++) { const set = nearSet(reference, REACH); if (apart(set, reference) <= REACH) sets.push(set); }
+  for (let at = 0; at < sets.length; at += 100) { await play(sets.slice(at, at + 100), DEEP, 500000 + at); say(`sampled ${Math.min(at + 100, sets.length)} of ${sets.length}`); }
+} else if (cheap < SAMPLES) {
   const sets = Array.from({ length: SAMPLES - cheap }, (_, i) => (i % 5 < 3 ? randomSet() : nearSet(i % 5 === 3 ? reference : randomSet())));
   for (let at = 0; at < sets.length; at += 500) { await play(sets.slice(at, at + 500), CHEAP, 500000 + at); say(`sampled ${Math.min(at + 500, sets.length)} of ${sets.length}`); }
 }
@@ -175,7 +193,9 @@ let best = [];
 for (let round = 1; round <= ROUNDS; round++) {
   const expect = learn();
   const deep = data.filter((d) => d.depth === DEEP.depth).sort((a, b) => b.score - a.score);
-  const starts = [reference, ...deep.slice(0, 20), ...Array.from({ length: 40 }, randomSet)];
+  const starts = NEAR
+    ? [reference, ...deep.slice(0, 20), ...Array.from({ length: 40 }, () => nearSet(reference, REACH)).filter((set) => apart(set, reference) <= REACH)]
+    : [reference, ...deep.slice(0, 20), ...Array.from({ length: 40 }, randomSet)];
   const sets = propose(expect, starts, PROPOSALS);
   const told = sets.map((set) => expect(set));
   const got = await play(sets, DEEP, 900000 + round * 1000);
