@@ -1,6 +1,6 @@
 // Picks one close bot game and saves three snapshots of it for the rulebook diagrams.
 import { writeFileSync } from 'node:fs';
-import { applyMove, isOver, newGame, score } from '../src/engine.js';
+import { applyMove, isBlocked, isOver, newGame, score } from '../src/engine.js';
 import { chooseMove } from '../src/bot.js';
 
 function mulberry32(seed) {
@@ -16,15 +16,13 @@ function mulberry32(seed) {
 for (let seed = 1; seed < 500; seed++) {
   const rng = mulberry32(seed);
   const states = [newGame(rng)];
-  let discards = 0;
   while (!isOver(states.at(-1))) {
     const next = applyMove(states.at(-1), chooseMove(states.at(-1), 2, rng));
-    if (next.last.cell < 0) discards += 1;
     states.push(next);
   }
   const [a, b] = score(states.at(-1));
   const margin = Math.abs(a.total - b.total);
-  if (discards || margin < 1 || margin > 3 || Math.min(a.crowns, b.crowns) < 3) continue;
+  if (isBlocked(states.at(-1)) || margin < 1 || margin > 3 || Math.min(a.crowns, b.crowns) < 3) continue;
   const snapshot = ({ board, pyramid, turn }) => ({ board, pyramid, turn });
   const data = { seed, start: snapshot(states[0]), early: snapshot(states[4]), final: snapshot(states.at(-1)) };
   writeFileSync(new URL('../rulebook/example-game.js', import.meta.url),

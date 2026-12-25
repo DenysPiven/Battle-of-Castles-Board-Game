@@ -1,5 +1,5 @@
 import {
-  VARIANTS, applyMove, availableSlots, captures, isOver, legalCells, legalMoves, maskOn, newGame, rotate, score, winner,
+  VARIANTS, applyMove, availableSlots, captures, isBlocked, isOver, legalCells, legalMoves, maskOn, newGame, rotate, score, winner,
 } from './engine.js';
 import { judge, plainMove, playout } from './bot.js';
 import { ahead, recall, think, unthink } from './ponder.js';
@@ -403,7 +403,6 @@ function renderInfo() {
     status = t(net ? 'onlineYourTurn' : 'toMove', { name: playerName(game.turn) });
     quiet = true;
     if (selected === null) hint = t(phone.matches ? 'hintPickRow' : 'hintPick');
-    else if (!legalCells(game).length) hint = t('hintDiscard');
     else hint = t('hintPlace');
   }
   $('result').hidden = !over || resultSeen;
@@ -413,7 +412,10 @@ function renderInfo() {
     $('result').dataset.winner = String(w);
     $('result-title').textContent = t('resultWin', { name: playerName(w) });
     $('result-score').textContent = `${totals[w].total} – ${totals[1 - w].total}`;
-    $('result-note').textContent = totals[0].total === totals[1].total ? t('resultTie') : '';
+    const notes = [];
+    if (isBlocked(game)) notes.push(t('resultBlocked', { name: playerName(game.turn) }));
+    if (totals[0].total === totals[1].total) notes.push(t('resultTie'));
+    $('result-note').textContent = notes.join('. ');
   }
   renderEdge();
   $('status').textContent = status;
@@ -559,10 +561,6 @@ function watch(aimed) {
 
 function select(slot) {
   if (locked() || isOver(game)) return;
-  if (selected === slot && !legalCells(game).length) {
-    commit({ slot, cell: -1, rot: 0 });
-    return;
-  }
   selected = selected === slot ? null : slot;
   rot = 0;
   hover = -1;

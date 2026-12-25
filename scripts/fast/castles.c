@@ -128,14 +128,16 @@ static int legal_cells(const State *s, int player, int8_t *out) {
 
 static inline uint8_t turned(uint8_t m, int rot) { int shift = (rot & 3) * 2; return (uint8_t)((m << shift) | (m >> (8 - shift))); }
 
-/** Every move for the player to act, in the order of src/engine.js. A cell of -1 discards the tile. */
+/** The game is over when the pyramid is empty or the player to act has no cell to place on. */
+static int is_over(const State *s) { return s->left <= 0 || !legal_cells(s, s->turn, NULL); }
+
+/** Every move for the player to act, in the order of src/engine.js. None when they have no cell: the game is over. */
 static int legal_moves(const State *s, Move *out) {
   int8_t slots[MAX_TILES], cells[CELLS];
   int ns = open_slots(s, slots);
   if (!ns) { out[0] = (Move){ -1, -1, 0 }; return 1; }
   int nc = legal_cells(s, s->turn, cells);
   int n = 0;
-  if (!nc) { for (int i = 0; i < ns; i++) out[n++] = (Move){ slots[i], -1, 0 }; return n; }
   for (int i = 0; i < ns; i++) {
     uint8_t base = tile_mask[s->pyramid[slots[i]]], seen[4];
     int ks = 0;
@@ -250,7 +252,7 @@ static void shuffle_deal(int8_t *deal) {
 }
 
 static int cmd_selfplay(int depth, int games, uint64_t seed) {
-  long first = 0, ties = 0, diff = 0, flips = 0, discards = 0, lead_changes = 0;
+  long first = 0, ties = 0, diff = 0, flips = 0, blocked = 0, lead_changes = 0;
   double t0 = now_ms();
   for (int g = 0; g < games; g++) {
     rng_state = (seed + (uint64_t)g * 7919ULL) * 0x2545F4914F6CDD1DULL + 1442695040888963407ULL;
@@ -260,9 +262,8 @@ static int cmd_selfplay(int depth, int games, uint64_t seed) {
     State s;
     start_game(&s, deal);
     int leader = 0;
-    while (s.left > 0) {
+    while (!is_over(&s)) {
       Move m = lamp_search(&s, depth);
-      if (m.slot >= 0 && m.cell < 0) discards++;
       flips += apply_move(&s, m);
       int now = lead(&s, 0);
       int sign = (now > 0) - (now < 0);
@@ -270,12 +271,13 @@ static int cmd_selfplay(int depth, int games, uint64_t seed) {
       if (sign) leader = sign;
     }
     int d = lead(&s, 0);
+    if (s.left > 0) blocked++;
     if (d > 0) first++;
     if (d == 0) ties++;
     diff += d;
   }
-  printf("{\"games\":%d,\"first\":%ld,\"ties\":%ld,\"diff\":%ld,\"flips\":%ld,\"discards\":%ld,\"leadChanges\":%ld,\"depth\":%d,\"sec\":%.2f}\n",
-    games, first, ties, diff, flips, discards, lead_changes, depth, (now_ms() - t0) / 1000);
+  printf("{\"games\":%d,\"first\":%ld,\"ties\":%ld,\"diff\":%ld,\"flips\":%ld,\"blocked\":%ld,\"leadChanges\":%ld,\"depth\":%d,\"sec\":%.2f}\n",
+    games, first, ties, diff, flips, blocked, lead_changes, depth, (now_ms() - t0) / 1000);
   return 0;
 }
 
@@ -290,7 +292,7 @@ static int cmd_duel(int a, int b, int games, uint64_t seed) {
     shuffle_deal(deal);
     State s;
     start_game(&s, deal);
-    while (s.left > 0) apply_move(&s, lamp_search(&s, s.turn == 0 ? a : b));
+    while (!is_over(&s)) apply_move(&s, lamp_search(&s, s.turn == 0 ? a : b));
     int d = lead(&s, 0);
     if (d > 0) first++;
     if (d == 0) ties++;
@@ -315,11 +317,11 @@ static int cmd_replay(void) {
     start_game(&s, deal);
     long flips = 0;
     double view = 0;
-    for (int ply = 0; s.left > 0; ply++) {
+    for (int ply = 0; !is_over(&s); ply++) {
       Move moves[MAX_MOVES];
       int n = legal_moves(&s, moves);
       flips += apply_move(&s, moves[((long)k * (ply + 1)) % n]);
-      if (s.left > 0) view += judge(&s, 0);
+      if (!is_over(&s)) view += judge(&s, 0);
     }
     printf("%d %ld %.2f ", lead(&s, 0), flips, view);
     for (int cell = 0; cell < CELLS; cell++) printf(s.owner[cell] < 0 ? "-" : "%d:%d ", s.owner[cell], s.mask[cell]);

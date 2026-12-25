@@ -103,10 +103,11 @@ function fit(rows, targets, weights, ridge = 0.02) {
   return a.map((row, i) => (Math.abs(row[i]) < 1e-12 ? 0 : row[n] / row[i]));
 }
 const dot = (w, x) => { let s = 0; for (let i = 0; i < w.length; i++) s += w[i] * x[i]; return s; };
-const TOLD = ['first', 'ties', 'flips', 'leadChanges', 'discards'];
+const TOLD = ['first', 'ties', 'flips', 'leadChanges', 'blocked'];
 
 const data = [];
-if (existsSync(DATA)) for (const line of readFileSync(DATA, 'utf8').split('\n')) if (line) data.push(JSON.parse(line));
+// Rows without `blocked` were measured before the game ended with a player who has nowhere to place: left out.
+if (existsSync(DATA)) for (const line of readFileSync(DATA, 'utf8').split('\n')) if (line.includes('"blocked"')) data.push(JSON.parse(line));
 const seen = new Set(data.map((d) => `${key(d)}|${d.depth}`));
 async function play(sets, how, fresh) {
   const todo = sets.filter((set) => !seen.has(`${key(set)}|${how.depth}`));
@@ -158,7 +159,7 @@ function propose(expect, starts, count) {
 /** Two sets on the same shuffles, batch after batch, until one is clearly better or the games run out. */
 async function duel(a, b, fresh) {
   const gaps = [];
-  const sums = [a, b].map(() => ({ first: 0, ties: 0, flips: 0, leadChanges: 0, discards: 0, diff: 0 }));
+  const sums = [a, b].map(() => ({ first: 0, ties: 0, flips: 0, leadChanges: 0, blocked: 0, diff: 0 }));
   for (let done = 0; done < DUEL.most; done += DUEL.batch) {
     const got = await Promise.all([a, b].map((set) => measure(set, fresh + done * 104729, { games: DUEL.batch, depth: DUEL.depth })));
     got.forEach((s, i) => { for (const k of Object.keys(sums[i])) sums[i][k] += s[k]; });

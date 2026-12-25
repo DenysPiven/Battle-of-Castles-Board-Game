@@ -175,6 +175,15 @@ struct Report { int depth = 0; int value = 0; u64 nodes = 0; int proven = 0; boo
 /** How boldly weak moves are dropped; `match` takes them after the network: a.net:lmcA=4,div=1.4 */
 struct Knobs { double lmcA = 8, lmcB = 8, lmcD = 3, div = 1.8, fut = 180, futD = 3, rev = 260, revD = 3, cutFrom = 3, proof = 13, corr = 0; };
 struct Engine {
+  // The game also ends when the player to move has no empty cell beside their colour; the points then decide.
+  // A blocked player stays blocked: cells only fill up, and tiles of a player who places none only flip away.
+  bool blocked(int p) const { for (u32 e = FULL & ~(own[ply][0] | own[ply][1]); e; e &= e - 1) if (T.beside[low(e)] & own[ply][p]) return false; return true; }
+  bool ended(int& v) { // the exact value when the game is over, or will be after this move
+    if (left == 0) return false; const int now = lead[ply] * POINT;
+    if (blocked(turn)) { v = now; return true; }
+    if (left >= 2 && blocked(1 - turn)) { v = now + POINT * bestGain(); return true; }
+    return false;
+  }
   Knobs k; u8 less[64][64]; int need[2] = {POINT, 0}; // need: the final lead that wins, for the first and the second player
   void tune(const Knobs& to) { k = to; memset(less, 0, sizeof less); for (int d = 1; d < 64; d++) for (int n = 1; n < 64; n++) less[d][n] = u8(0.4 + std::log(d) * std::log(n) / k.div); }
   const Net* net = nullptr;
@@ -368,6 +377,7 @@ struct Engine {
 
   int solve(int alpha, int beta) { // once `stopped`, values mean nothing and every caller returns
     if (tick()) return 0;
+    if (int v; ended(v)) return v;
     const int now = lead[ply] * POINT; if (left == 0) return now; if (left == 1) return now + POINT * bestGain();
     const int base = ply * ROOM;
     if (left == 2) {
@@ -408,6 +418,7 @@ struct Engine {
   }
 
   int search(int depth, int alpha, int beta) {
+    if (int v; ended(v)) return v;
     if (left <= 2 || (left <= 4 && depth >= left - 1)) return solve(alpha, beta);
     if (tick()) return 0;
     if (depth <= 0) return judged();
@@ -516,5 +527,5 @@ struct Crew {
 };
 
 /** The final lead with best play by trying everything: only for checks near the end. */
-inline int brute(Engine& e) { if (!e.left) return e.lead[e.ply]; int best = -999, n = e.generate(), b = e.ply * ROOM; for (int i = 0; i < n; i++) { e.make(e.moves[b + i]); best = std::max(best, -brute(e)); e.undo(); } return best; }
+inline int brute(Engine& e) { if (!e.left || e.blocked(e.turn)) return e.lead[e.ply]; int best = -999, n = e.generate(), b = e.ply * ROOM; for (int i = 0; i < n; i++) { e.make(e.moves[b + i]); best = std::max(best, -brute(e)); e.undo(); } return best; }
 }  // namespace lamp

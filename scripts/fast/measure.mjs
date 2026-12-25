@@ -41,7 +41,7 @@ export async function measure(set, fresh, { games, depth }) {
   const parts = await Promise.all(jobs);
   const sum = (k) => parts.reduce((s, p) => s + p[k], 0);
   const per = (k) => sum(k) / games;
-  return rate({ first: per('first'), ties: per('ties'), diff: per('diff'), flips: per('flips'), discards: per('discards'), leadChanges: per('leadChanges'), pictures: (1 - sameness(set.masks)) ** 2, gems: withDiamonds(set) });
+  return rate({ first: per('first'), ties: per('ties'), diff: per('diff'), flips: per('flips'), blocked: per('blocked'), leadChanges: per('leadChanges'), pictures: (1 - sameness(set.masks)) ** 2, gems: withDiamonds(set) });
 }
 
 /**
@@ -53,7 +53,7 @@ export async function measure(set, fresh, { games, depth }) {
  *   15 different pictures: full marks when no two tiles are alike, a pair or two costs little, and every further
  *      look-alike costs more, down to nothing when all tiles are the same
  *    5 diamonds on about half of the tiles: none when every tile has one, or no tile has
- *    5 few discards
+ *    5 few games ended early by a player with nowhere to place
  *  -20 when every game is a tie, in proportion for fewer
  */
 export function rate(stats) {
@@ -63,7 +63,7 @@ export function rate(stats) {
   const leftOut = decided > 0 ? 2 * Math.min(stats.first, stats.second) / decided : 0;
   stats.fair = Math.max(toSecond, leftOut);
   stats.score = 55 * stats.fair + 10 * Math.min(stats.flips, 10) / 10 + 10 * Math.min(stats.leadChanges, 5) / 5
-    + 15 * stats.pictures + 5 * (1 - 2 * Math.abs((stats.gems ?? 0) - 0.5)) + 5 * (1 - Math.min(stats.discards, 1)) - 20 * stats.ties;
+    + 15 * stats.pictures + 5 * (1 - 2 * Math.abs((stats.gems ?? 0) - 0.5)) + 5 * (1 - stats.blocked) - 20 * stats.ties;
   return stats;
 }
-export const brief = (s) => `score ${s.score.toFixed(1)} | first ${(100 * s.first).toFixed(1)}% ties ${(100 * s.ties).toFixed(1)}% second ${(100 * s.second).toFixed(1)}% diff ${s.diff.toFixed(2)} | flips ${s.flips.toFixed(1)} lead changes ${s.leadChanges.toFixed(2)} discards ${s.discards.toFixed(2)} pictures ${Math.round(100 * s.pictures)}% with diamonds ${Math.round(100 * (s.gems ?? 0))}%`;
+export const brief = (s) => `score ${s.score.toFixed(1)} | first ${(100 * s.first).toFixed(1)}% ties ${(100 * s.ties).toFixed(1)}% second ${(100 * s.second).toFixed(1)}% diff ${s.diff.toFixed(2)} | flips ${s.flips.toFixed(1)} lead changes ${s.leadChanges.toFixed(2)} ended early ${(100 * s.blocked).toFixed(0)}% pictures ${Math.round(100 * s.pictures)}% with diamonds ${Math.round(100 * (s.gems ?? 0))}%`;

@@ -272,8 +272,8 @@ function shuffle(items, rng) {
  *   komi: points added to the second player before comparing; tie: 'first' gives level games to the first player
  *   colours: 'random' | 'alt' | 'halves': half of the pyramid lies each colour up and a player takes only their own;
  *     with none of their own open they pass, or with `stuck: 'any'` take any open tile
- *   blocked: what a player with no cell beside their own colour may do instead of discarding:
- *     'any' places on any empty cell, 'corner' on a cell corner to corner with their own colour (else discards)
+ *   blocked: what a player with no cell beside their own colour may do instead of ending the game:
+ *     'any' places on any empty cell, 'corner' on a cell corner to corner with their own colour (else the game ends)
  *   shield: a tile that shares a side with its own castle cannot be flipped
  *   noFlipBack: a tile flipped by the previous move cannot be flipped straight back
  *   noAnswer: an arrow pointing back does not protect a tile
@@ -363,13 +363,12 @@ export function captures(board, cell, m, player, v = SQUARE, chain = false, rela
   return flipped;
 }
 
-/** All moves for the player to act. A move with cell -1 discards the tile (no legal cell). */
+/** All moves for the player to act; none when they have no legal cell, which ends the game. */
 export function legalMoves(state) {
   const v = variantOf(state);
   const slots = availableSlots(state);
   if (!slots.length) return [{ slot: -1, cell: -1, rot: 0 }];
   const cells = legalCells(state);
-  if (!cells.length) return slots.map((slot) => ({ slot, cell: -1, rot: 0 }));
   const moves = [];
   for (const slot of slots) {
     const base = v.tiles[state.pyramid[slot]].mask;
@@ -400,7 +399,11 @@ export function applyMove(state, move) {
   return { board, pyramid, turn: 1 - state.turn, last: { ...move, player: state.turn, flipped }, v, chain: state.chain, relay: state.relay, rules: state.rules, colour: state.colour };
 }
 
-export const isOver = (state) => state.pyramid.every((t) => t === null);
+/** True when the player to act has tiles to take but no cell to place one on. */
+export const isBlocked = (state) => state.pyramid.some((t) => t !== null) && !legalCells(state).length;
+
+/** The game ends when the pyramid is empty, or as soon as the player to act cannot place a tile. */
+export const isOver = (state) => state.pyramid.every((t) => t === null) || isBlocked(state);
 
 /** Per player: tiles of their colour (the castle included) and crowns on them. */
 export function score(state) {

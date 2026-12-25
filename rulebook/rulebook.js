@@ -104,8 +104,8 @@ const pages = [
       'Strong tiles win ground. Weak tiles carry diamonds, which are extra points. Every tile you take also decides which tiles your opponent can take next.',
       'Сильні плитки відвойовують поле. Слабкі несуть діаманти, тобто додаткові очки. А кожна взята плитка ще й визначає, які плитки зможе взяти суперник.')}</p>
     <p class="note">${L(
-      '<strong>Goal.</strong> Have more points than your opponent when the pyramid is empty. Each tile of your colour is 1 point; each diamond on it is 1 more.',
-      '<strong>Мета.</strong> Мати більше очок, ніж суперник, коли піраміда спорожніє. Кожна плитка твого кольору дає 1 очко, кожен діамант на ній ще 1.')}</p>
+      '<strong>Goal.</strong> Have more points than your opponent when the game ends. Each tile of your colour is 1 point; each diamond on it is 1 more.',
+      '<strong>Мета.</strong> Мати більше очок, ніж суперник, коли гра закінчиться. Кожна плитка твого кольору дає 1 очко, кожен діамант на ній ще 1.')}</p>
 
     <h3>${L('Components', 'Компоненти')}</h3>
     <ul>
@@ -166,8 +166,8 @@ const pages = [
       <div class="figure-col">${boardFigure(example.early, legalMarks)}<span class="caption">${L('Dots: where Blue may place', 'Крапки: куди може ставити Синій')}</span></div>
     </div>
     <p class="note">${L(
-      '<strong>Nowhere to place?</strong> If no free square shares a side with your colour, you must still take a tile. Put it aside, out of the game; your turn is over.',
-      '<strong>Нікуди покласти?</strong> Якщо жодна вільна клітинка не має спільної сторони з твоїм кольором, плитку все одно треба взяти. Відклади її вбік, вона виходить із гри; хід закінчено.')}</p>
+      '<strong>Nowhere to place?</strong> If on your turn no free square shares a side with your colour, the game ends at once. Count the points.',
+      '<strong>Нікуди покласти?</strong> Якщо у твій хід жодна вільна клітинка не має спільної сторони з твоїм кольором, гра одразу закінчується. Рахуйте очки.')}</p>
   `),
 
   page(5, `
@@ -215,8 +215,8 @@ const pages = [
 
     <h3>${L('End of the game', 'Кінець гри')}</h3>
     <p>${L(
-      'The game ends when the last tile has left the pyramid. Each player has taken 10 tiles, and Yellow has made the last move.',
-      'Гра закінчується, коли з піраміди забрано останню плитку. Кожен узяв по 10 плиток, а останній хід зробив Жовтий.')}</p>
+      'The game ends when the last tile of the pyramid has been placed, or earlier, as soon as the player to move has nowhere to place a tile.',
+      'Гра закінчується, коли покладено останню плитку з піраміди, або раніше: щойно той, чия черга ходити, не має куди покласти плитку.')}</p>
   `),
 
   page(7, `
@@ -269,12 +269,12 @@ const pages = [
       'Вона захищає плитку з цього боку до кінця гри. Іноді повернути плитку для захисту вигідніше, ніж щось захопити.')}</p>
     <h3>${L('Space is a weapon', 'Простір — це зброя')}</h3>
     <p>${L(
-      'If no free square shares a side with your colour, you lose a tile every turn. Keep at least two such squares for yourself. The same works against your opponent: fill the squares around their tiles, or flip the tile that gives them room.',
-      'Якщо жодна вільна клітинка не має спільної сторони з твоїм кольором, ти щоходу втрачаєш плитку. Тримай для себе щонайменше дві такі клітинки. І навпаки: займай клітинки біля плиток суперника або переверни плитку, яка дає йому простір.')}</p>
+      'A player with nowhere to place ends the game. While you are behind, keep at least two free squares beside your colour. When you are ahead, close in: fill the squares around your opponent\'s tiles, or flip the tile that gives them room.',
+      'Коли комусь нікуди ходити, гра закінчується. Поки програєш, тримай біля свого кольору щонайменше дві вільні клітинки. Коли ведеш, замикай: займай клітинки біля плиток суперника або переверни плитку, яка дає йому простір.')}</p>
     <h3>${L('Count the ending', 'Рахуй кінцівку')}</h3>
     <p>${L(
-      'Yellow places the last tile, and nobody can answer it. As Blue, near the end leave no free square from which Yellow could reach your tiles with diamonds. As Yellow, keep a strong tile for the last move.',
-      'Жовтий кладе останню плитку, і відповісти на неї вже ніхто не може. За Синього під кінець не лишай клітинок, з яких Жовтий дістане твої діаманти. За Жовтого прибережи сильну плитку на останній хід.')}</p>
+      'If the pyramid runs out, Yellow places the last tile, and nobody can answer it. As Blue, near the end leave no free square from which Yellow could reach your tiles with diamonds. As Yellow, keep a strong tile for the last move.',
+      'Якщо піраміда скінчиться, останню плитку кладе Жовтий, і відповісти на неї вже ніхто не може. За Синього під кінець не лишай клітинок, з яких Жовтий дістане твої діаманти. За Жовтого прибережи сильну плитку на останній хід.')}</p>
 
     <h3>${L('Two variants to try', 'Два варіанти для спроби')}</h3>
     <p class="note azure">${L(

@@ -17,7 +17,7 @@ void lamp_setup(const int* masks, const int* diamonds) {
 /**
  * The best move looking `depth` moves ahead, in at most `ms` milliseconds (0: no limit).
  * owner: -1 for an empty cell, else 0 or 1; mask and diamonds of the tile on it; pyramid: tile number by slot, -1 once
- * taken. Answers (slot + 1) * 10000 + (cell + 1) * 100 + turn; cell -1 means the tile is thrown away.
+ * taken. Answers (slot + 1) * 10000 + (cell + 1) * 100 + turn. The player to move must have a cell to place on.
  */
 int lamp_move(const int* owner, const int* mask, const int* diamonds, const int* pyramid, int turn, int depth, double ms) {
   Record r{}; int points[2] = {0, 0};

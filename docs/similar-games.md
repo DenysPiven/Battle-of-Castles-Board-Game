@@ -36,9 +36,9 @@ Sources read: the designer's own newsletter post with the gameplay rules, a thir
 | Captures per move | One tile, chosen by the player | Every tile hit |
 | Chains | Yes: the converted tile is turned to match and acts as newly placed, repeating until nothing converts | None |
 | Converted tile | Flipped and re-oriented | Flipped, keeps its orientation |
-| End | All tiles placed | Pyramid empty |
+| End | All tiles placed | Pyramid empty, or the player to move cannot place |
 | Score | Most tiles of your colour | Tiles of your colour plus diamonds |
-| No legal placement | Cannot happen | The taken tile is discarded |
+| No legal placement | Cannot happen | The game ends and points are counted |
 
 Shared core: two-colour tiles, orthogonal placement in any rotation, an arrow converts a neighbour unless an arrow points back, majority of colour wins.
 
