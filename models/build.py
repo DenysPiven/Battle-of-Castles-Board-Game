@@ -52,10 +52,10 @@ BOTTOM = {
         'Inside: {tiles} two-colour tiles and 2 castles.',
         'The rules are printed inside the lid.',
     ],
-    'credits': ['Author: Denys Piven', '\u00a9 2026'],
+    'credits': ['Denys Piven', '\u00a9 2026'],
     # Two codes, each with a caption pointing at it; the addresses themselves are not printed.
     'codes': [
-        ('\u25c2 Play online', 'https://denyspiven.github.io/Battle-of-Castles-Board-Game/'),
+        ('\u25c2 Play', 'https://denyspiven.github.io/Battle-of-Castles-Board-Game/'),
         ('Contacts \u25b8', 'https://denyspiven.github.io/Contacts/'),
     ],
     'qr_module': 1.3,  # size of one QR square
@@ -80,9 +80,9 @@ BOTTOM_UK = {
         'Усередині: {tiles} двоколірних плиток і 2 замки.',
         'Правила надруковані всередині кришки.',
     ],
-    'credits': ['Автор: Денис Півень', '\u00a9 2026'],
+    'credits': ['Денис Півень', '\u00a9 2026'],
     'codes': [
-        ('\u25c2 Грати онлайн', BOTTOM['codes'][0][1]),
+        ('\u25c2 Грати', BOTTOM['codes'][0][1]),
         ('Контакти \u25b8', BOTTOM['codes'][1][1]),
     ],
 }
@@ -140,24 +140,26 @@ FIT = {
     'dimple_depth': 1.5,     # how far the floor drops from the flat top to the pocket walls
     'dimple_reach': 4.0,     # width of the slope; the flat top is the pocket less two slopes
     'lid_clearance': 0.15,   # gap between tray and lid skirt, per side
-    'lid_wall': 1.6,
+    'lid_wall': 2.0,         # the snap grooves are cut into it and leave 0.85 mm
     'lid_top': 2.0,
     'memo_inlay': 0.4,       # depth of the rules reminder inside the lid
-    'hint_inlay': 0.4,       # depth of the storage pictures sunk into the pocket floors
     'memo_cap': 4.2,         # height of its capital letters; much smaller text will not print cleanly
+    'under_cap': 4.5,        # the same for the text under the tray, which is squashed against the bed and needs more
+    'mark_min': 0.95,        # dots and other small marks of the lettering are never smaller than this
+    'counter_min': 0.55,     # nor the holes inside letters
     'lid_headroom': 0.3,     # spare gap under the lid
     'corner': 1.8,           # corner rounding of square tiles
     'plate_gap': 3.0,
-    # Snap that keeps the lid on: two springy arms cut into each side of the tray rim near its corners, each with a bump
+    # Snap that keeps the lid on: two springy arms cut into each side of the tray rim close to its corners, each with a bump
     # that clicks into a groove inside the lid skirt. The tray has a low lip all round that the lid stops on:
     # hold the box by the lip and pull the lid up.
-    'latch_arm': 12.0,       # length of a spring arm
-    'latch_at': 29.0,        # centre of an arm, measured from the middle of its side: level with the second column of square tiles; its free end faces the corner
+    'latch_arm': 13.0,       # length of a spring arm
+    'latch_at': 58.5,        # centre of an arm, measured from the middle of its side; its free end faces the corner, where the lid wall is stiff and a knock lands
     'latch_thick': 1.4,      # its thickness, measured in from the tray edge
     'latch_slot': 0.8,       # the cut that frees it
-    'latch_bump': 0.6,       # how far the bump stands out of the tray edge
+    'latch_bump': 0.9,       # how far the bump stands out of the tray edge
     'lip': 1.2,              # height of the grip lip at the foot of the tray
-    'lip_out': 2.5,          # how far the lip stands out beyond the lid, for fingers to hold
+    'lip_out': 2.1,          # how far the lip stands out beyond the lid, for fingers to hold
     'lip_gap': 0.1,          # the lid skirt stops this far above the lip        # spacing between pieces on the print plate
 }
 
@@ -206,8 +208,38 @@ def text(string, cap_height, weight='bold', family='DejaVu Serif', centred=True)
             shape = shape.symmetric_difference(Polygon(ring).buffer(0))  # even-odd: counters become holes
     cap = TextPath((0, 0), 'H', size=100, prop=font).get_extents().height
     shape = affinity.scale(shape, cap_height / cap, cap_height / cap, origin=(0, 0))
+    shape = sturdy(shape)
     x0, _, x1, _ = shape.bounds
     return affinity.translate(shape, -(x0 + x1) / 2 if centred else 0, -cap_height / 2)
+
+
+def sturdy(letters):
+    """Grows what a 0.4 mm nozzle would lose: dots and accents, full stops and the holes inside letters.
+
+    Works in the units the lettering is drawn in; the limits in FIT are millimetres on the finished box.
+    """
+    k = DESIGN_SIDE / FIT['box_side']
+    mark, counter, clear = FIT['mark_min'] * k, FIT['counter_min'] * k, 0.45 * k
+
+    def grown(geom, least):
+        x0, y0, x1, y1 = geom.bounds
+        return affinity.scale(geom, max(1, least / (x1 - x0)), max(1, least / (y1 - y0)), origin='center')
+
+    bodies = [letters] if letters.geom_type == 'Polygon' else list(letters.geoms)
+    out = []
+    for body in bodies:
+        x0, y0, x1, y1 = body.bounds
+        if y1 - y0 < mark and x1 - x0 < 2.2 * mark:
+            # The two dots of a diaeresis would grow into one bar, so they only grow taller.
+            twin = any(b is not body and b.bounds[1] < y1 and b.bounds[3] > y0 and b.bounds[3] - b.bounds[1] < mark
+                       and max(b.bounds[0] - x1, x0 - b.bounds[2]) < mark for b in bodies)
+            body = affinity.scale(body, 1, max(1, mark / (y1 - y0)), origin='center') if twin else grown(body, mark)
+            below = [b.bounds[3] for b in bodies if b.bounds[3] <= y0 and b.bounds[0] < x1 and b.bounds[2] > x0]
+            if below:  # an accent keeps clear of its letter
+                body = affinity.translate(body, 0, max(0, max(below) + clear - body.bounds[1]))
+        holes = [grown(Polygon(ring), counter) for ring in body.interiors]
+        out.append(Polygon(body.exterior).difference(unary_union(holes)) if holes else body)
+    return unary_union(out)
 
 
 def block(paragraphs, cap, width, justify=True):
@@ -265,9 +297,18 @@ def block(paragraphs, cap, width, justify=True):
 
 def qr_code(url, module):
     """A light square with the dark QR modules left out of it, lower left corner at the origin."""
-    code = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=0)
-    code.add_data(url)
-    code.make(fit=True)
+    # Every code is laid on the same grid of 33 squares, whatever the length of its address; a shorter address
+    # leaves room for stronger error correction.
+    for level in (qrcode.constants.ERROR_CORRECT_H, qrcode.constants.ERROR_CORRECT_Q, qrcode.constants.ERROR_CORRECT_M):
+        code = qrcode.QRCode(version=4, error_correction=level, border=0)
+        code.add_data(url)
+        try:
+            code.make(fit=False)
+            break
+        except qrcode.exceptions.DataOverflowError:
+            continue
+    else:
+        raise ValueError(f'{url} is too long for a code of 33 squares')
     matrix = code.get_matrix()
     n, quiet = len(matrix), 2
     dark = unary_union([rectangle(c, n - 1 - r, c + 1, n - r) for r, row in enumerate(matrix) for c, on in enumerate(row) if on])
@@ -305,7 +346,7 @@ class Shape:
         return Polygon([((x - cx) * self.unit, -(y - cy) * self.unit) for x, y in points])
 
     def marks(self, mask, crowns, castle=False, turned=False):
-        """`turned` draws the castle upside down: the second player sits at the opposite edge."""
+        """`turned` draws the castle upside down, as the second player lays it: they sit at the opposite edge."""
         cx, cy = self.centre
         shapes = []
         if self.variant == 'square':
@@ -426,26 +467,32 @@ def position_picture(shape, board, position, width):
 
 def bottom_art(shape, board, position, language='en'):
     """Artwork for the underside of the tray, as read when the box is turned over (x right, y up)."""
-    cap, side = FIT['memo_cap'], DESIGN_SIDE
+    cap, side = FIT['under_cap'], DESIGN_SIDE
     BOTTOM = bottom_text(language)
     left, top, width = -side / 2 + 9, side / 2 - 12, side - 18
-    picture_width = 78
+    picture_width = 74
     title = affinity.translate(text(BOTTOM['title'], 9), 0, top - 4.5)
     blurb, blurb_height = block([p for item in BOTTOM['blurb'] for p in (item, '')][:-1], cap, width - picture_width - 9)
-    facts, _ = block([line.format(tiles=len(board['tiles'])) for line in BOTTOM['facts']], cap, width, justify=False)
+    facts, facts_height = block([line.format(tiles=len(board['tiles'])) for line in BOTTOM['facts']], cap, width, justify=False)
     (play_caption, play_url), (contact_caption, contact_url) = BOTTOM['codes']
     play, code_side = qr_code(play_url, BOTTOM['qr_module'])
     contact, contact_side = qr_code(contact_url, BOTTOM['qr_module'])
     line = lambda string, size, y: affinity.translate(text(string, size, family='DejaVu Sans'), 0, y)
-    flush = lambda string, y, right: affinity.translate(
-        text(string, cap, family='DejaVu Sans', centred=False),
-        (left + width - contact_side - 5 - text(string, cap, family='DejaVu Sans', centred=False).bounds[2]) if right else left + code_side + 5, y)
+    small = FIT['memo_cap']
+
+    def caption(string, right):
+        """Beside its code, level with the top of it."""
+        words = text(string, small, family='DejaVu Sans', centred=False)
+        x = left + width - contact_side - 5 - words.bounds[2] if right else left + code_side + 5
+        return affinity.translate(words, x, floor + code_side - small / 2 - 1)
+
     floor = -side / 2 + 9
     picture = position_picture(shape, board, position, picture_width)
     x0, y0, x1, y1 = extent(picture)
     body_top = top - 20
     body_height = max(blurb_height, y1 - y0)
     picture = shift(picture, left + width - x1, body_top - body_height / 2 - (y0 + y1) / 2)
+    assert body_top - body_height - 7 - facts_height > floor + code_side + 8, 'the text under the tray does not fit'
     words = unary_union([
         title,
         rectangle(left, top - 13.2, left + width, top - 12.2),
@@ -454,8 +501,8 @@ def bottom_art(shape, board, position, language='en'):
         rectangle(left, floor + code_side + 5, left + width, floor + code_side + 6),
         affinity.translate(play, left, floor),
         affinity.translate(contact, left + width - contact_side, floor),
-        flush(play_caption, floor + code_side - 6, False),
-        flush(contact_caption, floor + code_side - 6, True),
+        caption(play_caption, False),
+        caption(contact_caption, True),
         line(BOTTOM['credits'][0], cap * 1.15, floor + cap * 2.9),
         line(BOTTOM['credits'][1], cap, floor + cap * 0.6),
     ])
@@ -486,12 +533,11 @@ def piece(shape, mask, crowns, castle=False):
     """One piece as plastic colours, lying as printed: blue half down, yellow half up.
 
     Marks are inlaid flush into both faces: light on blue, dark on yellow. The lower face is
-    mirrored, so a piece turned over sideways shows the same picture. A castle is two-sided
-    like a tile; on its yellow face the castle is drawn upside down, because that player sits at
-    the opposite edge.
+    mirrored, so a piece turned over sideways shows the same picture. A castle is a tile like any
+    other and turns over about the same axis; the second player just lays it facing their own edge.
     """
     t, depth = FIT['tile_thickness'], FIT['inlay']
-    upper = extrude(shape.marks(mask, crowns, castle=castle, turned=True), depth, t - depth)
+    upper = extrude(shape.marks(mask, crowns, castle=castle), depth, t - depth)
     lower = extrude(mirror_x(shape.marks(mask, crowns, castle=castle)), depth, 0)
     body = extrude(shape.outline, t) - upper - lower
     above, below = body.split_by_plane((0, 0, 1), t / 2)
@@ -645,10 +691,10 @@ def latch():
     free = free.buffer(-0.3).buffer(0.3, 8)
     cut = extrude(free, tall + 0.02, -0.01)
     # Seen from the side: a gentle slope on top for closing, a steeper one below for opening.
-    profile = Polygon([(half - 0.2, lip + 0.6), (half + bump, lip + 1.3), (half + bump, lip + 1.7), (half - 0.2, lip + 3.0)])
+    profile = Polygon([(half - 0.2, lip + 0.5), (half + bump, lip + 1.4), (half + bump, lip + 1.7), (half - 0.2, lip + 3.2)])
     knob = prism_along_y(profile, y1 - 4.0, y1 - 0.4)
     deep = f['lid_clearance'] + bump + 0.1
-    room = Polygon([(half, lip + 0.3), (half + deep, lip + 1.1), (half + deep, lip + 1.9), (half, lip + 3.3)])
+    room = Polygon([(half, lip + 0.3), (half + deep, lip + 1.2), (half + deep, lip + 1.9), (half, lip + 3.5)])
     groove = prism_along_y(room, y1 - 4.6, y1 + 0.2)
     around = lambda solid: join([part.rotate((0, 0, turn)) for part in (solid, solid.mirror((0, 1, 0))) for turn in (0, 90, 180, 270)])
     grip = extrude(lid_outline(f['lid_wall'] + f['lip_out']), lip)
@@ -713,6 +759,8 @@ def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, turned, t
         parts = piece(shape, tile['mask'], 0 if tile['castle'] else crowns[bin(tile['mask']).count('1')], castle=tile['castle'])
         if tile['owner'] == 0:  # blue side up: turned over sideways
             parts = move(parts, lambda s: s.rotate((0, 180, 0)).translate((0, 0, t)))
+        elif tile['castle']:  # the second player's castle faces the opposite edge
+            turn += 180
         glance.append(move(parts, lambda s, x=x, y=y, turn=turn: s.rotate((0, 0, turn)).translate((x, y, floor))))
     for name, solid in merge(glance).items():
         write_stl(folder.parent / f'{variant}-all' / f'{name}.stl', solid)
@@ -736,19 +784,6 @@ def storage_cells(board, tiles):
     for cell, tile in zip(free, tiles):
         home[cell] = (tile['mask'], tile['crowns'], False)
     return home
-
-
-def storage_hints(shape, board, tiles, spots, tray_solid):
-    """The picture of each pocket's own tile, as a shape to sink into the pocket floor: a recess, not a colour.
-
-    It shows where every piece goes when the box is packed, so a missing or extra tile is seen at once.
-    """
-    marks = [place(shape.marks(mask, crowns, castle, turned=cell == board['castleCells'][1]), spots[cell])
-             for cell, (mask, crowns, castle) in storage_cells(board, tiles).items()]
-    depth = FIT['hint_inlay']
-    # A skin of the tray's upper surface under the marks, so a picture runs on down the slopes of the hill.
-    column = extrude(unary_union(marks), FIT['floor'], FIT['memo_inlay'] + 0.2)
-    return (column ^ tray_solid) - tray_solid.translate((0, 0, -depth))
 
 
 def lid_inside(shape, rows, language):
@@ -790,7 +825,7 @@ def lid(shape, rows, language='en'):
         affinity.translate(text(LID_TEXT['title'], 22), 0, -6),
         rectangle(-52, -27.2, 52, -26),
         affinity.translate(text(LID_TEXT['author'], 7.5), 0, -38),
-        affinity.translate(text(LID_TEXT['details'], 4.6, weight='normal'), 0, -84),
+        affinity.translate(text(LID_TEXT['details'], 6, family='DejaVu Sans'), 0, -84),
     ])
     art = scaled({'blue': left, 'yellow': right, 'light': letters})
     parts = {name: extrude(mirror_y(geom), f['inlay'], 0) for name, geom in art.items()}
@@ -850,7 +885,7 @@ def preview_parts(folder, board, shape, tray_parts, lid_parts, spots, tiles):
         placed.append(move(parts, lambda s: s.rotate((0, 0, turn)).translate((x, y, floor))))
 
     put(piece(shape, 0, 0, castle=True), castles[0], True)
-    put(piece(shape, 0, 0, castle=True), castles[1], False)
+    put(move(piece(shape, 0, 0, castle=True), lambda s: s.rotate((0, 0, 180))), castles[1], False)
     for n, (cell, (mask, crowns, castle)) in enumerate(home.items()):
         if not castle:
             put(piece(shape, mask, crowns), cell, n % 2 == 1)
@@ -863,7 +898,7 @@ def preview_parts(folder, board, shape, tray_parts, lid_parts, spots, tiles):
     scene = merge(placed)
     for name, solid in scene.items():
         write_stl(folder / f'{name}.stl', solid)
-    empty = folder.parent / f'{folder.name}-empty'  # the tray alone, showing the storage pictures
+    empty = folder.parent / f'{folder.name}-empty'  # the tray alone
     for name, solid in tray_parts.items():
         write_stl(empty / f'{name}.stl', solid)
 
@@ -894,12 +929,11 @@ def main():
         # The underside is printed on the bed and read from below, so its artwork is mirrored.
         art = bottom_art(shape, board, positions[variant])
         tray_parts = {name: extrude(mirror_x(geom), FIT['memo_inlay'], 0) for name, geom in art.items()}
-        hints = storage_hints(shape, board, tiles, spots, tray_solid)
-        tray_parts['box'] = tray_solid - hints - join(list(tray_parts.values()))
+        tray_parts['box'] = tray_solid - join(list(tray_parts.values()))
         write_3mf(folder / 'tray.3mf', tray_parts)
         art_uk = bottom_art(shape, board, positions[variant], 'uk')
         tray_uk = {name: extrude(mirror_x(geom), FIT['memo_inlay'], 0) for name, geom in art_uk.items()}
-        tray_uk['box'] = tray_solid - hints - join(list(tray_uk.values()))
+        tray_uk['box'] = tray_solid - join(list(tray_uk.values()))
         write_3mf(folder / 'tray-uk.3mf', tray_uk)
         for name, solid in tray_parts.items():
             write_stl(folder / f'tray-{name}.stl', solid)

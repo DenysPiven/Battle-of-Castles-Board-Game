@@ -43,7 +43,7 @@
   </ul>
 
   <h2>2. The lid: closing and opening</h2>
-  <p>Left: the box from above, with the hands. Right: a cut through one wall, enlarged. Each side of the tray rim has two springy arms near its corners, eight in all, each with a bump; the lid wall pushes them in on the way down and the bumps click into grooves. To open, one hand pinches the tray by its lip (thumb on the lip, fingers under the tray), the other takes the lid by two opposite walls near that end and lifts that end first: the bumps let go a few at a time as the lid tilts off.</p>
+  <p>Left: the box from above, with the hands. Right: a cut through one wall, enlarged. Each side of the tray rim has two springy arms close to its corners, eight in all, each with a bump; the lid wall pushes them in on the way down and the bumps click into grooves. To open, one hand pinches the tray by its lip (thumb on the lip, fingers under the tray), the other takes the lid by two opposite walls near that end and lifts that end first: the bumps let go a few at a time as the lid tilts off.</p>
   <canvas id="snap" width="1520" height="760"></canvas>
   <div class="read"><span>Now: <b id="snap-phase"></b></span><span>Arm bent in: <b id="snap-bend"></b></span><span>Force on the lid: <b id="snap-force"></b></span></div>
 
@@ -61,8 +61,8 @@
 
 <script>
 // All lengths in millimetres, as in models/build.py.
-const BOX = { half: 75, clearance: 0.15, wall: 1.6, lidTop: 2.0, height: 9.3, floor: 3.0, pocket: 1.6, tile: 4.0, lip: 1.2, lipOut: 2.5, lipGap: 0.1 };
-const ARM = { length: 12, thick: 1.4, slot: 0.8, bump: 0.6, tall: 4.6, count: 8, at: 29 };
+const BOX = { half: 75, clearance: 0.15, wall: 2.0, lidTop: 2.0, height: 9.3, floor: 3.0, pocket: 1.6, tile: 4.0, lip: 1.2, lipOut: 2.1, lipGap: 0.1 };
+const ARM = { length: 13, thick: 1.4, slot: 0.8, bump: 0.9, tall: 4.6, count: 8, at: 58.5 };
 const TILE = { side: 25, gap: 4, room: 0.2, slope: 4, drop: 1.5, count: 22 };
 const PLA = { modulus: 2300, friction: 0.3, density: 1.24, fill: 0.6 }; // MPa, -, g/cm3, share of solid plastic
 const FINGER = 7; // radius of a fingertip
@@ -200,10 +200,10 @@ function drawTile(time) {
 
 // ---- 2. Snap: geometry and forces ----
 const lip = BOX.lip;
-const bumpZ = [lip + 0.6, lip + 1.3, lip + 1.7, lip + 3.0];
+const bumpZ = [lip + 0.66, lip + 1.4, lip + 1.7, lip + 2.93];
 const bumpOut = (z) => (z < bumpZ[0] || z > bumpZ[3] ? 0 : lerp(bumpZ, [0, ARM.bump, ARM.bump, 0], z));
 const deep = BOX.clearance + ARM.bump + 0.1;
-const grooveZ = [lip + 0.3, lip + 1.1, lip + 1.9, lip + 3.3];
+const grooveZ = [lip + 0.3, lip + 1.2, lip + 1.9, lip + 3.5];
 const skirtFoot = lip + BOX.lipGap;
 /** Inner face of the lid wall at height z of the closed box, measured out from the tray edge. */
 const skirtIn = (z) => (z < skirtFoot ? Infinity : BOX.clearance + (z < grooveZ[0] || z > grooveZ[3] ? 0 : lerp(grooveZ, [0, deep - BOX.clearance, deep - BOX.clearance, 0], z)));

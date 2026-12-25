@@ -19,8 +19,7 @@ dump = subprocess.run(['node', '--input-type=module', '-e',
 board = json.loads(dump.stdout)
 shape = build.Shape('square')
 tray_solid, spots, _ = build.tray('square', board, shape)
-hints = build.storage_hints(shape, board, board['tiles'], spots, tray_solid)
-build.write_stl(OUT / 'tray-box.stl', tray_solid - hints)
+build.write_stl(OUT / 'tray-box.stl', tray_solid)
 for name, solid in build.lid(shape, board['pyramidRows']).items():
     build.write_stl(OUT / f'lid-{name}.stl', solid)
 # Ukrainian lid, and the tray's underside in both languages, for the pictures of the sell sheet.
@@ -30,7 +29,7 @@ position = json.loads(subprocess.run(['node', 'scripts/example-positions.mjs'], 
 for language in ('en', 'uk'):
     art = build.bottom_art(shape, board, position, language)
     under = {name: build.extrude(build.mirror_x(geom), build.FIT['memo_inlay'], 0) for name, geom in art.items()}
-    under['box'] = tray_solid - hints - build.join(list(under.values()))
+    under['box'] = tray_solid - build.join(list(under.values()))
     for name, solid in under.items():
         build.write_stl(OUT / f'under-{language}-{name}.stl', solid)
 half = build.FIT['tile_thickness'] / 2
