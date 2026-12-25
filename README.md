@@ -18,7 +18,7 @@ python3 -m http.server 4173
 
 Then open http://localhost:4173.
 
-After changing anything in `src/` or `style.css`, run `node scripts/stamp.mjs` before committing: it writes a version into `index.html`, so browsers do not mix a new page with scripts they cached earlier.
+After changing anything in `src/`, `engines/` or `style.css`, run `node scripts/stamp.mjs` before committing: it writes a version into `index.html`, so browsers do not mix a new page with scripts they cached earlier.
 
 ## Bot
 
@@ -30,7 +30,7 @@ On the square board every level is one search: the search of [GenieLamp](https:/
 
 The game is on its second set of 20 tiles; the rules are the same. Both sets, and how often the first player wins with each, are in [docs/tile-sets.md](docs/tile-sets.md). In developer mode the first set can still be chosen.
 
-`scripts/fast/tune.mjs` searches for a fairer set step by step from a given one; `scripts/fast/model.mjs` learns from every set it has measured and plays the ones it expects to be best. In developer mode the list of levels also has Fast and Max: the GenieLamp neural networks, taught on the game's tile set (`engines/`). They were taught before the game ended with a blocked player, so they do not foresee that ending.
+`scripts/fast/tune.mjs` searches for a fairer set step by step from a given one; `scripts/fast/model.mjs` learns from every set it has measured and plays the ones it expects to be best. In developer mode the list of levels also has Fast and Max: the GenieLamp neural networks, taught on the game's tile set (`engines/`). They were taught on the second set, under the rule that a blocked player ends the game.
 
 ## Balance check
 
