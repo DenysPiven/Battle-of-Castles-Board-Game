@@ -632,7 +632,7 @@ function askHint() {
 // with the hint on, about the hint that will follow. The answers are remembered, so they come at once.
 const AHEAD_MOVES = 8;
 const HINT_LEVEL = 'expert'; // the best move is the strongest level's
-// The neural networks (GenieLamp Fast and Max, taught on the game's tile set) are levels of developer mode only.
+// The neural networks (GenieLamp Fast and Max, a pair for each tile set) are levels of developer mode only.
 const LAMP_MS = { fast: 1000, max: 3000 }; // time for a move
 function lampLevels(on) {
   const list = $('level');
@@ -698,7 +698,7 @@ function scheduleBot() {
   stopBot();
   if (!botToMove()) return;
   const job = botJob;
-  // Where a network cannot play (the first tile set, the extra rules) the expert stands in for it.
+  // Where a network cannot play (the other boards, the extra rules) the expert stands in for it.
   const lamp = LAMPS[$('level').value];
   const level = lamp ? 'expert' : $('level').value;
   const play = (move) => {

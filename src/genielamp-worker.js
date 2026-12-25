@@ -2,7 +2,8 @@
 // Every finished depth is told at once, so the page can end this worker at any moment and keep the last answer.
 const here = new URL(self.location.href);
 const name = here.searchParams.get('engine');
-const at = (file) => new URL(`../engines/${file}${here.searchParams.has('v') ? `?v=${here.searchParams.get('v')}` : ''}`, here).href;
+const folder = here.searchParams.get('set') === 'square1' ? 'v1/' : ''; // every tile set has its own networks
+const at = (file) => new URL(`../engines/${folder}${file}${here.searchParams.has('v') ? `?v=${here.searchParams.get('v')}` : ''}`, here).href;
 let job = 0;
 
 function parse(line) {

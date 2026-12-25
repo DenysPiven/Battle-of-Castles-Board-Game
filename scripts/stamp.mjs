@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const root = new URL('..', import.meta.url);
 const modules = readdirSync(new URL('src/', root)).filter((name) => name.endsWith('.js')).sort();
-const engines = readdirSync(new URL('engines/', root)).filter((name) => /\.(net|mjs|wasm)$/.test(name)).sort();
+const engines = readdirSync(new URL('engines/', root), { recursive: true }).filter((name) => /\.(net|mjs|wasm)$/.test(name)).sort();
 const hash = createHash('sha1');
 for (const file of ['style.css', ...modules.map((name) => `src/${name}`), ...engines.map((name) => `engines/${name}`)]) hash.update(readFileSync(new URL(file, root)));
 const version = hash.digest('hex').slice(0, 8);

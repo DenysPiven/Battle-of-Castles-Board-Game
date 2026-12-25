@@ -4,11 +4,11 @@ const version = new URL(import.meta.url).searchParams.get('v');
 /** The levels GenieLamp adds, by their value in the list of levels. */
 export const LAMPS = { 'lamp-fast': 'fast', 'lamp-max': 'max' };
 
-/** The networks learned the square board with the game's own tile set and the plain rules only. */
-export const lampPlays = (state) => state.v.id === 'square' && !state.chain && !state.relay && !state.rules && !state.colour;
+/** The networks learned the square board with the plain rules only, a pair of them for each of its two tile sets. */
+export const lampPlays = (state) => (state.v.id === 'square' || state.v.id === 'square1') && !state.chain && !state.relay && !state.rules && !state.colour;
 
 let worker = null;
-let engine = null;
+let engine = null; // the network the worker holds and the tile set it learned
 let current = null;
 let seq = 0;
 
@@ -46,13 +46,15 @@ export function lampThink(state, name, ms, onInfo, done) {
   const job = ++seq;
   current = { job, last: null, done };
   try {
-    if (!worker || engine !== name) {
+    const wanted = `${name} ${state.v.id}`;
+    if (!worker || engine !== wanted) {
       end();
       const url = new URL('./genielamp-worker.js', import.meta.url);
       url.searchParams.set('engine', name);
+      url.searchParams.set('set', state.v.id);
       if (version) url.searchParams.set('v', version);
       worker = new Worker(url, { type: 'module' });
-      engine = name;
+      engine = wanted;
     }
   } catch { finish(null); return; }
   worker.onmessage = ({ data }) => {
