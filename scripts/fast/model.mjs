@@ -83,11 +83,15 @@ function features(set) {
   for (let a = 0; a < 5; a++) for (let b = a; b < 5; b++) pairs.push(byArrows[a] * byArrows[b]);
   const gemPairs = [];
   for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) gemPairs.push(gemsBy[a] * byArrows[b]);
-  return [1, ...f, ...gemsBy, ...twoBy, ...pairs, ...gemPairs, sameness(set.masks)];
+  // With an odd number of points in the box a finished game cannot be a tie, and ties are what the second player
+  // lives on: the two kinds of sets play so differently that each gets its own share of the sums.
+  const odd = set.gems.reduce((a, b) => a + b, 0) % 2;
+  const parity = [1, ...byArrows, ...gemsBy].map((v) => v * odd);
+  return [1, ...f, ...gemsBy, ...twoBy, ...pairs, ...gemPairs, sameness(set.masks), ...parity];
 }
 
 /** Ridge regression: the weights that fit `rows` best without growing large. */
-function fit(rows, targets, weights, ridge = 0.02) {
+function fit(rows, targets, weights, ridge = 0.002) {
   const n = rows[0].length;
   const a = Array.from({ length: n }, () => new Float64Array(n + 1));
   rows.forEach((x, r) => { const w = weights[r]; for (let i = 0; i < n; i++) { if (!x[i]) continue; const wx = w * x[i]; for (let j = 0; j < n; j++) a[i][j] += wx * x[j]; a[i][n] += wx * targets[r]; } });
