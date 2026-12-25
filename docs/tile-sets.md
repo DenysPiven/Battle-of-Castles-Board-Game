@@ -54,16 +54,22 @@ Share of games won on points by the first player when a player meets itself (a l
 
 | Player | V1 | V2 |
 |---|---|---|
-| Easy | 69% | 70% |
-| Medium | 81% | 64% |
-| Hard | 80% | 54% |
-| Expert | 86% | 57% |
-| Fast, neural network | 94% | 64% |
+| Easy | 74% | 70% |
+| Medium | 83% | 64% |
+| Hard | 88% | 54% |
+| Expert | 91% | 57% |
+| Fast, neural network | 95% | 64% |
 | Max, neural network | 96% | 68% |
 
-V1: 50 to 100 games a cell, good to about ten points. V2: 1,000 games, good to about three points; Fast and Max 3,000 games, good to about two. The networks were taught on the set they play: V1 by the author of the GenieLamp engine, V2 in this project with the same recipe (`engines/fast.net`, `engines/max.net`).
+V1: 500 to 600 games a cell, good to about four points. V2: 1,000 games, good to about three points; Fast and Max against themselves 3,000 games, good to about two. The networks were taught on the set they play, with the recipe of the GenieLamp engine: `engines/v1/` for V1, `engines/` for V2.
 
-Since 25 December 2026 the game ends when the player to move has no free square, and the points are counted. V2 was measured under this rule, with networks taught under it. V1 was measured before, while such a player still discarded a tile every turn.
+Every level against every level, the first player down the side:
+
+![Levels against each other on V1](img/levels-v1.png)
+
+![Levels against each other on V2](img/levels-v2.png)
+
+Since 25 December 2026 the game ends when the player to move has no free square, and the points are counted. Both sets were measured under this rule, with networks taught under it.
 
 ## A player with no free square
 

@@ -215,9 +215,9 @@ function rhombVariant() {
   };
 }
 
-// The first tile set of the game, kept for developer mode: between experts its first player wins about 93 games of 100.
+// The first tile set of the game, kept for developer mode: between experts its first player wins about 91 games of 100.
 export const SQUARE1 = { ...squareVariant(5), id: 'square1' };
-// The game's tile set. A search for a fairer set arrived at it: between experts the first player wins about 55 of 100.
+// The game's tile set. A search for a fairer set arrived at it: between experts the first player wins about 57 of 100.
 export const SQUARE = {
   ...SQUARE1,
   id: 'square',
