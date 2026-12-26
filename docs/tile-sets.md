@@ -1,6 +1,6 @@
 # Tile sets
 
-Between the two versions only the 20 tiles changed, not the rules. Arrows are named clockwise from north; a tile may be turned, so a picture stands for all four of its turns. A star marks a tile with a diamond. In both sets a tile with one or two arrows carries one diamond and a tile with more arrows carries none.
+Between the two versions the 20 tiles changed and, since 26 December 2026, one rule: with V2 whoever flips a tile lays it turned any way they like, with V1 a flipped tile stays as it lay. Arrows are named clockwise from north; a tile may be turned, so a picture stands for all four of its turns. A star marks a tile with a diamond. In both sets a tile with one or two arrows carries one diamond and a tile with more arrows carries none.
 
 In `src/engine.js` the game's own set is `VARIANTS.square`; the first set is kept as `VARIANTS.square1` for developer mode.
 

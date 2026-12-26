@@ -99,9 +99,8 @@ MEMO = {
         '#YOUR TURN',
         '1  Take any tile that no other tile covers.',
         '2  Place it your colour up, turned any way, on a free space sharing a side with your colour.',
-        '3  Each arrow flips the enemy tile it points at. A tile with an arrow pointing back is safe.'
-        ' Flipped tiles do not flip others.',
-        'Castles never flip.',
+        '3  Each arrow flips the enemy tile it points at. Lay it back turned any way. A tile with an arrow'
+        ' pointing back is safe. Flipped tiles do not flip others. Castles never flip.',
         '#END OF THE GAME',
         'The game ends when the pyramid is gone, or at once if a player has nowhere to place a tile on their turn.'
         ' Score 1 for each tile of your colour, castle included, and 1 for each diamond on them. Most points wins. A tie goes to the second player.',
@@ -113,9 +112,8 @@ MEMO = {
         '#ТВІЙ ХІД',
         '1  Візьми плитку, яку не накриває жодна інша.',
         '2  Поклади її своїм кольором догори, повернувши як завгодно, на вільне місце впритул до свого кольору.',
-        '3  Кожна стрілка перевертає чужу плитку, на яку вказує. Плитка зі стрілкою у відповідь у безпеці.'
-        ' Перевернуті плитки інших не перевертають.',
-        'Замки не перевертаються.',
+        '3  Кожна стрілка перевертає чужу плитку, на яку вказує. Клади її назад, повернувши як завгодно. Плитка'
+        ' зі стрілкою у відповідь у безпеці. Перевернуті плитки інших не перевертають. Замки не перевертаються.',
         '#КІНЕЦЬ ГРИ',
         'Гра закінчується, коли піраміда скінчилась, або одразу, щойно комусь у свій хід нікуди покласти плитку.'
         ' Рахуй 1 очко за кожну плитку свого кольору разом із замком і 1 за кожен діамант на них. Нічия — перемагає той, хто ходив другим.',

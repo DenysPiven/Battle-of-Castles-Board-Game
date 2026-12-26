@@ -1,6 +1,30 @@
-import { applyMove, availableSlots, captures, isOver, legalCells, legalMoves, maskOn, rotate, score, winner } from './engine.js';
+import { applyMove, availableSlots, captures, freeTurn, isOver, legalCells, legalMoves, maskOn, rotate, score, winner, withSpin } from './engine.js';
 
 const WIN_BONUS = 100;
+
+/**
+ * The move with every tile it flips turned by a rule of thumb: its arrows at as many empty cells as it can, first of
+ * all at those the opponent can place on next, so that it is not flipped straight back.
+ */
+export function turnFlipped(state, move) {
+  if (!freeTurn(state) || move.cell < 0) return move;
+  const { v } = state;
+  const next = applyMove(state, move);
+  if (!next.last.flipped.length) return move;
+  const reach = new Set(legalCells(next));
+  let spins = 0;
+  for (const cell of next.last.flipped) {
+    let best = -1;
+    let turns = 0;
+    for (let r = 0; r < v.rotations; r++) {
+      const m = rotate(state.board[cell].mask, r, v);
+      const worth = v.neighbours[cell].reduce((sum, n, d) => (m & (1 << d) && n >= 0 && !next.board[n] ? sum + (reach.has(n) ? 3 : 1) : sum), 0);
+      if (worth > best) { best = worth; turns = r; }
+    }
+    spins = withSpin(v, spins, move.cell, cell, turns);
+  }
+  return { ...move, spins };
+}
 
 function evaluate(state, player) {
   const totals = score(state);
@@ -45,14 +69,14 @@ export function chooseMove(state, depth = 2, rng = Math.random) {
  * The bot where the C search of src/fast.js cannot be had (the other boards, a browser without WebAssembly):
  * the most points after the opponent's best reply, whatever the level.
  */
-export const plainMove = (state, rng = Math.random) => chooseMove(state, 2, rng);
+export const plainMove = (state, rng = Math.random) => turnFlipped(state, chooseMove(state, 2, rng));
 
 const PLAYOUT_SLIP = 0.15;
 
 /** Plays the position out with two greedy players that sometimes slip; returns the winner. */
 export function playout(state, rng = Math.random) {
   let s = state;
-  while (!isOver(s)) s = applyMove(s, chooseMove(s, rng() < PLAYOUT_SLIP ? 0 : 1, rng));
+  while (!isOver(s)) s = applyMove(s, turnFlipped(s, chooseMove(s, rng() < PLAYOUT_SLIP ? 0 : 1, rng)));
   return winner(s);
 }
 
@@ -188,7 +212,8 @@ function look(state, depth, alpha, beta, width, limit) {
 
 /**
  * Who wins from here if both sides play their best, found by playing every line out to the end.
- * Null when that takes longer than `ms`: far from the end there are too many lines.
+ * Null when that takes longer than `ms`: far from the end there are too many lines. It leaves flipped tiles as they
+ * lie; where they may be turned, the C search answers (fastWinner in fast.js).
  */
 export function solve(state, ms = 4000) {
   if (isOver(state)) return winner(state);

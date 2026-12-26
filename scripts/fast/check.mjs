@@ -23,7 +23,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     let view = 0;
     for (let ply = 0; !isOver(s); ply++) {
       const moves = legalMoves(s);
-      s = applyMove(s, moves[(k * (ply + 1)) % moves.length]);
+      s = applyMove(s, { ...moves[(k * (ply + 1)) % moves.length], spins: (k * (ply + 3)) & 0xffff });
       flips += s.last.flipped.length;
       if (!isOver(s)) view += judge(s, 0);
     }

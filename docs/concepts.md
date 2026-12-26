@@ -9,10 +9,10 @@ Players take tiles from a shared pyramid and place them on the board, flipping o
 - Components: 5x5 board, 20 thick double-sided tiles (one side per house colour), 2 castle tiles, double-sided like the rest (each player lays theirs own colour up). Each tile has 1-5 arrows in eight directions.
 - Setup: castles start in the centre of each player's home row. The 20 tiles form a pyramid in rows of 2-3-4-5-6, upper rows partly covering lower ones.
 - Turn: take any uncovered tile from the pyramid and place it on a free cell next to one of your tiles.
-- Capture: every adjacent opponent tile that an arrow of the new tile points at flips to your colour. A tile is protected if it has an arrow pointing back. Castles never flip.
+- Capture: every adjacent opponent tile that an arrow of the new tile points at flips to your colour. A tile is protected if it has an arrow pointing back. Castles never flip. Since 26 December 2026 whoever flips a tile lays it turned any way they like.
 - End: the pyramid is empty (10 turns each), or the player to move has no free space beside their colour. Count every tile of your colour, castle included, then add the diamonds on them (on squares a tile with one or two arrows carries one diamond, on hexes a tile with up to three). Most points wins.
 - Tension: a strong tile uncovers the ones beneath it for the opponent; a weak tile gives diamonds but is easy to flip.
-- Physical tiles: double-sided, one colour per side, no extra tokens. For arrows to keep their directions after a flip, the back is printed as a mirror image and tiles are always flipped sideways.
+- Physical tiles: double-sided, one colour per side, no extra tokens. The back is printed as a mirror image; a flipped tile may be laid turned any way, so nobody has to remember how it lay.
 - Symmetry: same rules for both, second player wins ties. Optional: one unique tile per house.
 
 ### Hex variant of Battle of Castles

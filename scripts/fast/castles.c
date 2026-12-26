@@ -8,6 +8,7 @@
 //
 // <tiles> is the set as 20 comma-separated arrow masks (bit d = direction d, clockwise from north), <diamonds> the
 // diamonds on a tile with 1,2,3,4,5 arrows, e.g. 1,1,0,0,0, or the diamonds on each of the 20 tiles in turn.
+// FREE_TURN=0 in the environment plays without the free turn of flipped tiles, as the first tile set is played.
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -32,7 +33,7 @@ typedef struct {
   uint64_t hash;
 } State;
 
-typedef struct { int8_t slot, cell, rot; } Move;
+typedef struct { int8_t slot, cell, rot; int spins; } Move; // spins: two bits for every direction from the cell, the quarter turns of the tile flipped there
 
 static int tile_count, row_count, rows[8];
 static uint8_t tile_mask[MAX_TILES], tile_crowns[MAX_TILES];
@@ -59,6 +60,7 @@ static void setup_board(void) {
   rng_state = keep;
 }
 
+static int free_turn = 1; // whoever flips a tile may lay it turned any way
 static int popcount8(int m) { return __builtin_popcount(m); }
 
 /** The pyramid's rows for a number of tiles, as in scripts/tune/tune.mjs. */
@@ -131,11 +133,11 @@ static inline uint8_t turned(uint8_t m, int rot) { int shift = (rot & 3) * 2; re
 /** The game is over when the pyramid is empty or the player to act has no cell to place on. */
 static int is_over(const State *s) { return s->left <= 0 || !legal_cells(s, s->turn, NULL); }
 
-/** Every move for the player to act, in the order of src/engine.js. None when they have no cell: the game is over. */
+/** Every move for the player to act, in the order of src/engine.js, flipped tiles left as they lie. None when they have no cell: the game is over. */
 static int legal_moves(const State *s, Move *out) {
   int8_t slots[MAX_TILES], cells[CELLS];
   int ns = open_slots(s, slots);
-  if (!ns) { out[0] = (Move){ -1, -1, 0 }; return 1; }
+  if (!ns) { out[0] = (Move){ -1, -1, 0, 0 }; return 1; }
   int nc = legal_cells(s, s->turn, cells);
   int n = 0;
   for (int i = 0; i < ns; i++) {
@@ -147,7 +149,7 @@ static int legal_moves(const State *s, Move *out) {
       for (int j = 0; j < ks; j++) if (seen[j] == m) twin = 1;
       if (twin) continue;
       seen[ks++] = m;
-      for (int c = 0; c < nc; c++) out[n++] = (Move){ slots[i], cells[c], (int8_t)rot };
+      for (int c = 0; c < nc; c++) out[n++] = (Move){ slots[i], cells[c], (int8_t)rot, 0 };
     }
   }
   return n;
@@ -182,7 +184,9 @@ static int apply_move(State *s, Move move) {
       s->hash ^= zob_tile[move.cell][s->turn][m];
       for (int i = 0; i < flips; i++) {
         int c = hit[i];
-        s->hash ^= zob_tile[c][1 - s->turn][s->mask[c]] ^ zob_tile[c][s->turn][s->mask[c]];
+        s->hash ^= zob_tile[c][1 - s->turn][s->mask[c]];
+        if (free_turn) for (int d = 0; d < DIRS; d++) if (near[move.cell][d] == c) s->mask[c] = turned(s->mask[c], move.spins >> (2 * d) & 3);
+        s->hash ^= zob_tile[c][s->turn][s->mask[c]];
         s->owner[c] = s->turn;
       }
     }
@@ -228,6 +232,8 @@ static double judge(const State *s, int player) {
 // ---------- The bot ----------
 
 // The search of lamp.hpp, linked in by build.sh.
+extern int lamp_spins;
+void lamp_rule(int free_turn);
 void lamp_setup(const int *masks, const int *diamonds);
 int lamp_move(const int *owner, const int *mask, const int *diamonds, const int *pyramid, int turn, int depth, double ms);
 static Move lamp_search(const State *s, int depth) {
@@ -235,7 +241,7 @@ static Move lamp_search(const State *s, int depth) {
   for (int i = 0; i < CELLS; i++) { owner[i] = s->owner[i]; mask[i] = s->mask[i]; diamonds[i] = s->crowns[i]; }
   for (int i = 0; i < tile_count; i++) pyramid[i] = s->pyramid[i];
   int packed = lamp_move(owner, mask, diamonds, pyramid, s->turn, depth, 0);
-  Move m = { (int8_t)(packed / 10000 - 1), (int8_t)(packed / 100 % 100 - 1), (int8_t)(packed % 100) };
+  Move m = { (int8_t)(packed / 10000 - 1), (int8_t)(packed / 100 % 100 - 1), (int8_t)(packed % 100), lamp_spins };
   // The referee is this file: a move its rules do not know ends the run.
   static Move legal[MAX_MOVES];
   int n = legal_moves(s, legal), fine = 0;
@@ -304,7 +310,8 @@ static int cmd_duel(int a, int b, int games, uint64_t seed) {
 
 /**
  * Checking against the JavaScript engine. Each line of stdin is a deal (tile ids in slot order) and a number k;
- * the game is played by always taking legal move number (k * (ply + 1)) mod the count of legal moves.
+ * the game is played by always taking legal move number (k * (ply + 1)) mod the count of legal moves, with the
+ * flipped tiles turned by the bits of k * (ply + 3).
  * Prints the final lead, the flips, the sum of the hand-written view over every position, and the board.
  */
 static int cmd_replay(void) {
@@ -320,7 +327,9 @@ static int cmd_replay(void) {
     for (int ply = 0; !is_over(&s); ply++) {
       Move moves[MAX_MOVES];
       int n = legal_moves(&s, moves);
-      flips += apply_move(&s, moves[((long)k * (ply + 1)) % n]);
+      Move m = moves[((long)k * (ply + 1)) % n];
+      m.spins = (int)((long)k * (ply + 3) & 0xffff);
+      flips += apply_move(&s, m);
       if (!is_over(&s)) view += judge(&s, 0);
     }
     printf("%d %ld %.2f ", lead(&s, 0), flips, view);
@@ -336,6 +345,8 @@ int main(int argc, char **argv) {
   if (tile_count != 20) { fprintf(stderr, "the bot plays with 20 tiles\n"); return 2; }
   int masks[20], each[20];
   for (int i = 0; i < 20; i++) { masks[i] = tile_mask[i]; each[i] = tile_crowns[i]; }
+  if (getenv("FREE_TURN")) free_turn = atoi(getenv("FREE_TURN")) != 0;
+  lamp_rule(free_turn);
   lamp_setup(masks, each);
   if (!strcmp(argv[1], "replay")) return cmd_replay();
   if (!strcmp(argv[1], "selfplay") && argc >= 7) return cmd_selfplay(atoi(argv[4]), atoi(argv[5]), strtoull(argv[6], NULL, 10));

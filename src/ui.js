@@ -1,7 +1,7 @@
 import {
-  VARIANTS, applyMove, availableSlots, captures, isBlocked, isOver, legalCells, legalMoves, maskOn, newGame, rotate, score, winner,
+  VARIANTS, applyMove, availableSlots, captures, freeTurn, isBlocked, isOver, legalCells, legalMoves, maskOn, newGame, rotate, score, spinOf, winner, withSpin,
 } from './engine.js';
-import { judge, plainMove, playout } from './bot.js';
+import { judge, plainMove, playout, turnFlipped } from './bot.js';
 import { ahead, recall, think, unthink } from './ponder.js';
 import { hostRoom, joinRoom, newRoomId } from './online.js';
 import { language, setLanguage, t, translateStatic } from './i18n.js';
@@ -79,7 +79,11 @@ function loadGame() {
 }
 let selected = null; // pyramid slot index
 let rot = 0;
-let turning = { until: 0, step: 1 }; // the turn being animated
+// How the tiles about to flip are turned while a tile is tried (see `spins` in engine.js), and which of them were
+// touched in this position: their last flip is not played again.
+let spins = 0;
+let touched = { game: null, cells: new Set() };
+let turning = { until: 0, step: 1, cell: -1 }; // the turn being animated: of a tile on the board, or (-1) of the one in hand
 const TURN_MS = 200;
 let hover = -1;
 let botTimer = 0;
@@ -151,6 +155,7 @@ function buildBoard() {
     el.addEventListener('mouseleave', () => { if (hover === cell) { hover = -1; renderBoard(); } });
     el.addEventListener('click', () => {
       const tile = game.board[cell];
+      if (turnable().includes(cell)) { spinTile(cell); return; }
       if (!tile?.castle) { pin(cell); return; }
       // One's own castle: either of them for two at one screen.
       const mine = net ? net.me : botPlayer() >= 0 ? 1 - botPlayer() : tile.owner;
@@ -171,7 +176,7 @@ function renderBoard() {
   const humanTurn = !isOver(game) && !locked();
   tell();
   // On the friend's turn online the board shows the tile they are trying, as it shows one's own.
-  const shown = watching() ? theirs : { slot: selected, cell: aim(), rot };
+  const shown = watching() ? theirs : { slot: selected, cell: aim(), rot, spins: pinned >= 0 ? spins : 0 };
   // The watcher sees the same marks on the free squares as the player who is choosing.
   const legal = (humanTurn && selected !== null) || watching() ? legalCells(game) : [];
   boardEl.classList.toggle('watching', watching());
@@ -181,6 +186,7 @@ function renderBoard() {
   const previewMask = showPreview ? maskOn(variant, rotate(tile.mask, shown.rot, variant), target) : 0;
   const trail = [];
   const threatened = showPreview ? captures(game.board, target, previewMask, game.turn, variant, chain, relay, null, null, trail) : [];
+  const canTurn = watching() ? [] : turnable();
   // Enemy arrows that point back at the tile being tried: each one keeps its tile from flipping.
   const shields = new Map();
   if (showPreview) {
@@ -201,7 +207,8 @@ function renderBoard() {
     const preview = showPreview && target === cell;
     let html = '';
     const down = lie(cell);
-    if (placedTile) html = draw(placedTile.mask, placedTile.crowns, placedTile.owner, placedTile.castle, down);
+    const spun = threatened.includes(cell) && freeTurn(game) ? spinOf(variant, shown.spins ?? 0, target, cell) : 0;
+    if (placedTile) html = draw(rotate(placedTile.mask, spun, variant), placedTile.crowns, placedTile.owner, placedTile.castle, down);
     else if (preview) html = draw(previewMask, tile.crowns, game.turn, false, down);
     else if (tip?.cell === cell) html = draw(maskOn(variant, rotate(tipTile.mask, tip.rot, variant), cell), tipTile.crowns, game.turn, false, down);
 
@@ -213,7 +220,8 @@ function renderBoard() {
     for (const mark of el.querySelectorAll('.mark.shield')) mark.classList.remove('shield');
     for (const d of shields.get(cell) ?? []) el.querySelector(`.mark[data-d="${d}"]`)?.classList.add('shield');
     el.className = 'cell';
-    el.classList.toggle('turning', preview && spinning);
+    el.classList.toggle('turning', spinning && (turning.cell >= 0 ? turning.cell === cell : preview));
+    el.classList.toggle('turnable', canTurn.includes(cell));
     el.style.setProperty('--turn-from', `${-turning.step * 360 / variant.rotations}deg`);
     el.classList.toggle('filled', Boolean(placedTile));
     el.classList.toggle('castle', Boolean(placedTile?.castle));
@@ -224,7 +232,12 @@ function renderBoard() {
     // A tile about to be flipped shows that, even when it is also the tile placed last.
     el.classList.toggle('last', game.last?.cell === cell && !threatened.includes(cell));
     el.classList.toggle('placed', game.last?.cell === cell);
-    el.classList.toggle('flipped', Boolean(game.last?.flipped.includes(cell)));
+    const flipped = Boolean(game.last?.flipped.includes(cell)) && !(touched.game === game && touched.cells.has(cell));
+    el.classList.toggle('flipped', flipped);
+    // The bot's flipped tiles are seen turning once they lie on their new side; a player has turned theirs beforehand.
+    const by = flipped && freeTurn(game) && game.last.player === botPlayer() ? spinOf(variant, game.last.spins ?? 0, game.last.cell, cell) : 0;
+    el.classList.toggle('spun', by > 0);
+    el.style.setProperty('--spun-from', `${(by === 3 ? 1 : -by) * 90}deg`);
     // Tiles flipped by one move turn over one after another, in the order the arrows reached them.
     el.style.setProperty('--flip-delay', `${Math.max(0, game.last?.flipped.indexOf(cell) ?? 0) * 110 + 160}ms`);
   });
@@ -403,7 +416,7 @@ function renderInfo() {
     status = t(net ? 'onlineYourTurn' : 'toMove', { name: playerName(game.turn) });
     quiet = true;
     if (selected === null) hint = t(phone.matches ? 'hintPickRow' : 'hintPick');
-    else hint = t('hintPlace');
+    else hint = t(turnable().length ? 'hintSpin' : 'hintPlace');
   }
   $('result').hidden = !over || resultSeen;
   $('result-swap').hidden = !connected();
@@ -424,7 +437,7 @@ function renderInfo() {
   const held = watching() ? theirs : { slot: selected, rot };
   const tile = held.slot !== null ? variant.tiles[game.pyramid[held.slot]] : null;
   $('hand-tile').innerHTML = tile ? draw(rotate(tile.mask, held.rot, variant), tile.crowns, game.turn) : '';
-  $('hand-tile').classList.toggle('turning', performance.now() < turning.until);
+  $('hand-tile').classList.toggle('turning', turning.cell < 0 && performance.now() < turning.until);
   $('hand-tile').style.setProperty('--turn-from', `${-turning.step * 360 / variant.rotations}deg`);
   const canAct = selected !== null && legalCells(game).length > 0 && !locked() && !over;
   // Two at one phone: both players' buttons stay where they are, and work on their own move only.
@@ -495,7 +508,7 @@ function renderInfo() {
   $('chain').checked = chain;
   $('best').checked = guest ? Boolean(net.hostHint) : hintOn;
   $('relay').checked = relay;
-  $('rule-flip').textContent = t(chain ? 'rule3Chain' : 'rule3') + (relay ? ` ${t('ruleRelay')}` : '');
+  $('rule-flip').textContent = t(chain ? 'rule3Chain' : 'rule3') + (freeTurn(game) ? ` ${t('ruleFree')}` : '') + (relay ? ` ${t('ruleRelay')}` : '');
   $('rule-place').textContent = t(RULE2[variant.shape]);
   $('rulebook-link').href = `rulebook/Battle-of-Castles-Rulebook-${language()}.pdf`;
   $('rulebook-link').hidden = !rulesOpen || variant.shape !== 'square';
@@ -536,7 +549,7 @@ function watching() {
 /** Lets the friend online see the tile being tried: sent whenever it is taken, moved, turned or put back. */
 function tell() {
   if (!connected()) { told = ''; return; }
-  const mine = game.turn === net.me && !isOver(game) && selected !== null ? { slot: selected, cell: aim(), rot } : null;
+  const mine = game.turn === net.me && !isOver(game) && selected !== null ? { slot: selected, cell: aim(), rot, spins: pinned >= 0 ? spins : 0 } : null;
   const key = JSON.stringify(mine);
   if (key === told) return;
   told = key;
@@ -547,10 +560,14 @@ function tell() {
 function watch(aimed) {
   const sound = aimed && Number.isInteger(aimed.slot) && Number.isInteger(aimed.cell) && Number.isInteger(aimed.rot)
     && aimed.slot >= 0 && aimed.slot < game.pyramid.length && aimed.cell < variant.cellCount && aimed.rot >= 0 && aimed.rot < variant.rotations;
-  const next = sound ? { slot: aimed.slot, cell: aimed.cell, rot: aimed.rot } : null;
+  const next = sound ? { slot: aimed.slot, cell: aimed.cell, rot: aimed.rot, spins: Number.isInteger(aimed.spins) ? aimed.spins & 0xffff : 0 } : null;
   if (next && theirs && next.slot === theirs.slot && next.rot !== theirs.rot) {
     const step = (next.rot - theirs.rot + variant.rotations) % variant.rotations;
-    turning = { until: performance.now() + TURN_MS, step: step > variant.rotations / 2 ? step - variant.rotations : step };
+    turning = { until: performance.now() + TURN_MS, step: step > variant.rotations / 2 ? step - variant.rotations : step, cell: -1 };
+  }
+  if (next && theirs && next.cell === theirs.cell && next.cell >= 0 && next.spins !== theirs.spins) {
+    const cell = variant.neighbours[next.cell].find((n) => n >= 0 && spinOf(variant, next.spins, next.cell, n) !== spinOf(variant, theirs.spins, next.cell, n));
+    if (cell !== undefined) animateSpin(cell);
   }
   theirs = next;
   renderBoard();
@@ -571,9 +588,39 @@ function select(slot) {
 function turnTile(step) {
   if (selected === null) return;
   rot = (rot + step + variant.rotations) % variant.rotations;
-  turning = { until: performance.now() + TURN_MS, step };
+  turning = { until: performance.now() + TURN_MS, step, cell: -1 };
+  followTip();
   renderBoard();
   renderInfo();
+}
+
+/** The tiles the player may turn now: those the tile laid out for a try is about to flip. */
+function turnable() {
+  if (selected === null || pinned < 0 || locked() || isOver(game) || !freeTurn(game) || !legalCells(game).includes(pinned)) return [];
+  const tile = variant.tiles[game.pyramid[selected]];
+  return captures(game.board, pinned, rotate(tile.mask, rot, variant), game.turn, variant);
+}
+
+function animateSpin(cell) {
+  if (touched.game !== game) touched = { game, cells: new Set() };
+  touched.cells.add(cell);
+  turning = { until: performance.now() + TURN_MS, step: 1, cell };
+}
+
+/** A tap on a tile about to flip turns it by a quarter. */
+function spinTile(cell) {
+  spins = withSpin(variant, spins, pinned, cell, spinOf(variant, spins, pinned, cell) + 1);
+  animateSpin(cell);
+  renderBoard();
+  renderInfo();
+}
+
+/** Trying the move the hint suggests also turns the tiles it flips the way the hint would. */
+function followTip() {
+  const tip = hint.game === game ? hint.move : null;
+  if (!tip?.spins || spins || selected !== tip.slot || pinned !== tip.cell) return;
+  const { mask } = variant.tiles[game.pyramid[selected]];
+  if (rotate(mask, rot, variant) === rotate(mask, tip.rot, variant)) spins = tip.spins;
 }
 
 function pin(cell) {
@@ -583,13 +630,15 @@ function pin(cell) {
     return;
   }
   pinned = cell;
+  spins = 0;
+  followTip();
   renderBoard();
   renderInfo();
 }
 
 function place() {
   if (selected === null || locked() || !legalCells(game).includes(pinned)) return;
-  commit({ slot: selected, cell: pinned, rot });
+  commit({ slot: selected, cell: pinned, rot, spins: freeTurn(game) ? spins : 0 });
 }
 
 function commit(move) {
@@ -655,7 +704,7 @@ function likelyMoves() {
     const player = game.turn;
     const ranked = legalMoves(game).map((move) => ({ move, value: judge(applyMove(game, move), player) }));
     ranked.sort((a, b) => b.value - a.value);
-    likely = { game, moves: ranked.slice(0, AHEAD_MOVES).map((entry) => entry.move) };
+    likely = { game, moves: ranked.slice(0, AHEAD_MOVES).map((entry) => turnFlipped(game, entry.move)) };
   }
   const best = recall(game, HINT_LEVEL);
   if (!best) return likely.moves;

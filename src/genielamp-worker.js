@@ -9,8 +9,9 @@ let job = 0;
 function parse(line) {
   const w = line.split(' ');
   const value = (key, n = 1) => Number(w[w.indexOf(key) + n]);
+  const spins = folder ? 0 : value('move', 4); // the first tile set is played without turning flipped tiles
   return {
-    move: { slot: value('move'), cell: value('move', 2), rot: value('move', 3) },
+    move: { slot: value('move'), cell: value('move', 2), rot: value('move', 3), spins },
     points: value('points'), depth: value('depth'), certain: value('certain') === 1, ms: value('ms'),
   };
 }
@@ -25,7 +26,7 @@ const ready = (async () => {
   });
   if (net.length !== engine._netSize()) throw new Error('the network does not fit the engine');
   engine.HEAPU8.set(net, engine._netRoom());
-  engine._start(name === 'max' ? 22 : 21); // the table: 12 bytes an entry, 50 MB for Max and 25 MB for Fast, so a phone holds it
+  engine._start(name === 'max' ? 22 : 21); // the table: 16 bytes an entry (12 for the first tile set), at most 64 MB for Max and 32 MB for Fast, so a phone holds it
   return engine;
 })();
 

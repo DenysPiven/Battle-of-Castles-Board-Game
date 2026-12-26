@@ -42,8 +42,10 @@ function resolve(cells, cols, index, placed) {
   return { after, flipped, shielded };
 }
 
-function captureFigure(cells, cols, index, placed) {
+/** `turns`: how flipped tiles are laid, as their new arrows by square; the others stay as they lay. */
+function captureFigure(cells, cols, index, placed, turns = {}) {
   const { after, flipped, shielded } = resolve(cells, cols, index, placed);
+  for (const [i, mask] of Object.entries(turns)) after[i] = { ...after[i], mask };
   const before = [...cells];
   before[index] = placed;
   const marks = { [index]: 'new' };
@@ -157,9 +159,9 @@ const pages = [
         'Take any <strong>open</strong> tile from the pyramid, that is, one no other tile lies on. This may open the tiles beneath it for your opponent.',
         'Візьми з піраміди будь-яку <strong>відкриту</strong> плитку, тобто таку, на якій не лежить жодна інша. Після цього плитки під нею можуть відкритися для суперника.')}</li>
       <li><strong>${L('Place it.', 'Поклади її.')}</strong> ${L(
-        'Lay it your colour up on a free square that shares a <strong>side</strong> with a tile of your colour; your castle counts. Turn the tile any way you like first. Once it is down it stays as it lies.',
-        'Поклади її своїм кольором догори на вільну клітинку, що має спільну <strong>сторону</strong> з плиткою твого кольору; замок теж рахується. Перед цим поверни плитку як завгодно. Покладену плитку більше не повертають.')}</li>
-      <li><strong>${L('Attack.', 'Атакуй.')}</strong> ${L('Check each arrow of the new tile and flip what it captures (next page).', 'Перевір кожну стрілку нової плитки й переверни те, що вона захоплює (наступна сторінка).')}</li>
+        'Lay it your colour up on a free square that shares a <strong>side</strong> with a tile of your colour; your castle counts. Turn the tile any way you like first. Once it is down it stays as it lies until somebody flips it.',
+        'Поклади її своїм кольором догори на вільну клітинку, що має спільну <strong>сторону</strong> з плиткою твого кольору; замок теж рахується. Перед цим поверни плитку як завгодно. Покладена плитка лежить так, доки її хтось не переверне.')}</li>
+      <li><strong>${L('Attack.', 'Атакуй.')}</strong> ${L('Check each arrow of the new tile and flip what it captures, laying each flipped tile any way you like (next page).', 'Перевір кожну стрілку нової плитки й переверни те, що вона захоплює; кожну перевернуту клади, повернувши як завгодно (наступна сторінка).')}</li>
     </ol>
     <div class="figure">
       <div class="figure-col">${pyramidFigure(example.early, true)}<span class="caption">${L('Open tiles are outlined', 'Відкриті плитки обведено')}</span></div>
@@ -173,8 +175,8 @@ const pages = [
   page(5, `
     <h2>${L('Capturing', 'Захоплення')}</h2>
     <p>${L(
-      'Look at each arrow of the tile you just placed. If it points at an opponent\'s tile, <strong>flip that tile to your colour</strong>. One thing stops it: an arrow on that tile pointing straight back at yours.',
-      'Подивись на кожну стрілку щойно покладеної плитки. Якщо вона вказує на плитку суперника, <strong>переверни ту плитку на свій колір</strong>. Зупиняє це лише одне: стрілка на тій плитці, що дивиться просто у відповідь.')}</p>
+      'Look at each arrow of the tile you just placed. If it points at an opponent\'s tile, <strong>flip that tile to your colour</strong> and lay it back <strong>turned any way you like</strong>. One thing stops it: an arrow on that tile pointing straight back at yours.',
+      'Подивись на кожну стрілку щойно покладеної плитки. Якщо вона вказує на плитку суперника, <strong>переверни ту плитку на свій колір</strong> і поклади назад, <strong>повернувши як завгодно</strong>. Зупиняє це лише одне: стрілка на тій плитці, що дивиться просто у відповідь.')}</p>
     <div class="legend">
       <span><i></i>${L('the tile just placed', 'щойно покладена плитка')}</span>
       <span><i class="flip"></i>${L('gets flipped', 'перевертається')}</span>
@@ -196,10 +198,10 @@ const pages = [
 
   page(6, `
     <h3 style="margin-top:0">${L('Example 3. Corners and castles', 'Приклад 3. Кути й замки')}</h3>
-    ${captureFigure([_, _, O('S', 1), castle(1), _, A('N', 1), _, O('N', 1), _], 3, 4, A('NE S W', 0))}
+    ${captureFigure([_, _, O('S', 1), castle(1), _, A('N', 1), _, O('N', 1), _], 3, 4, A('NE S W', 0), { 2: A('W', 1).mask })}
     <p class="caption">${L(
-      'Arrows work diagonally too. The tile at the top right flips. The castle never flips. The tile below points back and is safe.',
-      'Стрілки працюють і по діагоналі. Плитка справа вгорі перевертається. Замок не перевертається ніколи. Плитка знизу дивиться у відповідь і лишається в безпеці.')}</p>
+      'Arrows work diagonally too. The tile at the top right flips, and Blue turns its arrow to the free square on its left. The castle never flips. The tile below points back and is safe.',
+      'Стрілки працюють і по діагоналі. Плитка справа вгорі перевертається, і Синій повертає її стрілкою до вільної клітинки ліворуч. Замок не перевертається ніколи. Плитка знизу дивиться у відповідь і лишається в безпеці.')}</p>
 
     <h3>${L('Details', 'Уточнення')}</h3>
     <ul>
@@ -210,8 +212,8 @@ const pages = [
       <li>${L('Castles have no arrows and never flip.', 'Замки не мають стрілок і ніколи не перевертаються.')}</li>
     </ul>
     <p class="note azure">${L(
-      '<strong>How to flip.</strong> Turn the tile over and check it against its neighbours: its arrows must point at the same squares as before.',
-      '<strong>Як перевертати.</strong> Переверни плитку й звір її із сусідами: стрілки мають вказувати на ті самі клітинки, що й до того.')}</p>
+      '<strong>How to flip.</strong> First see which tiles flip, then turn them over one by one. You choose how each will lie: point its arrows where your opponent could attack it.',
+      '<strong>Як перевертати.</strong> Спершу визнач, які плитки перевертаються, потім переверни їх по одній. Як ляже кожна, обираєш ти: спрямуй її стрілки туди, звідки її може атакувати суперник.')}</p>
 
     <h3>${L('End of the game', 'Кінець гри')}</h3>
     <p>${L(
@@ -249,7 +251,7 @@ const pages = [
     <ol>
       <li>${L('Take an open tile from the pyramid.', 'Візьми відкриту плитку з піраміди.')}</li>
       <li>${L('Place it next to your colour, turned any way.', 'Поклади її поруч зі своїм кольором, повернувши як завгодно.')}</li>
-      <li>${L('Flip each opponent tile one of its arrows points at, unless that tile points back.', 'Переверни кожну плитку суперника, на яку вказує її стрілка, якщо та не дивиться у відповідь.')}</li>
+      <li>${L('Flip each opponent tile one of its arrows points at, unless that tile points back. Lay it turned any way.', 'Переверни кожну плитку суперника, на яку вказує її стрілка, якщо та не дивиться у відповідь. Клади її, повернувши як завгодно.')}</li>
     </ol>
   `),
 

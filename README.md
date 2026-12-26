@@ -28,7 +28,7 @@ On the square board every level is one search: the search of [GenieLamp](https:/
 
 ## Tile sets
 
-The game is on its second set of 20 tiles; the rules are the same. Both sets, and how often the first player wins with each, are in [docs/tile-sets.md](docs/tile-sets.md). In developer mode the first set can still be chosen.
+The game is on its second set of 20 tiles. Since 26 December 2026 it is also played with the free turn: whoever flips a tile lays it turned any way they like (`freeTurn` in `src/engine.js`). The first set keeps the earlier rule, under which a flipped tile stays as it lay. Both sets, and how often the first player wins with each, are in [docs/tile-sets.md](docs/tile-sets.md). In developer mode the first set can still be chosen.
 
 `scripts/fast/tune.mjs` searches for a fairer set step by step from a given one; `scripts/fast/model.mjs` learns from every set it has measured and plays the ones it expects to be best. In developer mode the list of levels also has Fast and Max: the GenieLamp neural networks, a pair for each tile set (`engines/` for the second, `engines/v1/` for the first), taught under the rule that a blocked player ends the game.
 

@@ -221,6 +221,8 @@ export const SQUARE1 = { ...squareVariant(5), id: 'square1' };
 export const SQUARE = {
   ...SQUARE1,
   id: 'square',
+  // Whoever flips a tile may lay it turned any way. The other boards and the first tile set play without this.
+  freeTurn: true,
   tiles: makeTiles([
     ...Array(4).fill(mask(0)), ...Array(4).fill(mask(1)),
     mask(0, 3), mask(0, 4), mask(1, 4), mask(1, 4), ...Array(4).fill(mask(1, 5)),
@@ -363,7 +365,23 @@ export function captures(board, cell, m, player, v = SQUARE, chain = false, rela
   return flipped;
 }
 
-/** All moves for the player to act; none when they have no legal cell, which ends the game. */
+/** Whether flipped tiles may be turned here. The archived rules, under which flipped tiles attack too, play without it. */
+export const freeTurn = (state) => Boolean(variantOf(state).freeTurn) && !state.chain && !state.relay;
+
+/**
+ * How a move turns the tiles it flips is one number, `spins`: two bits for every direction from the cell the tile is
+ * laid on, the quarter turns clockwise of the tile flipped there. Read and write it by the flipped tile's cell.
+ */
+export function spinOf(v, spins, cell, target) {
+  const d = v.neighbours[cell]?.indexOf(target) ?? -1;
+  return d < 0 ? 0 : (spins >> (2 * d)) & 3;
+}
+export function withSpin(v, spins, cell, target, turns) {
+  const d = v.neighbours[cell].indexOf(target);
+  return (spins & ~(3 << (2 * d))) | ((turns & 3) << (2 * d));
+}
+
+/** All moves for the player to act, each leaving the flipped tiles as they lie (see `spins`); none when they have no legal cell, which ends the game. */
 export function legalMoves(state) {
   const v = variantOf(state);
   const slots = availableSlots(state);
@@ -394,7 +412,8 @@ export function applyMove(state, move) {
     const m = maskOn(v, rotate(tile.mask, move.rot, v), move.cell);
     flipped = captures(board, move.cell, m, state.turn, v, Boolean(state.chain), Boolean(state.relay), state.rules, state.rules?.noFlipBack ? state.last?.flipped : null);
     board[move.cell] = { owner: state.turn, mask: m, crowns: tile.crowns, castle: false, id: tile.id };
-    for (const cell of flipped) board[cell] = { ...board[cell], owner: state.turn };
+    const spins = freeTurn(state) ? move.spins ?? 0 : 0;
+    for (const cell of flipped) board[cell] = { ...board[cell], owner: state.turn, mask: rotate(board[cell].mask, spinOf(v, spins, move.cell, cell), v) };
   }
   return { board, pyramid, turn: 1 - state.turn, last: { ...move, player: state.turn, flipped }, v, chain: state.chain, relay: state.relay, rules: state.rules, colour: state.colour };
 }

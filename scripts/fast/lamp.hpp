@@ -1,6 +1,7 @@
 // The search of GenieLamp (https://github.com/fff-ggg-vvv/genielamp, engine/lamp.hpp), taken with its author's
 // consent. Square board, plain rules. Changed from the original: the tile set is not fixed (Tables::lay), and a
-// tile may carry up to three diamonds (`rich` holds the first, `more` the second and third).
+// tile may carry up to three diamonds (`rich` holds the first, `more` the second and third). A move is slot | cell << 5 |
+// turn << 10 | spins << 12: spins has two bits for every direction from the cell, the quarter turns of the tile flipped there.
 // The game plays it with the hand-written valuation; the neural one is still here and needs a network that
 // learned the tile set in use.
 #pragma once
@@ -17,9 +18,10 @@
 #include <vector>
 
 namespace lamp {
+inline bool FREE_TURN = true; // whoever flips a tile may lay it turned any way; false: it stays as it lay (the first tile set)
 using u8 = uint8_t; using u16 = uint16_t; using u32 = uint32_t; using u64 = uint64_t; using i16 = int16_t; using i32 = int32_t;
 
-constexpr int CELLS = 25, SLOTS = 20, POINT = 100, INF = 1000000, DISCARD = 31, ROOM = 1024, PLIES = 32, PROVEN = 100;
+constexpr int CELLS = 25, SLOTS = 20, POINT = 100, INF = 1000000, DISCARD = 31, ROOM = 16384, PLIES = 32, PROVEN = 100;
 constexpr u32 FULL = (1u << CELLS) - 1;
 constexpr int CASTLE[2] = {22, 2};
 enum { EXACT = 1, AT_LEAST = 2, AT_MOST = 3 };
@@ -92,6 +94,11 @@ struct Tables {
   }
 };
 inline Tables T;
+/** Arrows after `r` quarter turns; the family of a tile is the same for all four. */
+inline int spun(int m, int r) { return ((m << (2 * r)) | (m >> (8 - 2 * r))) & 255; }
+inline int family(int m) { int b = m; for (int r = 1; r < 4; r++) b = std::min(b, spun(m, r)); return b; }
+struct Families { u64 key[CELLS][256]; u8 of[256]; Families() { Rng g(777); for (auto& a : key) for (auto& x : a) x = g.next(); for (int m = 0; m < 256; m++) of[m] = u8(family(m)); } };
+inline Families FAM;
 
 /** A position as it is stored for training. */
 #pragma pack(push, 1)
@@ -192,7 +199,7 @@ struct Engine {
 
   // ---- The position ----
   u32 own[PLIES][2], rich[PLIES], more[PLIES][2], pyramid[PLIES], open[PLIES]; u64 pyr[PLIES]; int lead[PLIES], made[PLIES];
-  u8 guard[CELLS], value[CELLS], kind[SLOTS]; int ply = 0, turn = 0, left = 0;
+  u8 guard[CELLS], value[CELLS], kind[SLOTS]; u8 arrows[CELLS]; int ply = 0, turn = 0, left = 0;
   static constexpr u32 CASTLES = 1u << CASTLE[0] | 1u << CASTLE[1];
 
   void start(const u8* deal) { // deal[slot] = tile number
@@ -216,10 +223,12 @@ struct Engine {
     u32 mine = own[ply][turn], theirs = own[ply][1 - turn]; int gain = 0; rich[ply + 1] = rich[ply]; more[ply + 1][0] = more[ply][0]; more[ply + 1][1] = more[ply][1];
     if (cell != DISCARD) {
       const u32 taken = mine | theirs, prey = theirs & ~CASTLES; const int guarded = guard[cell]; u32 flips = 0; gain = T.worth[k];
-      for (u32 m = T.lies[k][move >> 10]; m; m &= m - 1) {
+      for (u32 m = T.lies[k][move >> 10 & 3]; m; m &= m - 1) {
         int d = low(m), n = T.next[cell][d]; if (n < 0) continue; u32 b = 1u << n;
         if (!(taken & b)) guard[n] |= u8(1 << (d ^ 4)); else if ((prey & b) && !(guarded >> d & 1)) { flips |= b; gain += 2 * value[n]; }
       }
+      arrows[cell] = T.lies[k][move >> 10 & 3];
+      if (const int spins = move >> 12) for (u32 f = flips; f; f &= f - 1) { const int n = low(f); spin(n, spins >> (2 * T.dirTo[cell][n]) & 3, FULL & ~(taken | 1u << cell)); }
       mine |= flips | 1u << cell; theirs &= ~flips; value[cell] = u8(T.worth[k]); if (T.worth[k] > 1) rich[ply + 1] |= 1u << cell; if (T.worth[k] > 2) more[ply + 1][0] |= 1u << cell; if (T.worth[k] > 3) more[ply + 1][1] |= 1u << cell;
     }
     own[ply + 1][turn] = mine; own[ply + 1][1 - turn] = theirs;
@@ -228,23 +237,30 @@ struct Engine {
     pyramid[ply + 1] = rest; open[ply + 1] = free; pyr[ply + 1] = pyr[ply] ^ T.tile[slot][k]; lead[ply + 1] = -(lead[ply] + gain); made[ply] = move;
     ply++; turn ^= 1; left--;
   }
+  /** Turns the tile on `n` by quarter turns and corrects which empty cells it guards. */
+  void spin(int n, int by, u32 empty) {
+    if (!by) return; const int was = arrows[n], is = spun(was, by); arrows[n] = u8(is);
+    for (u32 a = T.around[n] & empty; a; a &= a - 1) { const int c = low(a), d = T.dirTo[n][c]; if (is >> d & 1) guard[c] |= u8(1 << (d ^ 4)); else guard[c] &= u8(~(1 << (d ^ 4))); }
+  }
   void undo() {
     ply--; turn ^= 1; left++; const int move = made[ply], cell = move >> 5 & 31; if (cell == DISCARD) return;
     const u32 taken = own[ply][0] | own[ply][1];
-    for (u32 m = T.lies[kind[move & 31]][move >> 10]; m; m &= m - 1) { int d = low(m), n = T.next[cell][d]; if (n >= 0 && !(taken >> n & 1)) guard[n] &= u8(~(1 << (d ^ 4))); }
+    if (move >> 12) for (u32 f = own[ply + 1][turn] & own[ply][1 - turn]; f; f &= f - 1) { const int n = low(f); spin(n, -(move >> 12 >> (2 * T.dirTo[cell][n])) & 3, FULL & ~(taken | 1u << cell)); }
+    for (u32 m = T.lies[kind[move & 31]][move >> 10 & 3]; m; m &= m - 1) { int d = low(m), n = T.next[cell][d]; if (n >= 0 && !(taken >> n & 1)) guard[n] &= u8(~(1 << (d ^ 4))); }
   }
   u64 name() const {
     u64 h = pyr[ply] ^ (turn ? T.side : 0); u32 alive = 0;
     for (u32 m = FULL & ~(own[ply][0] | own[ply][1]); m; m &= m - 1) { int c = low(m); alive |= T.around[c]; h ^= T.seen[c][guard[c]]; }
+    if (FREE_TURN) for (u32 m = (own[ply][0] | own[ply][1]) & alive & ~CASTLES; m; m &= m - 1) { const int c = low(m); h ^= FAM.key[c][FAM.of[arrows[c]]]; }
     h = (h ^ (own[ply][0] & alive)) * 0x9fb21c651e98df25ull; h ^= h >> 32; h = (h ^ (rich[ply] & alive) ^ u64(more[ply][0] & alive) << 25 ^ u64(more[ply][1] & alive) << 39) * 0xd6e8feb86659fd93ull; return h ^ (h >> 32);
   }
 
   // ---- The table ----
-  struct Entry { u32 name = 0; i32 value = 0; u32 info = 0; };
+  struct Entry { u32 name = 0; i32 value = 0; u32 info = 0; u32 move = 0; };
   // Several engines may share one table without locks: the check is mixed with the rest, so an entry two of them wrote at once fits no position.
-  struct Slot { std::atomic<u32> check{0}; std::atomic<i32> value{0}; std::atomic<u32> info{0};
-    Entry read() const { Entry e; e.value = value.load(std::memory_order_relaxed); e.info = info.load(std::memory_order_relaxed); e.name = check.load(std::memory_order_relaxed) ^ u32(e.value) ^ e.info; return e; }
-    void write(const Entry& e) { check.store(e.name ^ u32(e.value) ^ e.info, std::memory_order_relaxed); value.store(e.value, std::memory_order_relaxed); info.store(e.info, std::memory_order_relaxed); } };
+  struct Slot { std::atomic<u32> check{0}; std::atomic<i32> value{0}; std::atomic<u32> info{0}; std::atomic<u32> move{0};
+    Entry read() const { Entry e; e.move = move.load(std::memory_order_relaxed); e.value = value.load(std::memory_order_relaxed); e.info = info.load(std::memory_order_relaxed); e.name = check.load(std::memory_order_relaxed) ^ u32(e.value) ^ e.info ^ e.move; return e; }
+    void write(const Entry& e) { move.store(e.move, std::memory_order_relaxed); check.store(e.name ^ u32(e.value) ^ e.info ^ e.move, std::memory_order_relaxed); value.store(e.value, std::memory_order_relaxed); info.store(e.info, std::memory_order_relaxed); } };
   u32 mask; std::shared_ptr<std::vector<Slot>> table; u32 age = 0; int late = 0; const std::atomic<bool>* halt = nullptr; Entry found;
   static int depthOf(u32 info) { return info >> 15 & 255; }
   const Entry* find(u64 h) { const Slot* e = &(*table)[size_t(u32(h) & mask) * 2]; const u32 b = u32(h >> 32); for (int i = 0; i < 2; i++) { found = e[i].read(); if (found.info && found.name == b) return &found; } return nullptr; }
@@ -253,7 +269,7 @@ struct Engine {
     if (one.info && one.name == b) { if (depth < PROVEN && depthOf(one.info) >= PROVEN) return; }
     else if (two.info && two.name == b) { if (depth < PROVEN && depthOf(two.info) >= PROVEN) return; to++; }
     else if (one.info && one.info >> 23 == age && depthOf(one.info) > depth) to++;
-    to->write({b, relative, u32(move) | u32(bound) << 13 | u32(depth) << 15 | age << 23});
+    to->write({b, relative, u32(bound) << 13 | u32(depth) << 15 | age << 23, u32(move)});
   }
   static bool settles(int bound, int known, int alpha, int beta) { return bound == EXACT || (bound == AT_LEAST && known >= beta) || (bound == AT_MOST && known <= alpha); }
   void forget() { for (auto& e : *table) e.write(Entry{}); }
@@ -261,11 +277,13 @@ struct Engine {
   // ---- Moves ----
   i32 moves[PLIES * ROOM], gains[PLIES * ROOM], ranks[PLIES * ROOM]; int flipWorth[8];
   int targets(int cell, u32 prey) { int found = 0; for (u32 m = T.around[cell] & prey; m; m &= m - 1) { int n = low(m), d = T.dirTo[cell][n]; if (guard[cell] >> d & 1) continue; found |= 1 << d; flipWorth[d] = 2 * value[n]; } return found; }
+  bool everything = true; // at the board itself try every combination of turns; deeper only the best and every change of one tile
   int generate() {
     const int base = ply * ROOM; int n = base, list[SLOTS], count = 0; const u32 mine = own[ply][turn], theirs = own[ply][1 - turn], empty = FULL & ~(mine | theirs), prey = theirs & ~CASTLES; u32 plain = 0;
     for (u32 m = open[ply]; m; m &= m - 1) { int s = low(m); if (!(T.covers[s] & pyramid[ply])) { if (plain >> kind[s] & 1) continue; plain |= 1u << kind[s]; } list[count++] = s; }
     for (u32 e = empty; e; e &= e - 1) {
       int cell = low(e); if (!(T.beside[cell] & mine)) continue;
+      int turn4[8][4], turns4[8]; bool asked = false;
       const int hit = targets(cell, prey); int matter = hit; for (u32 m = T.around[cell] & empty; m; m &= m - 1) matter |= 1 << T.dirTo[cell][low(m)];
       for (int i = 0; i < count; i++) {
         const int slot = list[i], k = kind[slot], from = n;
@@ -274,7 +292,24 @@ struct Engine {
           for (int j = from; j < n; j++) if (ranks[j] == arrows) { twin = true; break; }
           if (twin) continue;
           int gain = T.worth[k]; for (int f = arrows & hit; f; f &= f - 1) gain += flipWorth[low(u32(f))];
-          moves[n] = slot | cell << 5 | rot << 10; gains[n] = gain; ranks[n] = arrows; n++;
+          const int plainMove = slot | cell << 5 | rot << 10, flips = arrows & hit;
+          if (!FREE_TURN || !flips) { moves[n] = plainMove; gains[n] = gain; ranks[n] = arrows; n++; continue; }
+          if (!asked) { // for every tile that may flip here: the turns that differ towards the empty cells, the best guarding first
+            asked = true;
+            for (int h = hit; h; h &= h - 1) {
+              const int d = low(u32(h)), t = T.next[cell][d]; const u32 near = T.around[t] & empty & ~(1u << cell); int face[4], score[4], c = 0;
+              int mask = 0, hot = 0; for (u32 a = near; a; a &= a - 1) { const int e = low(a), dd = T.dirTo[t][e]; mask |= 1 << dd; if (T.beside[e] & theirs) hot |= 1 << dd; }
+              for (int s = 0; s < 4; s++) { const int f = spun(this->arrows[t], s) & mask; bool same = false; for (int q = 0; q < c; q++) same |= face[q] == f; if (same) continue; int v = 2 * pop(u32(f & hot)) + pop(u32(f)), q = c++; for (; q > 0 && score[q - 1] < v; q--) { score[q] = score[q - 1]; face[q] = face[q - 1]; turn4[d][q] = turn4[d][q - 1]; } score[q] = v; face[q] = f; turn4[d][q] = s; }
+              turns4[d] = c;
+            }
+          }
+          int first = 0; for (int f = flips; f; f &= f - 1) { const int d = low(u32(f)); first |= turn4[d][0] << (2 * d); }
+          auto put = [&](int spins) { if (n - base >= ROOM - 1) { fprintf(stderr, "too many moves\n"); exit(4); } moves[n] = plainMove | spins << 12; gains[n] = gain; ranks[n] = arrows; n++; };
+          put(first);
+          if (everything && ply == 0) { // at the board itself: every combination
+            int ds[8], c = 0, ix[8] = {}; for (int f = flips; f; f &= f - 1) ds[c++] = low(u32(f));
+            for (;;) { int j = 0; while (j < c && ++ix[j] == turns4[ds[j]]) ix[j++] = 0; if (j == c) break; int s = 0; for (int q = 0; q < c; q++) s |= turn4[ds[q]][ix[q]] << (2 * ds[q]); put(s); }
+          } else for (int f = flips; f; f &= f - 1) { const int d = low(u32(f)); for (int q = 1; q < turns4[d]; q++) put((first & ~(3 << (2 * d))) | turn4[d][q] << (2 * d)); }
         }
       }
     }
@@ -371,7 +406,7 @@ struct Engine {
   bool stopped = false; // set instead of throwing: WebAssembly builds go without exceptions
   bool tick() { nodes++; if (nodes >= nodeLimit || ((nodes & 255) == 0 && (clock() > deadline || (halt && halt->load(std::memory_order_relaxed))))) stopped = true; return stopped; }
   i32 history[2][8192] = {}; int killers[PLIES][2];
-  int at(int move) const { return kind[move & 31] << 8 | (move >> 10) << 5 | (move >> 5 & 31); }
+  int at(int move) const { return kind[move & 31] << 8 | (move >> 10 & 3) << 5 | (move >> 5 & 31); }
   void nudge(int move, int by) { i32& h = history[turn][at(move)]; h += by - (h * std::abs(by) >> 12); }
   void praise(int move, int depth) { nudge(move, std::min(1200, 40 * depth * depth)); if (killers[ply][0] != move) { killers[ply][1] = killers[ply][0]; killers[ply][0] = move; } }
 
@@ -386,7 +421,7 @@ struct Engine {
       return best;
     }
     const u64 h = name(); int tableMove = -1;
-    if (const Entry* e = find(h)) { tableMove = e->info & 8191; if (depthOf(e->info) >= PROVEN && settles(e->info >> 13 & 3, e->value + now, alpha, beta)) return e->value + now; }
+    if (const Entry* e = find(h)) { tableMove = int(e->move); if (depthOf(e->info) >= PROVEN && settles(e->info >> 13 & 3, e->value + now, alpha, beta)) return e->value + now; }
     const int end = base + generate();
     for (int i = base; i < end; i++) {
       const int move = moves[i]; int back = 0;
@@ -423,12 +458,12 @@ struct Engine {
     if (tick()) return 0;
     if (depth <= 0) return judged();
     const int now = lead[ply] * POINT; const bool wide = beta - alpha > 1; const u64 h = name(); int tableMove = -1;
-    if (const Entry* e = find(h)) { const int deep = depthOf(e->info); tableMove = e->info & 8191; if ((deep >= PROVEN || (deep >= depth && !wide)) && settles(e->info >> 13 & 3, e->value + now, alpha, beta)) return e->value + now; }
+    if (const Entry* e = find(h)) { const int deep = depthOf(e->info); tableMove = int(e->move); if ((deep >= PROVEN || (deep >= depth && !wide)) && settles(e->info >> 13 & 3, e->value + now, alpha, beta)) return e->value + now; }
     const int guess = k.corr > 0 || (!wide && depth <= std::max(k.futD, k.revD)) ? judged() : 0;
     if (!wide && depth <= k.revD && guess - k.rev * depth >= beta) return guess;
     if (depth >= 4 && tableMove < 0) depth--;
     const int base = ply * ROOM, end = base + generate(); const int k0 = killers[ply][0], k1 = killers[ply][1];
-    for (int i = base; i < end; i++) { const int m = moves[i]; ranks[i] = m == tableMove ? 1000000000 : gains[i] * 2048 + history[turn][at(m)] + (m == k0 ? 5000 : m == k1 ? 4000 : 0); }
+    for (int i = base; i < end; i++) { const int m = moves[i]; ranks[i] = m == tableMove ? 1000000000 : gains[i] * 2048 - (i > base && ((m ^ moves[i - 1]) & 4095) == 0 && m >> 12 ? 1500 : 0) + history[turn][at(m)] + (m == k0 ? 5000 : m == k1 ? 4000 : 0); }
     const int floor = alpha; int best = -INF, bestMove = 0;
     for (int i = base; i < end; i++) {
       pick(i, end); const int move = moves[i], n = i - base;
