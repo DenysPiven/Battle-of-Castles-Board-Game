@@ -54,22 +54,43 @@ Share of games won on points by the first player when a player meets itself (a l
 
 | Player | V1 | V2 |
 |---|---|---|
-| Easy | 74% | 70% |
-| Medium | 83% | 64% |
-| Hard | 88% | 54% |
-| Expert | 91% | 57% |
-| Fast, neural network | 95% | 64% |
-| Max, neural network | 96% | 68% |
+| Easy | 74% | 59% |
+| Medium | 83% | 62% |
+| Hard | 88% | 57% |
+| Expert | 91% | 61% |
+| Fast, neural network | 95% | 62% |
+| Max, neural network | 96% | 65% |
 
-V1: 500 to 600 games a cell, good to about four points. V2: 1,000 games, good to about three points; Fast and Max against themselves 3,000 games, good to about two. The networks were taught on the set they play, with the recipe of the GenieLamp engine: `engines/v1/` for V1, `engines/` for V2.
+V1: 500 to 600 games a cell, good to about four points. V2, with the free turn: 2,000 games, good to about two points; Fast and Max 1,000 games, good to about three. The networks were taught on the set they play, with the recipe of the GenieLamp engine: `engines/v1/` for V1, `engines/` for V2.
 
-Every level against every level, the first player down the side:
+Every level against every level, the first player down the side. The picture for V2 is from before the free turn, so its numbers differ from the table:
 
 ![Levels against each other on V1](img/levels-v1.png)
 
 ![Levels against each other on V2](img/levels-v2.png)
 
 Since 25 December 2026 the game ends when the player to move has no free square, and the points are counted. Both sets were measured under this rule, with networks taught under it.
+
+## The advanced rules on V2
+
+Each player against itself, V2 with the free turn. Points: won on points by the first player, a level score (which the second player wins), won on points by the second.
+
+| Rules | Player | Points | Flips a move | Average margin |
+|---|---|---|---|---|
+| Plain | Expert | 61 / 31 / 8% | 0.4 | 2 |
+| | Fast | 62 / 26 / 12% | 0.3 | 1 |
+| | Max | 65 / 24 / 11% | 0.3 | 2 |
+| Chain reaction | Expert | 48 / 4 / 48% | 1.0 | 13 |
+| | Fast | 57 / 2 / 41% | 1.35 | 15 |
+| | Max | 58 / 2 / 40% | 1.3 | 15 |
+| Relay | Expert | 71 / 10 / 19% | 0.8 | 6 |
+| | Fast | 81 / 9 / 10% | 0.8 | 6 |
+| | Max | 82 / 8 / 11% | 0.8 | 6 |
+| Both | Expert | 55 / 2 / 43% | 1.8 | 20 |
+| | Fast | 62 / 1 / 38% | 2.4 | 22 |
+| | Max | 59 / 2 / 40% | 2.3 | 21 |
+
+The advanced rules: 400 games a row, good to about five points.
 
 ## A player with no free square
 

@@ -11,9 +11,8 @@ let job = 0;
 function parse(line) {
   const w = line.split(' ');
   const value = (key, n = 1) => Number(w[w.indexOf(key) + n]);
-  // Turns by direction from the placed tile, under the advanced rules by cell; the first tile set is played without them, and networks
-  // taught before the free turn say nothing about it.
-  const spins = folder === 'v1/' ? 0 : value('move', 4) || 0;
+  // Turns by direction from the placed tile, under the advanced rules by cell; the first tile set is played without them.
+  const spins = folder === 'v1/' ? 0 : value('move', 4);
   return {
     move: { slot: value('move'), cell: value('move', 2), rot: value('move', 3), spins },
     points: value('points'), depth: value('depth'), certain: value('certain') === 1, ms: value('ms'),
