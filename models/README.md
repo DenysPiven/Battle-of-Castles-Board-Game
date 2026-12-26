@@ -31,7 +31,7 @@ Marks are inlaid 0.6 mm deep and flush with the surface, so they need a multi-co
 ## Design
 
 - Every box is 154.3 x 154.3 x 9.3 mm closed, a plain block with nothing sticking out: about a CD case, for a coat pocket. Lettering and pictures on the lid and under the tray are laid out for a 212 mm box (`DESIGN_SIDE`) and scaled with `box_side`.
-- There is no paper rulebook: the complete rules (the `MEMO` table in `build.py`) are inlaid inside the lid in letters about 3 mm tall. Under them are three small colour diagrams: the pyramid with its open row, an arrow that flips a tile, an arrow that is answered. The arrows in these diagrams are only 1.5-2 mm wide and may print poorly.
+- There is no paper rulebook: the complete rules (the `MEMO` table in `build.py`), with the chain reaction and the relay as advanced rules at the end, are inlaid inside the lid in letters about 3 mm tall. Under them are three small colour diagrams: the pyramid with its open row, an arrow that flips a tile, an arrow that is answered. The arrows in these diagrams are only 1.5-2 mm wide and may print poorly.
 - Tiles are 4 mm thick and sit in pockets 1.6 mm deep, so they stand 2.4 mm proud with a finger gap between neighbours.
 - The gap under the lid (0.3 mm) is smaller than the pocket depth, so nothing leaves its pocket in a closed box.
 - The closed box has no lip and no gaps: at the corners the lid wall reaches down to the table; the middle 10 cm of every side is a wall of the tray (`wall_*` in `FIT`), flush with the lid wall and as high as the tiles, and the lid rests on it. The sloping ends of these walls guide the lid into place. To open, hold the tray by the middle of its sides and lift the lid by a corner.

@@ -5,8 +5,8 @@
     "pieces": 22,
     "pockets": 25,
     "memo_cap_height_mm": {
-      "en": 2.97,
-      "uk": 2.97
+      "en": 2.83,
+      "uk": 2.9
     },
     "thinnest_rim_mm": 3.5,
     "clash_mm3": {
@@ -56,8 +56,8 @@
     "pieces": 16,
     "pockets": 19,
     "memo_cap_height_mm": {
-      "en": 2.97,
-      "uk": 2.97
+      "en": 2.9,
+      "uk": 2.9
     },
     "thinnest_rim_mm": 3.5,
     "clash_mm3": {

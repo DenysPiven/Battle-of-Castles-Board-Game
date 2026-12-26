@@ -94,29 +94,29 @@ bottom_text = lambda language: {**BOTTOM, **(BOTTOM_UK if language == 'uk' else 
 MEMO = {
     'en': [
         '#SETUP',
-        'Castles stand in the middle of two opposite edges. Shuffle the tiles and build a pyramid next to'
-        ' the box: rows of {rows}; every tile lies on two tiles of the next, wider row.',
+        'Put the castles in the middle of two opposite edges of the board. Shuffle the tiles and build a pyramid beside it, in rows of {rows}: each tile rests on two tiles of the wider row.',
         '#YOUR TURN',
-        '1  Take any tile that no other tile covers.',
-        '2  Place it your colour up, turned any way, on a free space sharing a side with your colour.',
-        '3  Each arrow flips the enemy tile it points at. Lay it back turned any way. A tile with an arrow'
-        ' pointing back is safe. Flipped tiles do not flip others. Castles never flip.',
+        '1  Take a tile from the pyramid that no other tile covers.',
+        '2  Place it with your colour up, side by side with your tile or castle.',
+        '3  Attack: flip the enemy tiles its arrows point at to your colour and turn them any way you like. Castles and tiles with an arrow pointing back do not flip.',
         '#END OF THE GAME',
-        'The game ends when the pyramid is gone, or at once if a player has nowhere to place a tile on their turn.'
-        ' Score 1 for each tile of your colour, castle included, and 1 for each diamond on them. Most points wins. A tie goes to the second player.',
+        'The game ends when the pyramid is empty or a player cannot move. Your castle, each of your tiles and each diamond on them score 1 point. On a tie, the second player wins.',
+        '#ADVANCED',
+        'CHAIN REACTION.  Flipped tiles attack too.',
+        'RELAY.  Your own tile that an attack points at attacks too.',
     ],
     'uk': [
         '#ПІДГОТОВКА',
-        'Замки стоять посередині двох протилежних країв. Перемішай плитки й виклади поруч піраміду:'
-        ' ряди по {rows}; кожна плитка лежить на двох плитках наступного, ширшого ряду.',
+        'Постав замки посередині двох протилежних країв поля. Перемішай плитки й склади поруч піраміду з рядів по {rows}: кожна плитка лежить на двох із ширшого ряду.',
         '#ТВІЙ ХІД',
-        '1  Візьми плитку, яку не накриває жодна інша.',
-        '2  Поклади її своїм кольором догори, повернувши як завгодно, на вільне місце впритул до свого кольору.',
-        '3  Кожна стрілка перевертає чужу плитку, на яку вказує. Клади її назад, повернувши як завгодно. Плитка'
-        ' зі стрілкою у відповідь у безпеці. Перевернуті плитки інших не перевертають. Замки не перевертаються.',
+        '1  Візьми з піраміди плитку, не накриту іншими.',
+        '2  Поклади її своїм кольором догори, стороною до своєї плитки або замку.',
+        '3  Атакуй: чужі плитки, на які вказують її стрілки, переверни на свій колір і розверни як хочеш. Замки й плитки зі стрілкою у відповідь не перевертаються.',
         '#КІНЕЦЬ ГРИ',
-        'Гра закінчується, коли піраміда скінчилась, або одразу, щойно комусь у свій хід нікуди покласти плитку.'
-        ' Рахуй 1 очко за кожну плитку свого кольору разом із замком і 1 за кожен діамант на них. Нічия — перемагає той, хто ходив другим.',
+        'Гра закінчується, коли піраміда порожня або гравець не може походити. Твій замок, кожна твоя плитка й кожен діамант на ній — по 1 очку. Нічия — перемагає другий гравець.',
+        '#ДЛЯ ДОСВІДЧЕНИХ',
+        'ЛАНЦЮГОВА РЕАКЦІЯ.  Перевернуті плитки теж атакують.',
+        'ЕСТАФЕТА.  Твоя плитка, на яку вказує атака, теж атакує.',
     ],
 }
 
