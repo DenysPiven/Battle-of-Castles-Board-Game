@@ -27,7 +27,7 @@ OUT = Path(__file__).resolve().parent / 'out'
 SQRT3 = math.sqrt(3)
 
 # Tile size per variant: square side, hex flat-to-flat distance.
-SIZES = {'square': 25.0, 'hex': 25.0}
+SIZES = {'square': 23.0, 'hex': 23.0}
 # Finger gap between neighbouring tiles.
 GAPS = {'square': 4.4, 'hex': 4.4}
 VARIANT_NAMES = {'square': 'Squares', 'hex': 'Hexes'}
@@ -127,7 +127,7 @@ CAPTIONS = {
 }
 
 FIT = {
-    'box_side': 150.0,       # square tray for every variant
+    'box_side': 140.0,       # square tray for every variant
     'box_corner': 3.0,
     'tile_thickness': 4.0,   # lower half blue, upper half yellow
     'inlay': 0.6,            # depth of the coloured arrows, diamonds and lettering
@@ -154,14 +154,14 @@ FIT = {
     # the skirt and as high as the tiles, that the lid rests on. One hand takes the tray by these walls, the other the lid
     # by its corners, and they come apart.
     'latch_arm': 15.0,       # length of a spring arm
-    'latch_at': 59.0,        # centre of an arm, measured from the middle of its side; its free end faces the corner, where the lid wall is stiff and a knock lands
+    'latch_at': 54.0,        # centre of an arm, measured from the middle of its side; its free end faces the corner, where the lid wall is stiff and a knock lands
     'latch_thick': 1.4,      # its thickness, measured in from the tray edge
     'latch_slot': 1.1,       # the cut that frees it; the free end moves 1.2 times as far as the bump, about 0.9 mm, and must not touch the rim behind
     'latch_bump': 0.9,       # how far the bump stands out of the tray edge
     'latch_foot': 1.2,       # the bump begins half a millimetre above this height
     'skirt_gap': 0.1,        # the lid skirt stops this far above the table
-    'wall_top': 48.0,        # half the length of a tray wall at its top ...
-    'wall_foot': 50.0,       # ... and at the table: the sloping ends guide the lid into place; the snap arms begin 51.5 mm from the middle
+    'wall_top': 43.0,        # half the length of a tray wall at its top ...
+    'wall_foot': 45.0,       # ... and at the table: the sloping ends guide the lid into place; the snap arms begin 46.5 mm from the middle
     'wall_gap': 0.2,         # between the ends of a wall and the lid skirt
 }
 

@@ -54,7 +54,7 @@ document.getElementById('sheet').innerHTML = `
   <footer class="foot">
     <div class="parts">
       <p><strong>${L('In the box', 'У коробці')}</strong></p>
-      <p>${L('20 two-colour tiles, 2 castles, a tray that is the 5 × 5 board, a lid with the rules inside. Box 15 × 15 cm, flat.', '20 двоколірних плиток, 2 замки, коробка, дно якої є полем 5 × 5, і кришка з правилами всередині. Розмір 15 × 15 см, пласка.')}</p>
+      <p>${L('20 two-colour tiles, 2 castles, a tray that is the 5 × 5 board, a lid with the rules inside. Box 14.5 × 14.5 cm, flat.', '20 двоколірних плиток, 2 замки, коробка, дно якої є полем 5 × 5, і кришка з правилами всередині. Розмір 14,5 × 14,5 см, пласка.')}</p>
       <p>${L('Working prototype: printed set and a free digital version with local play, online play and four bot levels. Full rulebook (8 pages, PDF) on the site.', 'Робочий прототип: надрукований комплект і безкоштовна цифрова версія з грою вдвох, онлайн і чотирма рівнями ботів. Книжка правил (PDF) на сайті.')}</p>
     </div>
     <div class="codes">

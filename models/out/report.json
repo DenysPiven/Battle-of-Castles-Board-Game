@@ -1,12 +1,12 @@
 {
   "square": {
-    "tile_mm": 25.0,
+    "tile_mm": 23.0,
     "gap_between_tiles_mm": 4.0,
     "pieces": 22,
     "pockets": 25,
     "memo_cap_height_mm": {
-      "en": 2.83,
-      "uk": 2.9
+      "en": 2.64,
+      "uk": 2.71
     },
     "thinnest_rim_mm": 3.5,
     "clash_mm3": {
@@ -17,47 +17,47 @@
     "parts": {
       "tray": {
         "size_mm": [
-          154.3,
-          154.3,
+          144.3,
+          144.3,
           7.3
         ],
-        "volume_cm3": 76.9,
+        "volume_cm3": 67.4,
         "status": "No error"
       },
       "lid": {
         "size_mm": [
-          154.3,
-          154.3,
+          144.3,
+          144.3,
           9.2
         ],
-        "volume_cm3": 50.5,
+        "volume_cm3": 44.5,
         "status": "No error"
       },
       "pieces plate": {
         "size_mm": [
-          137.0,
-          137.0,
+          127.0,
+          127.0,
           4.0
         ],
-        "volume_cm3": 54.8,
+        "volume_cm3": 46.3,
         "status": "No error"
       }
     },
     "colour_volumes_cm3": {
-      "blue": 26.93,
-      "box": 0.44,
-      "light": 0.44,
-      "yellow": 26.93
+      "blue": 22.78,
+      "box": 0.38,
+      "light": 0.38,
+      "yellow": 22.78
     }
   },
   "hex": {
-    "tile_mm": 25.0,
+    "tile_mm": 23.0,
     "gap_between_tiles_mm": 4.0,
     "pieces": 16,
     "pockets": 19,
     "memo_cap_height_mm": {
-      "en": 2.9,
-      "uk": 2.9
+      "en": 2.71,
+      "uk": 2.71
     },
     "thinnest_rim_mm": 3.5,
     "clash_mm3": {
@@ -68,37 +68,37 @@
     "parts": {
       "tray": {
         "size_mm": [
-          154.3,
-          154.3,
+          144.3,
+          144.3,
           7.3
         ],
-        "volume_cm3": 87.8,
+        "volume_cm3": 76.8,
         "status": "No error"
       },
       "lid": {
         "size_mm": [
-          154.3,
-          154.3,
+          144.3,
+          144.3,
           9.2
         ],
-        "volume_cm3": 50.5,
+        "volume_cm3": 44.5,
         "status": "No error"
       },
       "pieces plate": {
         "size_mm": [
-          124.5,
-          109.0,
+          115.2,
+          101.0,
           4.0
         ],
-        "volume_cm3": 34.6,
+        "volume_cm3": 29.3,
         "status": "No error"
       }
     },
     "colour_volumes_cm3": {
-      "blue": 16.97,
-      "box": 0.35,
-      "light": 0.35,
-      "yellow": 16.97
+      "blue": 14.37,
+      "box": 0.29,
+      "light": 0.29,
+      "yellow": 14.37
     }
   }
 }
