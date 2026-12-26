@@ -17,20 +17,20 @@
     "parts": {
       "tray": {
         "size_mm": [
-          158.5,
-          158.5,
-          4.6
+          154.3,
+          154.3,
+          7.3
         ],
-        "volume_cm3": 73.1,
+        "volume_cm3": 76.9,
         "status": "No error"
       },
       "lid": {
         "size_mm": [
           154.3,
           154.3,
-          8.0
+          9.2
         ],
-        "volume_cm3": 54.7,
+        "volume_cm3": 50.5,
         "status": "No error"
       },
       "pieces plate": {
@@ -68,20 +68,20 @@
     "parts": {
       "tray": {
         "size_mm": [
-          158.5,
-          158.5,
-          4.6
+          154.3,
+          154.3,
+          7.3
         ],
-        "volume_cm3": 84.1,
+        "volume_cm3": 87.8,
         "status": "No error"
       },
       "lid": {
         "size_mm": [
           154.3,
           154.3,
-          8.0
+          9.2
         ],
-        "volume_cm3": 54.7,
+        "volume_cm3": 50.5,
         "status": "No error"
       },
       "pieces plate": {

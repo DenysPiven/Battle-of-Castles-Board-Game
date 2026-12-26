@@ -149,16 +149,20 @@ FIT = {
     'corner': 1.8,           # corner rounding of square tiles
     'plate_gap': 3.0,
     # Snap that keeps the lid on: two springy arms cut into each side of the tray rim close to its corners, each with a bump
-    # that clicks into a groove inside the lid skirt. The tray has a low lip all round that the lid stops on:
-    # hold the box by the lip and pull the lid up.
-    'latch_arm': 13.0,       # length of a spring arm
-    'latch_at': 58.5,        # centre of an arm, measured from the middle of its side; its free end faces the corner, where the lid wall is stiff and a knock lands
+    # that clicks into a groove inside the lid skirt. The closed box is a plain block with no lip and no gaps: at the corners the lid
+    # skirt reaches down to the table and covers the arms, and the middle of every side is a wall of the tray, flush with
+    # the skirt and as high as the tiles, that the lid rests on. One hand takes the tray by these walls, the other the lid
+    # by its corners, and they come apart.
+    'latch_arm': 15.0,       # length of a spring arm
+    'latch_at': 59.0,        # centre of an arm, measured from the middle of its side; its free end faces the corner, where the lid wall is stiff and a knock lands
     'latch_thick': 1.4,      # its thickness, measured in from the tray edge
-    'latch_slot': 0.8,       # the cut that frees it
+    'latch_slot': 1.1,       # the cut that frees it; the free end moves 1.2 times as far as the bump, about 0.9 mm, and must not touch the rim behind
     'latch_bump': 0.9,       # how far the bump stands out of the tray edge
-    'lip': 1.2,              # height of the grip lip at the foot of the tray
-    'lip_out': 2.1,          # how far the lip stands out beyond the lid, for fingers to hold
-    'lip_gap': 0.1,          # the lid skirt stops this far above the lip        # spacing between pieces on the print plate
+    'latch_foot': 1.2,       # the bump begins half a millimetre above this height
+    'skirt_gap': 0.1,        # the lid skirt stops this far above the table
+    'wall_top': 48.0,        # half the length of a tray wall at its top ...
+    'wall_foot': 50.0,       # ... and at the table: the sloping ends guide the lid into place; the snap arms begin 51.5 mm from the middle
+    'wall_gap': 0.2,         # between the ends of a wall and the lid skirt
 }
 
 # The lettering and pictures on the lid and under the tray are drawn for a box of this side, then scaled.
@@ -675,36 +679,47 @@ def lid_outline(grow=0.0):
 def latch():
     """Snap between tray and lid, in the closed box's own coordinates (tray bottom at z = 0).
 
-    Returns (the grip lip added to the tray, cuts in the tray, bumps added to it, grooves cut in the lid).
+    Returns (cuts in the tray, bumps added to it, grooves cut in the lid).
     """
     f = FIT
-    half, arm, thick, slot, bump, lip = f['box_side'] / 2, f['latch_arm'], f['latch_thick'], f['latch_slot'], f['latch_bump'], f['lip']
+    half, arm, thick, slot, bump, lip = f['box_side'] / 2, f['latch_arm'], f['latch_thick'], f['latch_slot'], f['latch_bump'], f['latch_foot']
     tall = f['floor'] + f['pocket_depth']
     inner = half - thick
     y0, y1 = f['latch_at'] - arm / 2, f['latch_at'] + arm / 2  # the arm is fixed at y0 and free at y1
-    # The cut frees the arm from the rim and from the lip in front of it.
-    free = unary_union([rectangle(inner - slot, y0, inner, y1 + slot), rectangle(inner - slot, y1, half + 5, y1 + slot),
-                        rectangle(half, y0 - slot, half + 5, y1 + slot)])
+    # The cut frees the arm from the rim.
+    free = unary_union([rectangle(inner - slot, y0, inner, y1 + slot), rectangle(inner - slot, y1, half + 5, y1 + slot)])
     # Round the ends of the cut, so the root of the arm has no sharp corner to crack from.
     free = free.buffer(-0.3).buffer(0.3, 8)
     cut = extrude(free, tall + 0.02, -0.01)
-    # Seen from the side: a gentle slope on top for closing, a steeper one below for opening.
-    profile = Polygon([(half - 0.2, lip + 0.5), (half + bump, lip + 1.4), (half + bump, lip + 1.7), (half - 0.2, lip + 3.2)])
+    # Seen from the side: a gentle slope on top for closing, a slope of 45 degrees below for opening.
+    profile = Polygon([(half - 0.2, lip + 0.5), (half + bump, lip + 1.6), (half + bump, lip + 1.8), (half - 0.2, lip + 3.3)])
     knob = prism_along_y(profile, y1 - 4.0, y1 - 0.4)
     deep = f['lid_clearance'] + bump + 0.1
-    room = Polygon([(half, lip + 0.3), (half + deep, lip + 1.2), (half + deep, lip + 1.9), (half, lip + 3.5)])
+    # The lower side of the groove follows the bump at 0.1 mm, so that the closed lid does not rattle.
+    room = Polygon([(half, lip + 0.6), (half + deep, lip + 1.7), (half + deep, lip + 2.1), (half, lip + 3.7)])
     groove = prism_along_y(room, y1 - 4.6, y1 + 0.2)
     around = lambda solid: join([part.rotate((0, 0, turn)) for part in (solid, solid.mirror((0, 1, 0))) for turn in (0, 90, 180, 270)])
-    grip = extrude(lid_outline(f['lid_wall'] + f['lip_out']), lip)
-    return grip, around(cut), around(knob), around(groove)
+    return around(cut), around(knob), around(groove)
+
+
+def walls(top, spare=0.0):
+    """The middle of the four sides as seen from outside, from the table up to `top`; the lid leaves room for them with `spare` at the ends."""
+    f = FIT
+    high, a, b = lid_height() - f['lid_top'], f['wall_top'] + spare, f['wall_foot'] + spare
+    at = lambda z: b + (a - b) * z / high
+    face = Polygon([(-at(0), 0), (at(0), 0), (at(top), top), (-at(top), top)])
+    one = prism_along_y(face, -f['box_side'], -f['box_side'] / 2 + 0.35)  # a little way into the rim: 2.5 mm thick
+    return join([one.rotate((0, 0, turn)) for turn in (0, 90, 180, 270)])
 
 
 def tray(variant, board, shape):
     spots = cells(variant, board)
     outline = rounded_square(FIT['box_side'], FIT['box_corner'])
     solid, pockets = pocketed(shape, outline, spots, range(len(spots)) if FIT['dimples'] else [])
-    grip, cuts, bumps, _ = latch()
-    solid = solid + grip - cuts + bumps
+    cuts, bumps, _ = latch()
+    solid = solid - cuts + bumps
+    top = lid_height() - FIT['lid_top']
+    solid += walls(top) ^ extrude(lid_outline(FIT['lid_wall']), top)
     return solid, spots, round(outline.exterior.distance(pockets), 2)
 
 
@@ -745,7 +760,7 @@ def print_parts(folder, shape, variant, tray_parts, lid_parts, pieces, turned, t
         write_stl(folder / f'{name}.stl', solid)
     # At a glance: a finished game on the tray, so every tile is in view, and the lid beside it; below them the tray and the lid turned over.
     t, floor = FIT['tile_thickness'], FIT['floor']
-    tray_height = floor + FIT['pocket_depth']
+    tray_height = lid_height() - FIT['lid_top']
     crowns = {bin(tile['mask']).count('1'): tile['crowns'] for tile in tiles}
     glance = [tray_parts,
               move(lid_parts, lambda s: s.rotate((180, 0, 0)).translate((shift, 0, lid_height()))),
@@ -807,11 +822,13 @@ def lid(shape, rows, language='en'):
     inner = lid_outline()
     outer = inner.buffer(f['lid_wall'], 24)
     height = lid_height()
-    skirt = height - f['lip'] - f['lip_gap']  # the skirt stops just above the tray's grip lip
+    skirt = height - f['skirt_gap']
     shell = extrude(outer, skirt) - extrude(inner, height, f['lid_top'])
     # The lid is printed upside down: what the closed box has at height z is at height - z here.
-    grooves = latch()[3]
+    grooves = latch()[2]
     shell -= grooves.rotate((180, 0, 0)).translate((0, 0, height))
+    # The middle of every side belongs to the tray walls.
+    shell -= walls(height - f['lid_top'], f['wall_gap']).rotate((180, 0, 0)).translate((0, 0, height)) - extrude(outer.buffer(200), f['lid_top'])
 
     # Artwork as seen on the closed box (x right, y up), then mirrored for the face-down print.
     emblem = affinity.translate(Polygon([((x - 50) * 0.9, -(y - 53) * 0.9) for x, y in CASTLE]), 0, 56)
@@ -891,7 +908,7 @@ def preview_parts(folder, board, shape, tray_parts, lid_parts, spots, tiles):
     placed.append(move(lid_parts, lambda s: s.rotate((180, 0, 0)).translate((shift, 0, lid_height()))))
     placed.append(move(lid_parts, lambda s: s.translate((0, -shift, 0))))  # inside up, showing the reminder
     placed.append(tray_parts)
-    tray_height = FIT['floor'] + FIT['pocket_depth']
+    tray_height = lid_height() - FIT['lid_top']
     placed.append(move(tray_parts, lambda s: s.rotate((0, 180, 0)).translate((shift, -shift, tray_height))))  # underside
     scene = merge(placed)
     for name, solid in scene.items():
