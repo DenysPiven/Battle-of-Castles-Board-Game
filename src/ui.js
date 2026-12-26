@@ -743,7 +743,7 @@ function scheduleBot() {
   stopBot();
   if (!botToMove()) return;
   const job = botJob;
-  // Where a network cannot play (the other boards, the advanced rules) the expert stands in for it.
+  // Where a network cannot play (the other boards, the advanced rules on the first tile set) the expert stands in for it.
   const lamp = LAMPS[$('level').value];
   const level = lamp ? 'expert' : $('level').value;
   const play = (move) => {
