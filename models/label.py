@@ -28,10 +28,6 @@ for folder, suffix in (('english', ''), ('ukrainian', '-uk')):
     (KIT / 'print-files' / folder).mkdir(parents=True)
     for part, source in (('tray', f'tray{suffix}'), ('lid', f'lid{suffix}'), ('pieces', 'pieces')):
         shutil.copy(SOURCE / f'{source}.3mf', KIT / 'print-files' / folder / f'{part}.3mf')
-(KIT / 'optional-tests').mkdir(exist_ok=True)
-for test in ('fit-test.stl', 'snap-test.stl'):
-    shutil.copy(SOURCE / test, KIT / 'optional-tests' / test)
-
 
 def make(source, target, title, sub, captions):
     image = Image.open(SOURCE / source).convert('RGB')
