@@ -159,9 +159,9 @@ const pages = [
         'Take any <strong>open</strong> tile from the pyramid, that is, one no other tile lies on. This may open the tiles beneath it for your opponent.',
         'Візьми з піраміди будь-яку <strong>відкриту</strong> плитку, тобто таку, на якій не лежить жодна інша. Після цього плитки під нею можуть відкритися для суперника.')}</li>
       <li><strong>${L('Place it.', 'Поклади її.')}</strong> ${L(
-        'Lay it your colour up on a free square that shares a <strong>side</strong> with a tile of your colour; your castle counts. Turn the tile any way you like first. Once it is down it stays as it lies until somebody flips it.',
+        'Lay it your colour up on a free square that shares a <strong>side</strong> with a tile of your colour; your castle counts. Turn it any way you like first; once it is down, it stays as it lies until somebody flips it.',
         'Поклади її своїм кольором догори на вільну клітинку, що має спільну <strong>сторону</strong> з плиткою твого кольору; замок теж рахується. Перед цим поверни плитку як завгодно. Покладена плитка лежить так, доки її хтось не переверне.')}</li>
-      <li><strong>${L('Attack.', 'Атакуй.')}</strong> ${L('Check each arrow of the new tile and flip what it captures, laying each flipped tile any way you like (next page).', 'Перевір кожну стрілку нової плитки й переверни те, що вона захоплює; кожну перевернуту клади, повернувши як завгодно (наступна сторінка).')}</li>
+      <li><strong>${L('Attack.', 'Атакуй.')}</strong> ${L('Flip the enemy tiles its arrows point at to your colour and turn them any way you like (next page).', 'Чужі плитки, на які вказують її стрілки, переверни на свій колір і розверни як хочеш (наступна сторінка).')}</li>
     </ol>
     <div class="figure">
       <div class="figure-col">${pyramidFigure(example.early, true)}<span class="caption">${L('Open tiles are outlined', 'Відкриті плитки обведено')}</span></div>
@@ -175,8 +175,8 @@ const pages = [
   page(5, `
     <h2>${L('Capturing', 'Захоплення')}</h2>
     <p>${L(
-      'Look at each arrow of the tile you just placed. If it points at an opponent\'s tile, <strong>flip that tile to your colour</strong> and lay it back <strong>turned any way you like</strong>. One thing stops it: an arrow on that tile pointing straight back at yours.',
-      'Подивись на кожну стрілку щойно покладеної плитки. Якщо вона вказує на плитку суперника, <strong>переверни ту плитку на свій колір</strong> і поклади назад, <strong>повернувши як завгодно</strong>. Зупиняє це лише одне: стрілка на тій плитці, що дивиться просто у відповідь.')}</p>
+      'Look at each arrow of the tile you just placed. If it points at an opponent\'s tile, <strong>flip that tile to your colour</strong> and <strong>turn it any way you like</strong>. One thing stops it: an arrow on that tile pointing straight back at yours.',
+      'Подивись на кожну стрілку щойно покладеної плитки. Якщо вона вказує на плитку суперника, <strong>переверни ту плитку на свій колір</strong> і <strong>розверни як хочеш</strong>. Зупиняє це лише одне: стрілка на тій плитці, що дивиться просто у відповідь.')}</p>
     <div class="legend">
       <span><i></i>${L('the tile just placed', 'щойно покладена плитка')}</span>
       <span><i class="flip"></i>${L('gets flipped', 'перевертається')}</span>
@@ -250,8 +250,8 @@ const pages = [
     <h3>${L('Turn summary', 'Хід коротко')}</h3>
     <ol>
       <li>${L('Take an open tile from the pyramid.', 'Візьми відкриту плитку з піраміди.')}</li>
-      <li>${L('Place it next to your colour, turned any way.', 'Поклади її поруч зі своїм кольором, повернувши як завгодно.')}</li>
-      <li>${L('Flip each opponent tile one of its arrows points at, unless that tile points back. Lay it turned any way.', 'Переверни кожну плитку суперника, на яку вказує її стрілка, якщо та не дивиться у відповідь. Клади її, повернувши як завгодно.')}</li>
+      <li>${L('Place it with your colour up, side by side with your tile or castle.', 'Поклади її своїм кольором догори, стороною до своєї плитки або замку.')}</li>
+      <li>${L('Flip the enemy tiles its arrows point at to your colour and turn them any way you like. Castles and tiles with an arrow pointing back do not flip.', 'Чужі плитки, на які вказують її стрілки, переверни на свій колір і розверни як хочеш. Замки й плитки зі стрілкою у відповідь не перевертаються.')}</li>
     </ol>
   `),
 
@@ -278,13 +278,13 @@ const pages = [
       'If the pyramid runs out, Yellow places the last tile, and nobody can answer it. As Blue, near the end leave no free square from which Yellow could reach your tiles with diamonds. As Yellow, keep a strong tile for the last move.',
       'Якщо піраміда скінчиться, останню плитку кладе Жовтий, і відповісти на неї вже ніхто не може. За Синього під кінець не лишай клітинок, з яких Жовтий дістане твої діаманти. За Жовтого прибережи сильну плитку на останній хід.')}</p>
 
-    <h3>${L('Two variants to try', 'Два варіанти для спроби')}</h3>
+    <h3>${L('Advanced rules', 'Для досвідчених')}</h3>
     <p class="note azure">${L(
-      '<strong>Relay.</strong> An arrow of the new tile that points at a tile of your own colour makes that tile attack with its arrows too, and so on along your tiles. Each tile attacks once per turn.',
-      '<strong>Передача.</strong> Якщо стрілка нової плитки вказує на плитку твого кольору, та плитка теж атакує своїми стрілками, і так далі по твоїх плитках. Кожна плитка атакує раз за хід.')}</p>
+      '<strong>Chain reaction.</strong> Flipped tiles attack too, as soon as you have turned them the way you like.',
+      '<strong>Ланцюгова реакція.</strong> Перевернуті плитки теж атакують, щойно ти їх розвернеш.')}</p>
     <p class="note azure">${L(
-      '<strong>Chain reaction.</strong> A tile you flip attacks at once with its own arrows, and so do the tiles it flips.',
-      '<strong>Ланцюгова реакція.</strong> Перевернута плитка одразу атакує власними стрілками, і плитки, які вона перевернула, теж.')}</p>
+      '<strong>Relay.</strong> Your own tile that an attack points at attacks too, as it lies, and so on along your tiles. Each tile attacks once per turn.',
+      '<strong>Естафета.</strong> Твоя плитка, на яку вказує атака, теж атакує, так як лежить, і так далі по твоїх плитках. Кожна плитка атакує раз за хід.')}</p>
   `),
 ];
 

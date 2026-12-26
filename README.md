@@ -26,6 +26,12 @@ On the square board every level is one search: the search of [GenieLamp](https:/
 
 `scripts/fast/build.sh` builds it for the command line together with the rules in C (`scripts/fast/castles.c`), the referee when the bot plays itself; `scripts/fast/check.mjs` checks those rules against the JavaScript ones, `scripts/fast/tune.mjs` searches for a fairer tile set.
 
+With the chain reaction or the relay on, the square board has a bot of its own: the same search over those rules (`scripts/fast/attack.cpp`, compiled to `src/attack-wasm.js`; `scripts/fast/check-attack.mjs` replays its games through `src/engine.js`).
+
+## Advanced rules and the hint
+
+Two switches under the board, off by default. **Chain reaction**: flipped tiles attack too, after whoever flipped them has turned them. **Relay**: your own tile that an attack points at attacks too. Online the host sets them. The third switch shows the move Expert would make; it works for two at one screen and against the bot, never online.
+
 ## Tile sets
 
 The game is on its second set of 20 tiles. Since 26 December 2026 it is also played with the free turn: whoever flips a tile lays it turned any way they like (`freeTurn` in `src/engine.js`). The first set keeps the earlier rule, under which a flipped tile stays as it lay. Both sets, and how often the first player wins with each, are in [docs/tile-sets.md](docs/tile-sets.md). In developer mode the first set can still be chosen.
@@ -81,4 +87,4 @@ The game mode is one switch with three choices: Two players (the default, on one
 
 ## Developer mode
 
-Ten quick taps on the logo switch developer mode on or off; the choice is remembered in the browser. Only in it are the other boards (hexes, triangles, rhombi) and the archived switches shown: chain reaction, relay through own tiles (both flip too many tiles per game) and the best-move hint.
+Ten quick taps on the logo switch developer mode on or off; the choice is remembered in the browser. Only in it are the other boards (hexes, triangles, rhombi), the neural networks and the choice of the tile set shown.

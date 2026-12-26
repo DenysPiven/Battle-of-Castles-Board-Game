@@ -53,7 +53,7 @@ First bot results (first-player win rate, flips per game):
 
 ### Relay rule (optional switch)
 
-An arrow pointing at a tile of your own colour makes that tile attack with its arrows as well; the tiles it points at relay further. Each tile attacks once per move. Flipped tiles do not attack unless the chain rule is also on. Switched on with the "Relay through own tiles" toggle, or the `relay` argument of `scripts/simulate.mjs` (`chain+relay` for both).
+An arrow pointing at a tile of your own colour makes that tile attack with its arrows as well; the tiles it points at relay further. Each tile attacks once per move. Flipped tiles do not attack unless the chain rule is also on. Switched on with the "Relay" toggle, or the `relay` argument of `scripts/simulate.mjs` (`chain+relay` for both).
 
 First bot results (first-player win rate, flips per game; plain rules in brackets):
 

@@ -11,6 +11,7 @@ export function turnFlipped(state, move) {
   const { v } = state;
   const next = applyMove(state, move);
   if (!next.last.flipped.length) return move;
+  if (state.chain) return turnChain(state, move);
   const reach = new Set(legalCells(next));
   let spins = 0;
   for (const cell of next.last.flipped) {
@@ -21,7 +22,31 @@ export function turnFlipped(state, move) {
       const worth = v.neighbours[cell].reduce((sum, n, d) => (m & (1 << d) && n >= 0 && !next.board[n] ? sum + (reach.has(n) ? 3 : 1) : sum), 0);
       if (worth > best) { best = worth; turns = r; }
     }
-    spins = withSpin(v, spins, move.cell, cell, turns);
+    spins = withSpin(spins, cell, turns);
+  }
+  return { ...move, spins };
+}
+
+/** With the chain reaction every flipped tile, in the order they flip, is turned to where the attack then wins the most points. */
+function turnChain(state, move) {
+  const { v, board } = state;
+  const m = maskOn(v, rotate(v.tiles[state.pyramid[move.slot]].mask, move.rot, v), move.cell);
+  const hit = (spins) => captures(board, move.cell, m, state.turn, v, true, state.relay, null, null, null, spins);
+  let spins = 0;
+  let flipped = hit(spins);
+  for (let i = 0; i < flipped.length; i++) {
+    let best = -1;
+    let turns = 0;
+    let after = flipped;
+    for (let r = 0; r < v.rotations; r++) {
+      const tried = hit(withSpin(spins, flipped[i], r));
+      const arrows = rotate(board[flipped[i]].mask, r, v);
+      const guards = v.neighbours[flipped[i]].filter((n, d) => arrows & (1 << d) && n >= 0 && n !== move.cell && !board[n]).length;
+      const worth = 10 * tried.reduce((sum, cell) => sum + 1 + board[cell].crowns, 0) + guards;
+      if (worth > best) { best = worth; turns = r; after = tried; }
+    }
+    spins = withSpin(spins, flipped[i], turns);
+    flipped = after;
   }
   return { ...move, spins };
 }

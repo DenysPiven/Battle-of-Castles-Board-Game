@@ -39,16 +39,15 @@ function store(key, value) {
 }
 
 // Developer mode: ten quick taps on the logo turn it on or off, and it is remembered. Only in it are the archived
-// boards (hexes, triangles, rhombi), the archived switches (chain reaction, relay, best move) and the choice of
-// a tile set under test shown.
+// boards (hexes, triangles, rhombi), the neural networks and the choice of a tile set under test shown.
 const DEV_KEY = 'crests-dev';
 const DEV_TAPS = 10;
 const ARCHIVED = new Set(['hex', 'tri', 'rhomb', 'square1']);
 let dev = readStored(DEV_KEY, 'off') === 'on';
 const playable = (id) => (VARIANTS[id] && (dev || !ARCHIVED.has(id)) ? VARIANTS[id] : undefined);
 let variant = playable(location.hash.slice(1)) ?? playable(readStored(VARIANT_KEY, 'square')) ?? VARIANTS.square;
-let chain = dev && readStored(CHAIN_KEY, 'off') === 'on';
-let relay = dev && readStored(RELAY_KEY, 'off') === 'on';
+let chain = readStored(CHAIN_KEY, 'off') === 'on';
+let relay = readStored(RELAY_KEY, 'off') === 'on';
 // Who the other side is: 'hotseat' (two players at one screen) or 'bot'. An online game is `net`, set further down.
 let mode = 'hotseat';
 let game = newGame(Math.random, variant, chain, relay);
@@ -88,8 +87,8 @@ const TURN_MS = 200;
 let hover = -1;
 let botTimer = 0;
 let botJob = 0;
-// The best move for the player to act, as the expert sees it; shown when the hint switch is on.
-let hintOn = dev && readStored(HINT_KEY, 'off') === 'on';
+// The best move for the player to act, as the expert sees it; shown when the hint switch is on, never online.
+let hintOn = readStored(HINT_KEY, 'off') === 'on';
 let hint = { game: null, move: null };
 let rulesOpen = readStored(RULES_KEY, 'open') !== 'closed';
 // A click pins the tile to a cell to try it there; clicking the pinned cell again turns the tile.
@@ -112,7 +111,6 @@ const botToMove = () => !isOver(game) && game.turn === botPlayer();
 /** The local player may not move: the bot is thinking, or it is the friend's turn online. */
 const locked = () => botToMove() || (net !== null && (!connected() || game.turn !== net.me));
 const draw = (mask, crowns, owner, castle = false, down = false) => tileSvg(mask, crowns, owner, castle, variant.shape, down);
-const RULE2 = { square: 'rule2', hex: 'rule2Hex', tri: 'rule2Tri', rhomb: 'rule2Rhomb' };
 // How a tile lies on a board cell: point-down on triangle boards, turned by thirds on the rhombus board.
 const lie = (cell) => variant.layout[cell].turn ?? Boolean(variant.layout[cell].down);
 
@@ -185,7 +183,7 @@ function renderBoard() {
   const showPreview = tile && legal.includes(target);
   const previewMask = showPreview ? maskOn(variant, rotate(tile.mask, shown.rot, variant), target) : 0;
   const trail = [];
-  const threatened = showPreview ? captures(game.board, target, previewMask, game.turn, variant, chain, relay, null, null, trail) : [];
+  const threatened = showPreview ? captures(game.board, target, previewMask, game.turn, variant, chain, relay, null, null, trail, shown.spins ?? 0) : [];
   // A tap turns the tile laid out for a try, and with the free turn the tiles it is about to flip.
   const canTurn = watching() ? [] : showPreview && pinned === target ? [target, ...turnable()] : turnable();
   // Enemy arrows that point back at the tile being tried: each one keeps its tile from flipping.
@@ -208,7 +206,7 @@ function renderBoard() {
     const preview = showPreview && target === cell;
     let html = '';
     const down = lie(cell);
-    const spun = threatened.includes(cell) && freeTurn(game) ? spinOf(variant, shown.spins ?? 0, target, cell) : 0;
+    const spun = threatened.includes(cell) && freeTurn(game) ? spinOf(shown.spins ?? 0, cell) : 0;
     if (placedTile) html = draw(rotate(placedTile.mask, spun, variant), placedTile.crowns, placedTile.owner, placedTile.castle, down);
     else if (preview) html = draw(previewMask, tile.crowns, game.turn, false, down);
     else if (tip?.cell === cell) html = draw(maskOn(variant, rotate(tipTile.mask, tip.rot, variant), cell), tipTile.crowns, game.turn, false, down);
@@ -236,7 +234,7 @@ function renderBoard() {
     const flipped = Boolean(game.last?.flipped.includes(cell)) && !(touched.game === game && touched.cells.has(cell));
     el.classList.toggle('flipped', flipped);
     // The bot's flipped tiles are seen turning once they lie on their new side; a player has turned theirs beforehand.
-    const by = flipped && freeTurn(game) && game.last.player === botPlayer() ? spinOf(variant, game.last.spins ?? 0, game.last.cell, cell) : 0;
+    const by = flipped && freeTurn(game) && game.last.player === botPlayer() ? spinOf(game.last.spins ?? 0, cell) : 0;
     el.classList.toggle('spun', by > 0);
     el.style.setProperty('--spun-from', `${(by === 3 ? 1 : -by) * 90}deg`);
     // Tiles flipped by one move turn over one after another, in the order the arrows reached them.
@@ -492,13 +490,13 @@ function renderInfo() {
   $('rules-toggle').textContent = t(rulesOpen ? 'rulesHide' : 'rulesShow');
   $('rules-toggle').setAttribute('aria-expanded', String(rulesOpen));
   $('rules-list').hidden = !rulesOpen;
-  // Online the developer mode is the host's: the guest sees it, its switches and how they stand, and cannot touch them.
+  // Online the rules and the developer mode are the host's: the guest sees them and cannot touch them. The best move is
+  // never shown online.
   const guest = net !== null && !hosting();
   const devOn = guest ? Boolean(net.hostDev) : dev;
-  for (const id of ['best', 'chain', 'relay']) $(id).disabled = guest;
+  for (const id of ['chain', 'relay']) $(id).disabled = guest;
   document.querySelector('.switches').classList.toggle('shown', guest);
-  for (const id of ['best', 'chain', 'relay']) $(id).closest('label').hidden = !devOn;
-  document.querySelector('.switches').hidden = !devOn;
+  $('best').closest('label').hidden = net !== null;
   lampLevels(devOn);
   $('tileset').closest('label').hidden = !devOn || variant.shape !== 'square';
   $('tileset').value = variant.id;
@@ -507,10 +505,9 @@ function renderInfo() {
   document.querySelector('.tabs').hidden = !devOn && !ARCHIVED.has(variant.id);
   document.body.classList.toggle('dev', devOn);
   $('chain').checked = chain;
-  $('best').checked = guest ? Boolean(net.hostHint) : hintOn;
+  $('best').checked = hintOn;
   $('relay').checked = relay;
-  $('rule-flip').textContent = t(chain ? 'rule3Chain' : 'rule3') + (freeTurn(game) ? ` ${t('ruleFree')}` : '') + (relay ? ` ${t('ruleRelay')}` : '');
-  $('rule-place').textContent = t(RULE2[variant.shape]);
+  $('rule-flip').textContent = t(freeTurn(game) ? 'rule3' : 'rule3Fixed');
   $('rulebook-link').href = `rulebook/Battle-of-Castles-Rulebook-${language()}.pdf`;
   $('rulebook-link').hidden = !rulesOpen || variant.shape !== 'square';
 }
@@ -561,14 +558,14 @@ function tell() {
 function watch(aimed) {
   const sound = aimed && Number.isInteger(aimed.slot) && Number.isInteger(aimed.cell) && Number.isInteger(aimed.rot)
     && aimed.slot >= 0 && aimed.slot < game.pyramid.length && aimed.cell < variant.cellCount && aimed.rot >= 0 && aimed.rot < variant.rotations;
-  const next = sound ? { slot: aimed.slot, cell: aimed.cell, rot: aimed.rot, spins: Number.isInteger(aimed.spins) ? aimed.spins & 0xffff : 0 } : null;
+  const next = sound ? { slot: aimed.slot, cell: aimed.cell, rot: aimed.rot, spins: Number.isInteger(aimed.spins) && aimed.spins >= 0 && aimed.spins < 4 ** variant.cellCount ? aimed.spins : 0 } : null;
   if (next && theirs && next.slot === theirs.slot && next.rot !== theirs.rot) {
     const step = (next.rot - theirs.rot + variant.rotations) % variant.rotations;
     turning = { until: performance.now() + TURN_MS, step: step > variant.rotations / 2 ? step - variant.rotations : step, cell: -1 };
   }
   if (next && theirs && next.cell === theirs.cell && next.cell >= 0 && next.spins !== theirs.spins) {
-    const cell = variant.neighbours[next.cell].find((n) => n >= 0 && spinOf(variant, next.spins, next.cell, n) !== spinOf(variant, theirs.spins, next.cell, n));
-    if (cell !== undefined) animateSpin(cell);
+    const cell = game.board.findIndex((_, n) => spinOf(next.spins, n) !== spinOf(theirs.spins, n));
+    if (cell >= 0) animateSpin(cell);
   }
   theirs = next;
   renderBoard();
@@ -595,11 +592,11 @@ function turnTile(step) {
   renderInfo();
 }
 
-/** The tiles the player may turn now: those the tile laid out for a try is about to flip. */
+/** The tiles the player may turn now: those the tile laid out for a try is about to flip. With the chain reaction a turn changes what flips after it. */
 function turnable() {
   if (selected === null || pinned < 0 || locked() || isOver(game) || !freeTurn(game) || !legalCells(game).includes(pinned)) return [];
   const tile = variant.tiles[game.pyramid[selected]];
-  return captures(game.board, pinned, rotate(tile.mask, rot, variant), game.turn, variant);
+  return captures(game.board, pinned, rotate(tile.mask, rot, variant), game.turn, variant, chain, relay, null, null, null, spins);
 }
 
 function animateSpin(cell) {
@@ -610,7 +607,7 @@ function animateSpin(cell) {
 
 /** A tap on a tile about to flip turns it by a quarter. */
 function spinTile(cell) {
-  spins = withSpin(variant, spins, pinned, cell, spinOf(variant, spins, pinned, cell) + 1);
+  spins = withSpin(spins, cell, spinOf(spins, cell) + 1);
   animateSpin(cell);
   renderBoard();
   renderInfo();
@@ -661,9 +658,7 @@ function dropHint() {
 
 /** Asks the expert for the best move in the position on the board; it appears when found, at once if remembered. */
 function askHint() {
-  // Online the hint is the host's to switch, and then both players get it on their own moves.
-  const wanted = net && !hosting() ? Boolean(net.hostHint) : hintOn;
-  if (!wanted || isOver(game) || locked() || VARIANTS[variant.id] !== variant) { dropHint(); return; }
+  if (!hintOn || net || isOver(game) || locked() || VARIANTS[variant.id] !== variant) { dropHint(); return; }
   if (hint.game === game) return;
   dropHint();
   const asked = game;
@@ -748,7 +743,7 @@ function scheduleBot() {
   stopBot();
   if (!botToMove()) return;
   const job = botJob;
-  // Where a network cannot play (the other boards, the extra rules) the expert stands in for it.
+  // Where a network cannot play (the other boards, the advanced rules) the expert stands in for it.
   const lamp = LAMPS[$('level').value];
   const level = lamp ? 'expert' : $('level').value;
   const play = (move) => {
@@ -810,7 +805,7 @@ function setVariant(id) {
 
 const inviteLink = () => `${location.origin}${location.pathname}?room=${net?.id ?? ''}`;
 const snapshot = () => ({
-  variant: variant.id, chain, relay, hostSide: net?.hostSide ?? 0, dev, hint: hintOn,
+  variant: variant.id, chain, relay, hostSide: net?.hostSide ?? 0, dev,
   game: { board: game.board, pyramid: game.pyramid, turn: game.turn, last: game.last },
 });
 
@@ -851,7 +846,7 @@ function adopt(data, fromFriend = false) {
   relay = Boolean(data.relay);
   game = { ...data.game, v: variant, chain, relay };
   if (net && !hosting() && (data.hostSide === 0 || data.hostSide === 1)) seat(data.hostSide);
-  if (net && !hosting()) { net.hostDev = Boolean(data.dev); net.hostHint = Boolean(data.hint); }
+  if (net && !hosting()) net.hostDev = Boolean(data.dev);
   undoStack = [];
   selected = null;
   theirs = null;
@@ -918,8 +913,8 @@ function leaveOnline() {
   try { sessionStorage.removeItem(ONLINE_KEY); } catch { /* storage unavailable */ }
   window.history.replaceState(null, '', `${location.pathname}${location.hash}`);
   // Rules taken from a host's room do not stay with a guest.
-  chain = dev && readStored(CHAIN_KEY, 'off') === 'on';
-  relay = dev && readStored(RELAY_KEY, 'off') === 'on';
+  chain = readStored(CHAIN_KEY, 'off') === 'on';
+  relay = readStored(RELAY_KEY, 'off') === 'on';
   restart();
 }
 
@@ -1008,9 +1003,6 @@ function devTap() {
   store(DEV_KEY, dev ? 'on' : 'off');
   if (!dev) {
     // Leaving it puts the game back to what everyone sees.
-    chain = false;
-    relay = false;
-    hintOn = false;
     if (ARCHIVED.has(variant.id) && net === null) {
       variant = VARIANTS.square;
       store(VARIANT_KEY, variant.id);
@@ -1019,20 +1011,14 @@ function devTap() {
       restart();
       return;
     }
-    setRules();
-  } else {
-    chain = readStored(CHAIN_KEY, 'off') === 'on';
-    relay = readStored(RELAY_KEY, 'off') === 'on';
-    hintOn = readStored(HINT_KEY, 'off') === 'on';
-    setRules();
   }
+  setRules();
 }
 document.querySelector('.logo').addEventListener('click', devTap);
 $('best').addEventListener('change', () => {
   hintOn = $('best').checked;
   store(HINT_KEY, hintOn ? 'on' : 'off');
   render();
-  sync();
 });
 $('chain').addEventListener('change', () => {
   chain = $('chain').checked;

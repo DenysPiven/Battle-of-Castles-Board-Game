@@ -468,10 +468,10 @@ button, select, a { touch-action: manipulation; }
 .switches.shown .switch { cursor: default; opacity: 0.6; }
 .switch input:focus-visible + .switch-track { outline: 2px solid var(--bone); outline-offset: 2px; }
 
-/* The developer switches share one row: the switch above, what it does in small letters below */
-.switches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.switches[hidden] { display: none; }
-.switches .switch { flex-direction: column; justify-content: flex-start; gap: 6px; min-height: 0; padding: 4px 0; font-size: 12px; line-height: 1.25; text-align: center; color: var(--muted); }
+/* Advanced rules and the hint: a switch, its name and what it does in small letters below */
+.switches { display: grid; gap: 6px; }
+.switch-text { display: grid; gap: 1px; line-height: 1.3; }
+.switch-text small { font-size: 13px; color: var(--muted); }
 
 /* Triangle variant */
 .board.tri {

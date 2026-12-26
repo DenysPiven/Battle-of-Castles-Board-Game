@@ -1,4 +1,6 @@
 // The page's side of GenieLamp (https://github.com/fff-ggg-vvv/genielamp): one worker, one question at a time.
+import { spinsFrom } from './engine.js';
+
 const version = new URL(import.meta.url).searchParams.get('v');
 
 /** The levels GenieLamp adds, by their value in the list of levels. */
@@ -57,11 +59,13 @@ export function lampThink(state, name, ms, onInfo, done) {
       engine = wanted;
     }
   } catch { finish(null); return; }
+  // The engine counts the turns of the flipped tiles by direction, the page by cell.
+  const read = (told) => ({ ...told, move: { ...told.move, spins: told.move.spins ? spinsFrom(state.v, told.move.cell, told.move.spins) : 0 } });
   worker.onmessage = ({ data }) => {
     if (!current || data.job !== current.job) return;
-    if (data.info) { current.last = data.info; onInfo(data.info); return; }
+    if (data.info) { current.last = read(data.info); onInfo(current.last); return; }
     if (data.failed) { console.error('GenieLamp:', data.failed); end(); finish(null); return; }
-    finish(data.answer);
+    finish(read(data.answer));
   };
   worker.onerror = () => { end(); if (current) finish(null); };
   worker.postMessage({

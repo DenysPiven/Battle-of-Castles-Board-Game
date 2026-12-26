@@ -9,7 +9,7 @@ let job = 0;
 function parse(line) {
   const w = line.split(' ');
   const value = (key, n = 1) => Number(w[w.indexOf(key) + n]);
-  const spins = folder ? 0 : value('move', 4); // the first tile set is played without turning flipped tiles
+  const spins = folder ? 0 : value('move', 4); // turns by direction from the placed tile; the first tile set is played without them
   return {
     move: { slot: value('move'), cell: value('move', 2), rot: value('move', 3), spins },
     points: value('points'), depth: value('depth'), certain: value('certain') === 1, ms: value('ms'),

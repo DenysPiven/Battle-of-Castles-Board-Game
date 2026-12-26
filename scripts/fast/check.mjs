@@ -1,7 +1,7 @@
 // Checks the C engine against src/engine.js: the same scripted games must end in the same board, with the same
 // flips and the same hand-written view of every position on the way.   node scripts/fast/check.mjs [games]
 import { execFileSync } from 'node:child_process';
-import { VARIANTS, applyMove, isOver, legalMoves, newGame, score } from '../../src/engine.js';
+import { VARIANTS, applyMove, isOver, legalMoves, newGame, score, spinsFrom } from '../../src/engine.js';
 import { judge } from '../../src/bot.js';
 import { seeded } from './tiles.mjs';
 
@@ -23,7 +23,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     let view = 0;
     for (let ply = 0; !isOver(s); ply++) {
       const moves = legalMoves(s);
-      s = applyMove(s, { ...moves[(k * (ply + 1)) % moves.length], spins: (k * (ply + 3)) & 0xffff });
+      const move = moves[(k * (ply + 1)) % moves.length];
+      s = applyMove(s, { ...move, spins: spinsFrom(v, move.cell, (k * (ply + 3)) & 0xffff) });
       flips += s.last.flipped.length;
       if (!isOver(s)) view += judge(s, 0);
     }
