@@ -186,7 +186,8 @@ function renderBoard() {
   const previewMask = showPreview ? maskOn(variant, rotate(tile.mask, shown.rot, variant), target) : 0;
   const trail = [];
   const threatened = showPreview ? captures(game.board, target, previewMask, game.turn, variant, chain, relay, null, null, trail) : [];
-  const canTurn = watching() ? [] : turnable();
+  // A tap turns the tile laid out for a try, and with the free turn the tiles it is about to flip.
+  const canTurn = watching() ? [] : showPreview && pinned === target ? [target, ...turnable()] : turnable();
   // Enemy arrows that point back at the tile being tried: each one keeps its tile from flipping.
   const shields = new Map();
   if (showPreview) {
@@ -416,7 +417,7 @@ function renderInfo() {
     status = t(net ? 'onlineYourTurn' : 'toMove', { name: playerName(game.turn) });
     quiet = true;
     if (selected === null) hint = t(phone.matches ? 'hintPickRow' : 'hintPick');
-    else hint = t(turnable().length ? 'hintSpin' : 'hintPlace');
+    else hint = t(turnable().length ? 'hintSpin' : pinned >= 0 ? 'hintTurn' : 'hintPlace');
   }
   $('result').hidden = !over || resultSeen;
   $('result-swap').hidden = !connected();

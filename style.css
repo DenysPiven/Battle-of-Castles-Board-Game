@@ -152,7 +152,7 @@ body.dev .cell.castle .tile .face { stroke: var(--bone); stroke-width: 4; stroke
   background: var(--turn);
   opacity: 0.55;
 }
-.cell.preview::before { display: none; }
+.cell.preview:not(.turnable)::before { display: none; }
 .cell.preview .tile { opacity: 0.8; }
 .cell.threat::after, .cell.last::after {
   content: '';
@@ -731,12 +731,16 @@ body[data-shape='rhomb'] .hand-tile:empty { border: 0; background: var(--slate);
 .turning .tile .spin { animation: turn-in 0.2s ease-out; }
 @keyframes turn-in { from { transform: rotate(var(--turn-from, -45deg)); } to { transform: none; } }
 
-/* A tile about to flip that the player may turn: a ring of two arrows round its middle. A tap turns it by a quarter. */
+/* A tile the player may turn, the new one or one about to flip: a ring of two arrows round its middle. A tap turns it by a quarter. */
 .cell.turnable { cursor: pointer; }
-.cell.turnable::before {
+.cell.turnable::before, .board .cell.turnable.preview::before {
   content: '';
   position: absolute;
   inset: 26%;
+  width: auto;
+  aspect-ratio: auto;
+  border-radius: 0;
+  opacity: 1;
   z-index: 1;
   pointer-events: none;
   background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg id='r'%3E%3Cpath d='M7 24a17 17 0 0 1 29-12M36 4v9h-9M41 24a17 17 0 0 1-29 12M12 44v-9h9' stroke='%23000' stroke-opacity='.45' stroke-width='7'/%3E%3Cpath d='M7 24a17 17 0 0 1 29-12M36 4v9h-9M41 24a17 17 0 0 1-29 12M12 44v-9h9' stroke='%23fff' stroke-width='3.6'/%3E%3C/g%3E%3C/svg%3E");
