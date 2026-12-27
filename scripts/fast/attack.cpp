@@ -110,7 +110,7 @@ struct Seer {
     Node first{0, 0, 0, 0, worth, 0}; strike(cell, m, first); static thread_local std::vector<Node> a, b; a.assign(1, first); int best = worth; const int all = limit(cell, m, worth);
     while (!a.empty()) { b.clear();
       for (const Node& n : a) { best = std::max(best, n.gain); if (best >= all) return best; if (!n.waiting) continue; const int t = low(n.waiting); u32 seen[4]; int c = 0;
-        for (int r = 0; r < 4; r++) { const u32 f = u32(spun(now->arrows[t], r)); bool same = false; for (int q = 0; q < c; q++) same |= seen[q] == f; if (same) continue; seen[c++] = f; Node x = n; x.waiting &= ~(1u << t); strike(t, f, x); b.push_back(x); } }
+        for (int r = 0; r < (FREE_TURN ? 4 : 1); r++) { const u32 f = u32(spun(now->arrows[t], r)); bool same = false; for (int q = 0; q < c; q++) same |= seen[q] == f; if (same) continue; seen[c++] = f; Node x = n; x.waiting &= ~(1u << t); strike(t, f, x); b.push_back(x); } }
       std::sort(b.begin(), b.end(), [](const Node& p, const Node& q) { return p.gain != q.gain ? p.gain > q.gain : p.flips != q.flips ? p.flips < q.flips : p.waiting != q.waiting ? p.waiting < q.waiting : p.relayed < q.relayed; });
       b.erase(std::unique(b.begin(), b.end(), [](const Node& p, const Node& q) { return p.flips == q.flips && p.waiting == q.waiting && p.relayed == q.relayed; }), b.end());
       if (b.size() > width) b.resize(width); std::swap(a, b); }
@@ -119,7 +119,7 @@ struct Seer {
   int quick(int cell, u32 m, int worth, int width) {
     if (width > 1) return most(cell, m, worth, size_t(width));
     Node n{0, 0, 0, 0, worth, 0}; strike(cell, m, n);
-    while (n.waiting) { const int t = low(n.waiting); n.waiting &= n.waiting - 1; Node best = n; for (int r = 0; r < 4; r++) { Node x = n; strike(t, u32(spun(now->arrows[t], r)), x); if (x.gain > best.gain) best = x; } n = best; }
+    while (n.waiting) { const int t = low(n.waiting); n.waiting &= n.waiting - 1; Node best = n; for (int r = 0; r < (FREE_TURN ? 4 : 1); r++) { Node x = n; strike(t, u32(spun(now->arrows[t], r)), x); if (x.gain > best.gain) best = x; } n = best; }
     return n.gain;
   }
   /** No placement of `m` on `cell` can win more than this: every tile the blow could get to, however turned. */
