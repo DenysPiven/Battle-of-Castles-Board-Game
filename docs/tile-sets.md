@@ -94,16 +94,24 @@ The advanced rules: 400 games a row, good to about five points.
 
 ### On V1
 
-Expert against itself on V1, where a flipped tile stays as it lay; 1,000 games a row, good to about three points:
+The same on V1, where a flipped tile stays as it lay:
 
-| Rules | Points | Flips a move | Average margin |
-|---|---|---|---|
-| Plain | 93 / 2 / 5% | 0.3 | 3 |
-| Chain reaction | 89 / 2 / 9% | 0.3 | 4 |
-| Relay | 80 / 0 / 20% | 0.7 | 6 |
-| Both | 71 / 0 / 29% | 1.0 | 8 |
+| Rules | Player | Points | Flips a move | Average margin |
+|---|---|---|---|---|
+| Plain | Expert | 93 / 2 / 5% | 0.3 | 3 |
+| Chain reaction | Expert | 89 / 2 / 9% | 0.3 | 4 |
+| | Fast | 87 / 2 / 12% | 0.4 | 4 |
+| | Max | 85 / 1 / 14% | 0.5 | 4 |
+| Relay | Expert | 80 / 0 / 20% | 0.7 | 6 |
+| | Fast | 91 / 0 / 9% | 1.0 | 6 |
+| | Max | 90 / 0 / 10% | 1.0 | 6 |
+| Both | Expert | 71 / 0 / 29% | 1.0 | 8 |
+| | Fast | 59 / 0 / 41% | 1.6 | 6 |
+| | Max | 55 / 0 / 45% | 1.6 | 6 |
 
-Even with both rules V1 favours the first player more than V2 does with none.
+Expert: 1,000 games a row, good to about three points; Fast and Max: 400 games, good to about five. In the plain game Fast wins 95% and Max 96% as the first player.
+
+Only both rules together make V1 even, and there stronger players come out more even: Max is level with its result on V2 within the error. Its networks for the advanced rules are in `engines/v1/advanced/`.
 
 ## A player with no free square
 

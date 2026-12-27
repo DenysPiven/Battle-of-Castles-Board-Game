@@ -3,7 +3,8 @@
 const here = new URL(self.location.href);
 const name = here.searchParams.get('engine');
 const rules = Number(here.searchParams.get('rules') ?? 0); // 1 the chain reaction, 2 the relay, 3 both: another engine, and networks of their own
-const folder = rules ? 'advanced/' : here.searchParams.get('set') === 'square1' ? 'v1/' : ''; // every tile set has its own networks
+const first = here.searchParams.get('set') === 'square1'; // the first tile set: networks of its own, and a flipped tile stays as it lay
+const folder = `${first ? 'v1/' : ''}${rules ? 'advanced/' : ''}`;
 const network = `${['', 'chain-', 'relay-', 'chain-relay-'][rules]}${name}.net`;
 const at = (file) => new URL(`../engines/${folder}${file}${here.searchParams.has('v') ? `?v=${here.searchParams.get('v')}` : ''}`, here).href;
 let job = 0;
@@ -11,8 +12,8 @@ let job = 0;
 function parse(line) {
   const w = line.split(' ');
   const value = (key, n = 1) => Number(w[w.indexOf(key) + n]);
-  // Turns by direction from the placed tile, under the advanced rules by cell; the first tile set is played without them.
-  const spins = folder === 'v1/' ? 0 : value('move', 4);
+  // Turns by direction from the placed tile, under the advanced rules by cell; on the first tile set nobody turns them.
+  const spins = first ? 0 : value('move', 4);
   return {
     move: { slot: value('move'), cell: value('move', 2), rot: value('move', 3), spins },
     points: value('points'), depth: value('depth'), certain: value('certain') === 1, ms: value('ms'),

@@ -9,8 +9,8 @@ export const LAMPS = { 'lamp-fast': 'fast', 'lamp-max': 'max' };
 /** Which of the advanced rules are on: 1 the chain reaction, 2 the relay, 3 both. */
 const advanced = (state) => (state.chain ? 1 : 0) + (state.relay ? 2 : 0);
 
-/** The networks learned the square board only: a pair for the plain rules on each of its two tile sets, and on the game's own set a pair for each of the advanced rules and for both together. */
-export const lampPlays = (state) => (state.v.id === 'square' || (state.v.id === 'square1' && !advanced(state))) && !state.rules && !state.colour;
+/** The networks learned the square board only: on each of its two tile sets a pair for the plain rules, for each of the advanced rules and for both together. */
+export const lampPlays = (state) => (state.v.id === 'square' || state.v.id === 'square1') && !state.rules && !state.colour;
 
 let worker = null;
 let engine = null; // the network the worker holds, the tile set and the rules it learned
