@@ -92,6 +92,19 @@ Each player against itself, V2 with the free turn. Points: won on points by the 
 
 The advanced rules: 400 games a row, good to about five points.
 
+### On V1
+
+Expert against itself on V1, where a flipped tile stays as it lay; 1,000 games a row, good to about three points:
+
+| Rules | Points | Flips a move | Average margin |
+|---|---|---|---|
+| Plain | 93 / 2 / 5% | 0.3 | 3 |
+| Chain reaction | 89 / 2 / 9% | 0.3 | 4 |
+| Relay | 80 / 0 / 20% | 0.7 | 6 |
+| Both | 71 / 0 / 29% | 1.0 | 8 |
+
+Even with both rules V1 favours the first player more than V2 does with none.
+
 ## A player with no free square
 
 Three rules were compared on V2 with Expert against itself, 4,000 games each on the same shuffles (good to about 1.5 points):
